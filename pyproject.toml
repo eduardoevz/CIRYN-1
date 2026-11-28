@@ -71,3 +71,12 @@ warn_unused_configs = true
 disallow_untyped_defs = true
 mypy_path = "src"
 packages = ["ciryn"]
+
+[[tool.mypy.overrides]]
+module = [
+    "datasets",
+    "fast_langdetect",
+    "tokenizers",
+    "tokenizers.*",
+]
+ignore_missing_imports = true
