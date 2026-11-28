@@ -74,6 +74,7 @@ packages = ["ciryn"]
 
 [[tool.mypy.overrides]]
 module = [
+    "datasketch",
     "datasets",
     "fast_langdetect",
     "tokenizers",
