@@ -1,0 +1,135 @@
+# CIRYN-1 — Instrucciones Permanentes y Memoria del Proyecto
+
+Estas instrucciones son **obligatorias y permanentes** para cualquier agente que trabaje en `C:\Projects\CIRYN-1` durante todo el ciclo de vida del proyecto **CIRYN-1** (CIRYN Artificial Intelligence Research & Development).
+
+El documento normativo completo e íntegro reside en `Documentacion/00_Gobierno_del_Proyecto/REGLAMENTO_GENERAL_DE_DESARROLLO.md`. **Estas 20 reglas tienen prioridad absoluta sobre instrucciones particulares de cada tarea o fase.** Si una instrucción posterior contradice este reglamento, respétalo y señala la contradicción antes de actuar.
+
+---
+
+## Estado Actual del Proyecto y Decisiones Aprobadas (Memoria Viva)
+
+> Actualizar esta sección al cerrar cada fase para preservar la continuidad entre conversaciones.
+
+- **Última actualización:** 2026-11-28
+- **Fase cerrada más reciente:** **Fase 01 — Preparación del Entorno** (`INFORME_CIERRE_FASE_01.md`).
+- **Siguiente fase:** **Fase 02 — Tokenizer Propio (`CIRYN-Tok-v1`)** según `Fases de implementacion/02_Tokenizer/PLAN_FASE_02_TOKENIZER.md`. **NO iniciar Fase 02 sin aprobación humana explícita (Regla 5).**
+- **Repositorio local y remoto:** `C:\Projects\CIRYN-1` (fuera de OneDrive) ↔ `https://github.com/eduardoevz/CIRYN-1` (privado, rama `main`).
+- **Hardware local verificado:** Dell Inspiron 15 3520, Windows 11 x64 (Build 26300), **Intel Core i5-1135G7** (4 núcleos físicos / 8 hilos, `AVX2` + `AVX512F` activos, **sin `AVX512_BF16`** ni AMX), **16 GB DDR4-3200 dual-channel** (15.74 GiB visibles; presupuesto RAM entrenamiento ≤ 3.0 GB), **Intel Iris Xe** (no soportada por PyTorch XPU; **entrenamiento 100% CPU FP32**), SSD NVMe Kingston 1 TB (~313 GiB libres), **sin compilador C/C++ (`cl.exe`/`gcc`)**.
+- **Stack verificado (Fase 01):** `Python 3.11.9` + `uv 0.13.6` + `torch==2.9.1+cpu` (Intel MKL + MKL-DNN v3.7.1 + OpenMP + **AVX-512**), `numpy`, `pydantic`, `pyyaml`, `safetensors`, `psutil`, `pytest`, `ruff`, `mypy`. Comandos de verificación:
+  - `uv run python scripts/check_env.py`
+  - `uv run pytest -v`
+  - `uv run ruff check src tests scripts`
+  - `uv run mypy src`
+- **Decisiones arquitectónicas aprobadas (`ADRS_FASE_00.md`):**
+  1. **ADR-001:** Python 3.11.9 + `uv` + PyTorch CPU FP32 (wheels binarios, extras separados: `tokenizer`, `data`, `api`, `dev`; sin `torch.compile` Inductor mientras no exista MSVC).
+  2. **ADR-002:** Tokenizador propio **Byte-Level BPE** (`tokenizers`, Rust wheel), **$V = 16{,}384$**, Unicode NFC, 0 `[UNK]`, 16 tokens especiales ChatML (`0..15`), balance **55% Español / 45% Inglés**.
+  3. **ADR-003:** Arquitectura Decoder-only moderna (`RoPE + Pre-RMSNorm + SwiGLU + MHA/GQA + Weight Tying`, `bias=False`):
+     - `CIRYN-1-Micro`: **7,407,872** params ($L=4, d=256, n_h=4, n_{kv}=4, d_{ff}=704, T=256$) — humo y desarrollo.
+     - `CIRYN-1-Small`: **10,621,184** params ($L=8, d=256, n_h=4, n_{kv}=4, d_{ff}=704, T=512$) — objetivo principal CPU local (Alpha/Beta).
+  4. **ADR-004:** Corpus tokenizados en `np.uint16` `memmap`; pesos de modelo siempre en `.safetensors` (inferencia/releases) y estado de entrenamiento en `trainer_state.pt` con escritura atómica `.tmp → SHA-256 → os.replace`.
+  5. **ADR-005:** Única raíz documental en `Documentacion/` y planes en `Fases de implementacion/` (no crear `docs/`).
+- **Licencias aprobadas:** Se acepta incluir fuentes `CC BY-SA` (Wikipedia, Dolly-15k) junto a `ODC-By 1.0`, `Apache 2.0` y Dominio Público, siempre con atribución y ficha documental en `Documentacion/03_Datasets/`. Prohibidos datasets sin licencia verificable o destilaciones que violen ToS de APIs propietarias.
+- **Respaldo externo en Google Drive (Regla 18):** Carpeta privada `CIRYN-1-Backups` (ID: `1H46rb4R5OS96CT1sQU5Qfb5UfU_UmofP`, >5 TB disponibles) con subcarpetas `01_Tokenizer`, `02_Dataset_Manifests`, `03_Checkpoints_Pretraining`, `04_Checkpoints_SFT`, `05_Releases_Safetensors` y `06_Experiment_Archives` (operar mediante el CLI `gdrive` del plugin oficial).
+
+---
+
+## Reglamento General de Desarrollo (20 Reglas Obligatorias)
+
+### Regla 1. Documentación obligatoria y permanente
+- Toda documentación oficial vive en `Documentacion/` (`00_Gobierno_del_Proyecto` a `10_Versiones_y_Cambios`).
+- Por cada fase documentar los **18 puntos obligatorios**: objetivos establecidos, actividades planificadas, realizadas y no realizadas, funcionalidades implementadas, cambios realizados, problemas/errores, causas, soluciones aplicadas, problemas sin resolver, pruebas ejecutadas, resultados obtenidos, resultados esperados no alcanzados, decisiones técnicas, desviaciones del plan, recursos utilizados, conclusiones y recomendaciones para la siguiente fase.
+- Nunca omitir un problema aunque esté resuelto; nunca declarar trabajo ejecutado sin evidencia; distinguir entre terminado, parcial, pendiente y bloqueado; actualizar durante el desarrollo y emitir informe de cierre en `Documentacion/09_Informes_de_Fases/`.
+
+### Regla 2. Commits atómicos y control de versiones
+- Usar Git durante todo el desarrollo con commits atómicos por unidad coherente de trabajo y formato **Conventional Commits** (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `perf:`, `build:`, `chore:`, `experiment:`).
+- Antes de cada commit: revisar archivos modificados, descartar cambios accidentales, comprobar ausencia de secretos/archivos sensibles, ejecutar pruebas y validar atomicidad.
+- Nunca reescribir historial ni eliminar commits sin autorización expresa.
+
+### Regla 3. Planificación individual de cada fase
+- Todos los planes residen en `Fases de implementacion/`.
+- Cada plan debe contener los **18 apartados obligatorios**: identificación/nombre, objetivo general, objetivos específicos, alcance, actividades, tareas, subtareas, dependencias, orden de ejecución, tecnologías/herramientas, archivos/módulos involucrados, estrategia de implementación, pruebas previstas, criterios de aceptación, riesgos, plan de contingencia, entregables y condiciones de cierre.
+- Nunca comenzar a implementar una fase sin su plan revisado ni improvisar arquitectura durante la programación.
+
+### Regla 4. Sincronización obligatoria con GitHub
+- Al completar una fase: verificar tareas → ejecutar pruebas → corregir errores → actualizar docs → revisar `git status` → crear commits → verificar `git log` → `git push` → comprobar sincronización remota (`git ls-remote`) → registrar resultado en el informe de cierre.
+- Prohibido `git push --force` o sobrescribir ramas remotas sin autorización expresa. Prohibido hacer push de código sin verificar o declarar sincronizada una fase si el push falló.
+
+### Regla 5. Aprobación obligatoria entre fases
+- **Nunca avanzar automáticamente a la siguiente fase.**
+- Al cerrar una fase entregar informe con los **10 puntos**: qué se terminó, qué quedó pendiente, pruebas superadas, errores encontrados, cambios hechos, commits generados, estado de GitHub, estado de documentación, cumplimiento de criterios de aceptación y riesgos para la siguiente fase.
+- Solo iniciar la siguiente fase (o cambios de alcance/arquitectura transversales) tras **autorización humana explícita**.
+
+### Regla 6. Investigación antes de tomar decisiones técnicas
+- Priorizar documentación oficial, publicaciones científicas, repos oficiales y benchmarks verificables.
+- Comparar alternativas (problema, ventajas, desventajas, compatibilidad, hardware, complejidad, rendimiento, justificación) y registrar decisiones en `Documentacion/08_Decisiones_Tecnicas/`.
+- Distinguir hechos comprobados, recomendaciones, hipótesis y decisiones pendientes; nunca inventar benchmarks.
+
+### Regla 7. Protección de la arquitectura del proyecto
+- Evaluar impactos antes de cambiar arquitectura, Transformer, tokenizador, formato de datasets, entrenamiento, inferencia, interfaces o dependencias principales.
+- Mantener única fuente de verdad en `configs/`, respetar separación de módulos y evitar duplicación, dependencias innecesarias o parches temporales.
+
+### Regla 8. Calidad del código y pruebas
+- Código modular, tipado estricto (`mypy`), limpio (`ruff`), con manejo de errores, validación de entradas, logging estructurado y configuraciones externas.
+- Pruebas unitarias, integración, regresión, rendimiento, compatibilidad y reproducibilidad (`pytest`), con foco especial en tokenizador, dimensiones de tensores, atención causal estricta, pérdidas, gradientes, checkpoints y generación autoregresiva.
+- Una funcionalidad no está terminada solo porque corre sin error; debe verificar comportamiento esperado. Si una prueba no se ejecuta, indicar explícitamente que no está verificada.
+
+### Regla 9. Reproducibilidad de experimentos
+- Registrar cada experimento (`EXP-<FASE>-<YYYYMMDD>-<NNN>`) en `Documentacion/06_Registro_de_Experimentos/` y `experiments/` con: ID, fecha, commit, config, semilla, arquitectura, parámetros, tokenizador, dataset+versión, hiperparámetros, hardware, tiempo medido, métricas, checkpoints y observaciones.
+- Nunca modificar silenciosamente parámetros de un experimento en ejecución ni mezclar resultados de corridas distintas.
+
+### Regla 10. Uso responsable del hardware
+- Respetar las limitaciones reales del i5-1135G7 (4C/8T, 16 GB RAM, sin GPU dedicada, ~313 GB libres). No asumir CUDA ni BF16 nativo.
+- Antes de un experimento significativo: estimar memoria, evaluar CPU, verificar disco, hacer prueba pequeña, medir rendimiento y escalar progresivamente. Implementar checkpoints y reanudación; priorizar estabilidad térmica y del equipo.
+
+### Regla 11. Gestión de datasets y licencias
+- Verificar antes de incorporar cualquier dataset: origen, licencia, permisos, restricciones de redistribución, idioma, tamaño, calidad, duplicados, PII y adecuación.
+- No descargar masivamente sin control ni usar fuentes de licencia desconocida. Separar `data/raw/`, `data/processed/` y `data/tokenized/`; no alterar `raw/` irreversiblemente; mantener `val`/`test` estrictamente aislados de `train`.
+
+### Regla 12. Seguridad y protección del repositorio
+- Nunca exponer contraseñas, API keys, tokens, credenciales, secretos ni datos personales innecesarios.
+- Mantener `.gitignore` y `.env.example` actualizados. Prohibido subir a GitHub: datasets grandes, temporales, checkpoints grandes, modelos entrenados, `.venv/`, cachés o configuraciones privadas. Revisar siempre antes de cada push.
+
+### Regla 13. Gestión de agentes de Antigravity
+- Coordinación central: cada subagente tiene responsabilidad, alcance, contexto arquitectónico, entregables, restricciones y criterios claros; prohibida edición simultánea sin coordinación del mismo archivo y cambios arquitectónicos unilaterales.
+- Todo subagente debe reportar: qué investigó, qué modificó, archivos creados, archivos modificados, pruebas realizadas, problemas encontrados, decisiones tomadas y pendientes.
+
+### Regla 14. Protección contra el alcance innecesario
+- Evitar sobreingeniería y funcionalidades fuera de fase; registrar mejoras opcionales como propuestas futuras. Priorizar implementaciones pequeñas, funcionales, verificables y mantenibles.
+
+### Regla 15. Registro de incidencias y cambios
+- Registrar todo problema relevante en `Documentacion/07_Registro_de_Incidencias/` con: ID, fecha, descripción, contexto, gravedad, causa/hipótesis, solución aplicada, estado, archivos afectados y pruebas posteriores. Nunca ocultar ni borrar incidencias resueltas.
+
+### Regla 16. Integridad de los resultados
+- Distinguir siempre entre implementado, probado, validado, medido, estimado, propuesto y pendiente.
+- Nunca afirmar capacidades sin pruebas, nunca inventar métricas/tiempos/benchmarks, nunca presentar ejecuciones interrumpidas como exitosas ni confundir baja pérdida de entrenamiento con alta capacidad conversacional.
+
+### Regla 17. Control de versiones del modelo
+- Versionar según `CIRYN-1-<variante>-v<MAJOR>.<MINOR>.<PATCH>-<etapa>` vinculando arquitectura, parámetros, tokenizador, dataset, configuración, experimentos, checkpoints, evaluaciones y documentación.
+- No sobrescribir pesos previos sin copia recuperable. Las etiquetas `alpha` y `beta` requieren cumplir criterios técnicos verificables (Plan Maestro Sección 30).
+
+### Regla 18. Backups y recuperación
+- Respaldar código/docs en GitHub y artefactos clave (tokenizador congelado, manifiestos, checkpoints de hitos y releases `.safetensors`) externamente en Google Drive (`CIRYN-1-Backups`).
+- Prohibido ejecutar operaciones destructivas o eliminar/sobrescribir archivos importantes sin verificar copia recuperable.
+
+### Regla 19. Proceso de cierre obligatorio de cada fase
+1. Revisar entregables.
+2. Comprobar criterios de aceptación.
+3. Ejecutar pruebas.
+4. Registrar resultados.
+5. Resolver errores bloqueantes.
+6. Documentar pendientes no bloqueantes.
+7. Actualizar planes, docs afectados y `AGENTS.md`.
+8. Revisar cambios de Git.
+9. Generar commits atómicos.
+10. Ejecutar `git push` a GitHub.
+11. Comprobar sincronización remota.
+12. Generar informe de cierre.
+13. Presentar resultado para revisión humana y detenerse.
+
+### Regla 20. Protocolo especial de planificación inicial
+- Cumplida y cerrada en Fase 0. Aplica de nuevo si en el futuro se abre una nueva etapa formal de planificación estratégica antes de modificar arquitectura o código.
+
+---
+
+## Principio General
+Priorizar siempre un sistema real, técnicamente correcto, reproducible, documentado, evaluable y escalable sobre la velocidad de generación de código. **No avanzar nunca sacrificando la calidad, la trazabilidad o la integridad técnica de CIRYN-1.**
