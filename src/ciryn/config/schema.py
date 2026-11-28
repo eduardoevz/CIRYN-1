@@ -68,6 +68,61 @@ class BackupConfig(BaseModel):
     folder_name: str = Field(default="CIRYN-1-Backups", min_length=1)
 
 
+class TokenizerSourceConfig(BaseModel):
+    """Especificación verificable de una fuente streaming para el tokenizador (Regla 11)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str = Field(min_length=1)
+    hf_repo: str = Field(min_length=1)
+    hf_config: str = Field(min_length=1)
+    split: str = Field(default="train", min_length=1)
+    text_field: str = Field(default="text", min_length=1)
+    language: Literal["es", "en"]
+    license: str = Field(min_length=1)
+    train_target_mb: float = Field(gt=0.0, le=500.0)
+    eval_target_mb: float = Field(gt=0.0, le=100.0)
+
+
+class TokenizerConfig(BaseModel):
+    """Especificación inmutable para entrenamiento y validación de `CIRYN-Tok-v1`."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    name: str = Field(default="CIRYN-Tok-v1", min_length=1)
+    version: str = Field(default="1.0.0", min_length=1)
+    algorithm: Literal["byte_level_bpe", "unigram"] = "byte_level_bpe"
+    vocab_size: int = Field(default=16384, ge=512, le=65535)
+    min_frequency: int = Field(default=2, ge=1, le=100)
+    normalization: Literal["NFC"] = "NFC"
+    pretokenizer_regex: str = Field(min_length=1)
+    special_tokens: tuple[str, ...] = Field(min_length=8, max_length=64)
+    artifact_dir: Path = Field(default=Path("artifacts/tokenizer/ciryn_tok_v1"))
+    sample_dir: Path = Field(default=Path("data/tokenizer_sample"))
+    min_doc_chars: int = Field(default=200, ge=10)
+    max_doc_chars: int = Field(default=25000, ge=500)
+    lang_confidence_threshold: float = Field(default=0.80, ge=0.0, le=1.0)
+    max_fertility_ratio_es_en: float = Field(default=1.15, ge=1.0, le=2.0)
+    run_unigram_comparison: bool = True
+    sources: tuple[TokenizerSourceConfig, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_tokenizer_contract(self) -> TokenizerConfig:
+        """Verifica unicidad de tokens especiales y presencia de fuentes ES y EN."""
+        if len(set(self.special_tokens)) != len(self.special_tokens):
+            raise ValueError("special_tokens no puede contener duplicados.")
+        required = {"<|pad|>", "<|bos|>", "<|eos|>", "<|im_start|>", "<|im_end|>"}
+        missing = required - set(self.special_tokens)
+        if missing:
+            raise ValueError(f"Faltan tokens especiales obligatorios: {sorted(missing)}")
+        if self.max_doc_chars < self.min_doc_chars:
+            raise ValueError("max_doc_chars debe ser >= min_doc_chars.")
+        langs = {src.language for src in self.sources}
+        if not {"es", "en"}.issubset(langs):
+            raise ValueError("El tokenizador bilingüe requiere fuentes para 'es' y 'en'.")
+        return self
+
+
 class ModelConfig(BaseModel):
     """Especificación arquitectónica validada para `CIRYNTransformer`."""
 
@@ -137,3 +192,4 @@ class ProjectConfig(BaseModel):
     hardware: HardwareConfig = Field(default_factory=HardwareConfig)
     backup: BackupConfig = Field(default_factory=BackupConfig)
     model: ModelConfig | None = None
+    tokenizer: TokenizerConfig | None = None

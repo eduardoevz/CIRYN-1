@@ -8,6 +8,8 @@ from ciryn.config.schema import (
     PathsConfig,
     ProjectConfig,
     ProjectMetadata,
+    TokenizerConfig,
+    TokenizerSourceConfig,
 )
 
 __all__ = [
@@ -17,6 +19,8 @@ __all__ = [
     "PathsConfig",
     "ProjectConfig",
     "ProjectMetadata",
+    "TokenizerConfig",
+    "TokenizerSourceConfig",
     "load_env_file",
     "load_project_config",
 ]
