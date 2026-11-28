@@ -52,6 +52,7 @@
 Registrados íntegramente en [REGISTRO_INCIDENCIAS_FASE_03.md](../07_Registro_de_Incidencias/REGISTRO_INCIDENCIAS_FASE_03.md):
 - `INC-008`: Corrupción OCR severa en `PleIAs/Spanish-PD-Books` detectada en piloto `EXP-03-MINI-CHECK`.
 - `INC-009`: `JSONDecodeError` en `pack.py` por `str.splitlines()` partiendo líneas JSONL en caracteres Unicode `\u2028`/`\u2029`.
+- `INC-010`: Regla `data/` sin anclaje en `.gitignore` bloqueó inicialmente `src/ciryn/data/` y `configs/data/`; corregida anclando `/data/`, `/checkpoints/` y `/logs/` a la raíz y verificada por test de regresión.
 - Ajustes menores durante desarrollo: tipado `Literal["at", "wt"]` en `gzip.open` (`mypy`), silenciado del logger interno de `fast_langdetect` y variación de fixtures sintéticos en tests.
 
 ### 8. Causas de los problemas

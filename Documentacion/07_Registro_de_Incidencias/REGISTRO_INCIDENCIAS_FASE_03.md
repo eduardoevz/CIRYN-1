@@ -34,3 +34,16 @@ Registro obligatorio conforme a la **Regla 15** y la **Regla 1**.
 - **Estado:** Resuelta y verificada (2026-11-28).
 - **Archivos afectados:** `src/ciryn/data/pack.py`, `src/ciryn/data/cleaning.py`, `scripts/build_dataset.py`, `tests/test_data_pipeline.py`.
 - **Pruebas posteriores:** `uv run pytest -v`, `uv run ruff check`, `uv run mypy src` y reanudación exitosa de `EXP-03-20261128-001`.
+
+---
+
+## INC-010: Regla `data/` sin anclaje en `.gitignore` bloqueó el seguimiento Git de `src/ciryn/data/` y `configs/data/`
+- **Fecha:** 2026-11-28
+- **Descripción:** Al generar los commits de Fase 03, la regla `data/` sin barra inicial en `.gitignore` coincidió con los subdirectorios de código y configuración `src/ciryn/data/` y `configs/data/`, impidiendo añadirlos en `2e8d6d2` y `14f011c`.
+- **Contexto:** Verificación obligatoria de salida de commits (Regla 2 y Regla 19).
+- **Gravedad:** Alta (habría dejado fuera de GitHub el código de `ciryn.data` y `pretrain_v1.yaml`).
+- **Causa identificada:** Falta de anclaje a la raíz del repositorio (`/data/`, `/checkpoints/`, `/logs/`) en `.gitignore`.
+- **Solución aplicada:** Se anclaron `/data/`, `/checkpoints/` y `/logs/` a la raíz del repositorio, se añadió prueba de regresión en `tests/test_environment.py` (verificando que `data/tokenized/train.bin` sigue bloqueado mientras `src/ciryn/data/pack.py` y `configs/data/pretrain_v1.yaml` se rastrean) y se versionaron e impulsaron todos los archivos de `src/ciryn/data/` y `configs/data/pretrain_v1.yaml` a `origin/main`.
+- **Estado:** Resuelta y verificada (2026-11-28).
+- **Archivos afectados:** `.gitignore`, `tests/test_environment.py`, `src/ciryn/data/*`, `configs/data/pretrain_v1.yaml`.
+- **Pruebas posteriores:** `uv run pytest -v` (`29 passed`), `git ls-files src/ciryn/data/ configs/data/` y `git push` verificado.
