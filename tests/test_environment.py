@@ -54,6 +54,7 @@ def test_hardware_snapshot_reports_valid_metrics() -> None:
     [
         ".env",
         ".venv/Scripts/python.exe",
+        "auth_token.json",
         "data/tokenized/train.bin",
         "checkpoints/step_100/model.safetensors",
         "checkpoints/step_100/trainer_state.pt",
@@ -68,3 +69,16 @@ def test_gitignore_blocks_sensitive_and_heavy_paths(ignored_path: str) -> None:
         check=False,
     )
     assert result.returncode == 0, f"Ruta crítica no ignorada por .gitignore: {ignored_path}"
+
+
+def test_gitignore_allows_frozen_tokenizer_artifacts() -> None:
+    for allowed in (
+        "artifacts/tokenizer/ciryn_tok_v1/tokenizer.json",
+        "artifacts/tokenizer/ciryn_tok_v1/tokenizer_meta.json",
+    ):
+        result = subprocess.run(
+            ["git", "check-ignore", "-q", allowed],
+            cwd=REPO_ROOT,
+            check=False,
+        )
+        assert result.returncode != 0, f"El artefacto oficial {allowed} no debe ser ignorado."

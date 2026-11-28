@@ -10,6 +10,8 @@
 credentials*.json
 *secret*.json
 *token*.json
+!artifacts/tokenizer/**/tokenizer.json
+!artifacts/tokenizer/**/tokenizer_meta.json
 
 # Entornos virtuales Python
 .venv/

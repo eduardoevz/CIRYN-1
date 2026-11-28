@@ -1,0 +1,97 @@
+{
+  "experiment_id": "EXP-02-20261128-001",
+  "created_at": "2026-11-28T07:46:13.721365+00:00",
+  "git_commit": "073f3ac",
+  "seed": 42,
+  "sample_summary": {
+    "train_es_mb": 33.002,
+    "train_en_mb": 27.024,
+    "train_total_mb": 60.026,
+    "train_es_share_pct": 54.98,
+    "train_en_share_pct": 45.02,
+    "eval_es_mb": 2.022,
+    "eval_en_mb": 2.031,
+    "train_total_docs": 12995,
+    "eval_total_docs": 840
+  },
+  "sources": [
+    {
+      "id": "fineweb2_es",
+      "hf_repo": "HuggingFaceFW/fineweb-2",
+      "license": "ODC-By 1.0"
+    },
+    {
+      "id": "wikipedia_es",
+      "hf_repo": "wikimedia/wikipedia",
+      "license": "CC BY-SA 3.0 + GFDL"
+    },
+    {
+      "id": "fineweb_edu_en",
+      "hf_repo": "HuggingFaceFW/fineweb-edu",
+      "license": "ODC-By 1.0"
+    },
+    {
+      "id": "wikipedia_en",
+      "hf_repo": "wikimedia/wikipedia",
+      "license": "CC BY-SA 3.0 + GFDL"
+    }
+  ],
+  "eval_metrics": {
+    "vocab_size": 16384,
+    "es": {
+      "docs": 497,
+      "total_chars": 2078591,
+      "total_bytes": 2120583,
+      "total_words": 338561,
+      "total_tokens": 518145,
+      "fertility_tokens_per_word": 1.5304,
+      "compression_bytes_per_token": 4.0926,
+      "unk_count": 0,
+      "unk_rate": 0.0
+    },
+    "en": {
+      "docs": 343,
+      "total_chars": 2118520,
+      "total_bytes": 2129624,
+      "total_words": 340044,
+      "total_tokens": 543491,
+      "fertility_tokens_per_word": 1.5983,
+      "compression_bytes_per_token": 3.9184,
+      "unk_count": 0,
+      "unk_rate": 0.0
+    },
+    "fertility_ratio_es_en": 0.9575,
+    "roundtrip_suite": {
+      "total_cases": 210,
+      "passed": 210,
+      "exact_match_pct": 100.0,
+      "unk_count": 0,
+      "sample_failures": []
+    },
+    "special_tokens_atomic": true,
+    "special_tokens_errors": []
+  },
+  "name": "CIRYN-Tok-v1",
+  "version": "1.0.0",
+  "algorithm": "byte_level_bpe",
+  "normalization": "NFC",
+  "vocab_size": 16384,
+  "special_tokens": {
+    "<|pad|>": 0,
+    "<|bos|>": 1,
+    "<|eos|>": 2,
+    "<|im_start|>": 3,
+    "<|im_end|>": 4,
+    "<|system|>": 5,
+    "<|user|>": 6,
+    "<|assistant|>": 7,
+    "<|reserved_0|>": 8,
+    "<|reserved_1|>": 9,
+    "<|reserved_2|>": 10,
+    "<|reserved_3|>": 11,
+    "<|reserved_4|>": 12,
+    "<|reserved_5|>": 13,
+    "<|reserved_6|>": 14,
+    "<|reserved_7|>": 15
+  }
+}
