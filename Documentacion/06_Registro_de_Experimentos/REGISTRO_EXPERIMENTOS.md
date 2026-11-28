@@ -10,6 +10,8 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | EXP-ID | Fecha | Fase | Commit | Tipo | Artefacto / Modelo | Dataset | Tiempo medido | Métricas clave | Estado |
 | :--- | :---: | :-: | :---: | :--- | :--- | :--- | :---: | :--- | :--- |
 | **`EXP-02-20261128-001`** | 2026-11-28 | 02 | `073f3ac` | Tokenizador BPE vs Unigram | `CIRYN-Tok-v1` (Byte-Level BPE `16,384`) | Muestra 60.03 MB (54.98% ES / 45.02% EN) + 4.05 MB eval | `10.15 s` BPE (`183.53 s` Unigram) | BPE: fert ES=`1.5304`, EN=`1.5983`, ratio=`0.9575`, `0 UNK`, RT=`100.0%` | **Exitoso y congelado** |
+| **`EXP-03-MINI-CHECK`** | 2026-11-28 | 03 | `c69265c` | Piloto Pipeline Datos | `dataset_v1_mini` (`uint16`) | 6 fuentes piloto (`5.75 MB` limpios) | `44.68 s` | `1.46M` tokens; detectó corrupción OCR en `Spanish-PD-Books` (`INC-008`) | **Exitoso (piloto)** |
+| **`EXP-03-20261128-001`** | 2026-11-28 | 03 | `c69265c` | Pipeline Oficial `dataset_v1` | `data/tokenized/v1/*.bin` (`uint16`) | 5 fuentes limpias ES/EN (`1,004.04 MB` limpios) | `1,244.2 s` (~20.7 min total) | **`250.53M`** tokens (`train=230.02M`, `54.86% ES / 45.14% EN`, `0` overlap, `1.44 GB` disco) | **Exitoso y verificado** |
 
 ---
 
@@ -31,3 +33,22 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
   - **Comparativa Unigram (`Metaspace`):** `eval_es` fert `1.4986` (`4.1795` B/tok, `19` UNK); `eval_en` fert `1.5472` (`4.0478` B/tok, `19` UNK); ratio ES/EN `0.9686`; round-trip suite `208/210` (`99.05%`, fallos en espacios iniciales y emojis convertidos en `<|unk|>`).
 - **Artefactos y backups:** `artifacts/tokenizer/ciryn_tok_v1/*`, `experiments/EXP-02-20261128-001/summary.json`, `sample_manifest.json` + copia verificada en Google Drive `CIRYN-1-Backups/01_Tokenizer/`.
 - **Observaciones:** Se observó advertencia repetida de `fast-langdetect` por longitud del fragmento de entrada (`1,000` chars); registrada como `INC-006` y corregida a `300` chars en `sample.py` para futuras corridas.
+
+---
+
+## Ficha Detallada: `EXP-03-20261128-001` (`dataset_v1`)
+
+- **Identificador:** `EXP-03-20261128-001` (precedido por piloto `EXP-03-MINI-CHECK`)
+- **Fecha (UTC):** `2026-11-28T08:46:19Z`
+- **Versión del código (Git):** `c69265c` (+ implementación Fase 03)
+- **Configuración utilizada:** `configs/base.yaml` + `configs/data/pretrain_v1.yaml`
+- **Semilla aleatoria:** `42`
+- **Tokenizador:** `CIRYN-Tok-v1` (`v1.0.0`, `vocab_size=16,384`, SHA-256 `7ae9dbf6...`)
+- **Dataset generado:** `dataset_v1` (`data/tokenized/v1/*.bin`, `dtype=uint16`, `250,530,899` tokens totales):
+  - `train.bin`: `230,015,443` tokens (`54.86% ES / 45.14% EN`, `186,586` docs barajados)
+  - `val_es.bin`: `5,055,421` · `test_es.bin`: `5,278,448` · `val_en.bin`: `5,101,981` · `test_en.bin`: `5,079,606`
+- **Hardware real:** Intel Core i5-1135G7 (4C/8T), 15.74 GB RAM visibles (`431.04 MB` RSS final; `5.03 GB` libres), SSD NVMe (`1,472.04 MB` totales en `data/`)
+- **Tiempo acumulado medido:** `116.4 s` ingesta + `634.9 s` limpieza/MinHash/PII + `492.9 s` descontaminación/empaquetado `uint16` = `1,244.2 s` (~`20.7 min`)
+- **Anti-contaminación:** `11,734` docs eliminados de `train` por solapamiento 13-gramas con `val`/`test`; `verified_remaining_overlap = 0`.
+- **Respaldo de manifiestos:** `experiments/EXP-03-20261128-001/*` y Google Drive `CIRYN-1-Backups/02_Dataset_Manifests/`.
+- **Observaciones:** Incidencias `INC-008` (OCR roto en `Spanish-PD-Books`, excluida por Contingencia R3.3) e `INC-009` (`\u2028`/`\u2029` en `.splitlines()`, corregida con `newline="\n"` y reutilización verificada de `processed/v1`).

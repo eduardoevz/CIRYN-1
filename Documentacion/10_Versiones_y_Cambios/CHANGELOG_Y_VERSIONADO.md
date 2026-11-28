@@ -37,6 +37,14 @@ Toda versión publicada del modelo debe enlazar explícitamente a:
 
 ## 2. Historial de Cambios (Changelog)
 
+### `[0.3.0-data]` — 2026-11-28 (Fase 03: Pipeline Auditable de Datos `dataset_v1`)
+- **Estado:** Construido, descontaminado, verificado (`29/29` tests `pytest`, `ruff`, `mypy`), manifiestos respaldados en Google Drive (`CIRYN-1-Backups/02_Dataset_Manifests/`) y sincronizado en GitHub.
+- **Añadido:**
+  - Configuración `configs/data/pretrain_v1.yaml` y esquemas `DataPipelineConfig`, `DataSourceConfig`, `DataQualityConfig` y `DataDedupConfig` en `ciryn.config`.
+  - Paquete completo `src/ciryn/data/` (`ingest.py`, `cleaning.py`, `language.py`, `pii.py`, `dedup.py`, `pack.py`), CLI reproducible `scripts/build_dataset.py` y pruebas `tests/test_data_pipeline.py`.
+  - Corpus binario `dataset_v1` en `data/tokenized/v1/*.bin` (`np.uint16`, gitignored): `250,530,899` tokens totales (`train`: `230,015,443` tokens en `54.86% ES / 45.14% EN`; `val_es`: `5.06M`, `test_es`: `5.28M`, `val_en`: `5.10M`, `test_en`: `5.08M`; `0` contaminación verificada; `1.44 GB` disco).
+  - Registros `experiments/EXP-03-MINI-CHECK/` y `experiments/EXP-03-20261128-001/`, Documento Obligatorio #7 (`ESTRATEGIA_Y_INVENTARIO_DATOS.md`), `REGISTRO_INCIDENCIAS_FASE_03.md` (`INC-008`, `INC-009`) e `INFORME_CIERRE_FASE_03.md`.
+
 ### `[0.2.0-tok]` — 2026-11-28 (Fase 02: Tokenizador Propio `CIRYN-Tok-v1`)
 - **Estado:** Entrenado desde cero, verificado (`20/20` tests `pytest`, `ruff`, `mypy`), respaldado en Google Drive (`CIRYN-1-Backups/01_Tokenizer/`) y sincronizado en GitHub.
 - **Añadido:**
