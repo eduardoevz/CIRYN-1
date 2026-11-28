@@ -1,0 +1,29 @@
+# Perfil de entrenamiento de humo controlado - Fase 05 (EXP-05-HUMO-MICRO)
+# Objetivo: 5,005,312 tokens (611 pasos x 8,192 tok/paso) en CIRYN-1-Micro (7.41M)
+training:
+  tokenized_dir: "data/tokenized/v1"
+  tokenizer_dir: "artifacts/tokenizer/ciryn_tok_v1"
+  seq_len: 256
+  micro_batch_size: 4
+  grad_accum_steps: 8
+  max_steps: 611
+  lr_max: 6.0e-4
+  lr_min: 6.0e-5
+  warmup_steps: 40
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+  grad_clip: 1.0
+  log_interval: 10
+  eval_interval: 50
+  eval_batches: 24
+  checkpoint_interval: 150
+  keep_last_k: 3
+  milestone_steps: []
+  max_session_steps: null
+  max_session_minutes: 90.0
+  diagnostic_max_new_tokens: 48
+  diagnostic_prompts:
+    - "La inteligencia artificial es una disciplina que"
+    - "Artificial intelligence is a field of computer science that"

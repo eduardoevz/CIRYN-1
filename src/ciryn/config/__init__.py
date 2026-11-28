@@ -14,6 +14,7 @@ from ciryn.config.schema import (
     ProjectMetadata,
     TokenizerConfig,
     TokenizerSourceConfig,
+    TrainConfig,
 )
 
 __all__ = [
@@ -29,6 +30,7 @@ __all__ = [
     "ProjectMetadata",
     "TokenizerConfig",
     "TokenizerSourceConfig",
+    "TrainConfig",
     "load_env_file",
     "load_project_config",
 ]

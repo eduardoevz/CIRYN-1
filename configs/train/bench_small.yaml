@@ -1,0 +1,29 @@
+# Perfil de calibracion real CPU con AdamW - Fase 05 (EXP-05-BENCH-SMALL)
+# Objetivo: perfilar ciclo completo CIRYN-1-Small (10.62M, T=512, B=2 optimo de EXP-04)
+training:
+  tokenized_dir: "data/tokenized/v1"
+  tokenizer_dir: "artifacts/tokenizer/ciryn_tok_v1"
+  seq_len: 512
+  micro_batch_size: 2
+  grad_accum_steps: 32
+  max_steps: 6470
+  lr_max: 6.0e-4
+  lr_min: 6.0e-5
+  warmup_steps: 320
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+  grad_clip: 1.0
+  log_interval: 10
+  eval_interval: 250
+  eval_batches: 24
+  checkpoint_interval: 500
+  keep_last_k: 3
+  milestone_steps: [1526, 3052, 4578, 6470]
+  max_session_steps: null
+  max_session_minutes: 120.0
+  diagnostic_max_new_tokens: 48
+  diagnostic_prompts:
+    - "La inteligencia artificial es una disciplina que"
+    - "Artificial intelligence is a field of computer science that"

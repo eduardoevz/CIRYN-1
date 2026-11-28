@@ -1,0 +1,204 @@
+"""CLI reproducible de entrenamiento y reanudación para CIRYN-1 (Fase 05/06)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from contextlib import ExitStack
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from ciryn.config import load_project_config
+from ciryn.model import CIRYNTransformer
+from ciryn.tokenizer import CIRYNTokenizer
+from ciryn.training import (
+    CIRYNTrainer,
+    ExperimentTracker,
+    MemmapDataset,
+    resolve_checkpoint_path,
+)
+from ciryn.utils import configure_cpu_threads, configure_logging, set_global_seed
+
+
+def _resolve_path(repo_root: Path, candidate: Path) -> Path:
+    return candidate if candidate.is_absolute() else (repo_root / candidate).resolve()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Entrenamiento autoregresivo reproducible de CIRYN-1 en CPU."
+    )
+    parser.add_argument(
+        "--base-config",
+        type=Path,
+        default=Path("configs/base.yaml"),
+        help="Ruta a la configuración base YAML.",
+    )
+    parser.add_argument(
+        "--model-config",
+        type=Path,
+        required=True,
+        help="Ruta al perfil arquitectónico del modelo (ej. configs/model/micro_7m.yaml).",
+    )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        required=True,
+        help="Ruta al perfil YAML de entrenamiento (ej. configs/train/smoke_micro.yaml).",
+    )
+    parser.add_argument(
+        "--experiment-id",
+        type=str,
+        default=f"EXP-05-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}",
+        help="Identificador único del experimento (Regla 9).",
+    )
+    parser.add_argument(
+        "--resume",
+        type=str,
+        default=None,
+        help="Reanuda desde 'latest', 'best' o una ruta de checkpoint existente.",
+    )
+    parser.add_argument(
+        "--max-session-steps",
+        type=int,
+        default=None,
+        help="Tope opcional de pasos de optimización para esta sesión.",
+    )
+    parser.add_argument(
+        "--max-session-minutes",
+        type=float,
+        default=None,
+        help="Tope opcional de minutos de reloj para esta sesión (seguridad térmica).",
+    )
+    parser.add_argument(
+        "--threads",
+        type=int,
+        default=None,
+        help="Sobreescribe el número de hilos CPU de PyTorch.",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Sobreescribe la semilla global de reproducibilidad.",
+    )
+    parser.add_argument(
+        "--no-diagnostic-samples",
+        action="store_true",
+        help="Omite la generación de muestras diagnósticas al terminar la sesión.",
+    )
+    args = parser.parse_args()
+
+    repo_root = Path(__file__).resolve().parent.parent
+    base_cfg_path = _resolve_path(repo_root, args.base_config)
+    model_cfg_path = _resolve_path(repo_root, args.model_config)
+    train_cfg_path = _resolve_path(repo_root, args.config)
+
+    cfg = load_project_config(
+        base_cfg_path,
+        override_paths=(model_cfg_path, train_cfg_path),
+        env_file=repo_root / ".env",
+        resolve_root=repo_root,
+    )
+    if cfg.model is None or cfg.training is None:
+        raise ValueError("Se requieren secciones válidas 'model' y 'training' en los YAML.")
+
+    seed = args.seed if args.seed is not None else cfg.project.seed
+    req_threads = args.threads if args.threads is not None else cfg.hardware.num_threads
+    active_threads = configure_cpu_threads(req_threads)
+    set_global_seed(seed)
+
+    log_file = cfg.paths.logs_dir / f"{args.experiment_id}.jsonl"
+    logger = configure_logging(name="ciryn.train", log_file=log_file)
+    logger.info(
+        "Iniciando %s | modelo=%s | T=%d B=%d accum=%d (%d tok/paso) | threads=%d | seed=%d",
+        args.experiment_id,
+        cfg.model.name,
+        cfg.training.seq_len,
+        cfg.training.micro_batch_size,
+        cfg.training.grad_accum_steps,
+        cfg.training.tokens_per_step,
+        active_threads,
+        seed,
+    )
+
+    tokenized_dir = _resolve_path(repo_root, cfg.training.tokenized_dir)
+    tokenizer_dir = _resolve_path(repo_root, cfg.training.tokenizer_dir)
+    checkpoint_root = cfg.paths.checkpoint_dir / args.experiment_id
+
+    tokenizer: CIRYNTokenizer | None = None
+    if not args.no_diagnostic_samples and tokenizer_dir.exists():
+        tokenizer = CIRYNTokenizer.from_dir(tokenizer_dir, verify_checksum=True)
+
+    train_cfg = cfg.training
+    if args.no_diagnostic_samples:
+        train_cfg = train_cfg.model_copy(update={"diagnostic_max_new_tokens": 0})
+
+    config_resolved: dict[str, Any] = cfg.model_dump(mode="json")
+    config_resolved["effective_runtime"] = {
+        "experiment_id": args.experiment_id,
+        "seed": seed,
+        "active_threads": active_threads,
+        "resume_arg": args.resume,
+        "max_session_steps": args.max_session_steps,
+        "max_session_minutes": args.max_session_minutes,
+        "model_config_file": str(args.model_config),
+        "train_config_file": str(args.config),
+    }
+
+    tracker = ExperimentTracker(
+        cfg.paths.experiments_dir,
+        args.experiment_id,
+        repo_root=repo_root,
+    )
+
+    model = CIRYNTransformer(cfg.model)
+
+    with ExitStack() as stack:
+        train_ds = stack.enter_context(
+            MemmapDataset(tokenized_dir / "train.bin", seq_len=train_cfg.seq_len)
+        )
+        val_es_path = tokenized_dir / "val_es.bin"
+        val_en_path = tokenized_dir / "val_en.bin"
+        val_es_ds = (
+            stack.enter_context(MemmapDataset(val_es_path, seq_len=train_cfg.seq_len))
+            if val_es_path.exists()
+            else None
+        )
+        val_en_ds = (
+            stack.enter_context(MemmapDataset(val_en_path, seq_len=train_cfg.seq_len))
+            if val_en_path.exists()
+            else None
+        )
+
+        trainer = CIRYNTrainer(
+            model=model,
+            train_cfg=train_cfg,
+            hw_cfg=cfg.hardware,
+            train_ds=train_ds,
+            val_es_ds=val_es_ds,
+            val_en_ds=val_en_ds,
+            checkpoint_root=checkpoint_root,
+            tracker=tracker,
+            config_resolved=config_resolved,
+            seed=seed,
+            tokenizer=tokenizer,
+            logger=logger,
+        )
+
+        if args.resume is not None:
+            ckpt_dir = resolve_checkpoint_path(checkpoint_root, args.resume)
+            trainer.resume_from(ckpt_dir, verify_checksums=True)
+
+        summary = trainer.train(
+            max_session_steps=args.max_session_steps,
+            max_session_minutes=args.max_session_minutes,
+        )
+
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

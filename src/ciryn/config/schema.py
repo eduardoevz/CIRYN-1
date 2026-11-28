@@ -275,6 +275,76 @@ class ModelConfig(BaseModel):
         return emb + blocks + final_norm + lm_head
 
 
+class TrainConfig(BaseModel):
+    """Configuración validada del motor de entrenamiento autoregresivo (Fase 05/06)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    tokenized_dir: Path = Field(default=Path("data/tokenized/v1"))
+    tokenizer_dir: Path = Field(default=Path("artifacts/tokenizer/ciryn_tok_v1"))
+    seq_len: int = Field(default=256, ge=16, le=32768)
+    micro_batch_size: int = Field(default=4, ge=1, le=256)
+    grad_accum_steps: int = Field(default=8, ge=1, le=1024)
+    max_steps: int = Field(default=611, ge=1, le=10_000_000)
+
+    # Optimizador AdamW y scheduler Cosine Warmup
+    lr_max: float = Field(default=6.0e-4, gt=0.0, le=1.0)
+    lr_min: float = Field(default=6.0e-5, ge=0.0, le=1.0)
+    warmup_steps: int = Field(default=40, ge=0, le=100_000)
+    weight_decay: float = Field(default=0.1, ge=0.0, le=1.0)
+    beta1: float = Field(default=0.9, gt=0.0, lt=1.0)
+    beta2: float = Field(default=0.95, gt=0.0, lt=1.0)
+    eps: float = Field(default=1.0e-8, gt=0.0, lt=1.0e-2)
+    grad_clip: float = Field(default=1.0, ge=0.0, le=100.0)
+
+    # Logging, evaluación periódica y checkpointing
+    log_interval: int = Field(default=10, ge=1)
+    eval_interval: int = Field(default=50, ge=1)
+    eval_batches: int = Field(default=24, ge=1, le=500)
+    checkpoint_interval: int = Field(default=150, ge=1)
+    keep_last_k: int = Field(default=3, ge=1, le=50)
+    milestone_steps: tuple[int, ...] = Field(default=())
+
+    # Seguridad térmica y límites de sesión (Regla 10)
+    max_session_steps: int | None = Field(default=None, ge=1)
+    max_session_minutes: float | None = Field(default=90.0, gt=0.0)
+    diagnostic_max_new_tokens: int = Field(default=48, ge=0, le=256)
+    diagnostic_prompts: tuple[str, ...] = Field(
+        default=(
+            "La inteligencia artificial es una disciplina que",
+            "Artificial intelligence is a field of computer science that",
+        )
+    )
+
+    @property
+    def tokens_per_step(self) -> int:
+        """Tokens procesados por cada paso de actualización de AdamW."""
+        return self.micro_batch_size * self.seq_len * self.grad_accum_steps
+
+    @property
+    def total_planned_tokens(self) -> int:
+        """Volumen total de tokens planificados para el entrenamiento completo."""
+        return self.tokens_per_step * self.max_steps
+
+    @model_validator(mode="after")
+    def validate_train_contract(self) -> TrainConfig:
+        """Valida coherencia matemática de hiperparámetros de optimización."""
+        if self.lr_min > self.lr_max:
+            raise ValueError(
+                f"lr_min ({self.lr_min}) no puede ser mayor que lr_max ({self.lr_max})."
+            )
+        if self.warmup_steps > self.max_steps:
+            raise ValueError(
+                f"warmup_steps ({self.warmup_steps}) no puede exceder "
+                f"max_steps ({self.max_steps})."
+            )
+        if self.beta1 >= self.beta2:
+            raise ValueError(
+                f"beta1 ({self.beta1}) debe ser estrictamente menor que beta2 ({self.beta2})."
+            )
+        return self
+
+
 class ProjectConfig(BaseModel):
     """Configuración integral resuelta e inmutable de CIRYN-1."""
 
@@ -287,3 +357,18 @@ class ProjectConfig(BaseModel):
     model: ModelConfig | None = None
     tokenizer: TokenizerConfig | None = None
     data_pipeline: DataPipelineConfig | None = None
+    training: TrainConfig | None = None
+
+    @model_validator(mode="after")
+    def validate_cross_sections(self) -> ProjectConfig:
+        """Verifica compatibilidad entre secciones cargadas (ej. seq_len <= max_seq_len)."""
+        if (
+            self.model is not None
+            and self.training is not None
+            and self.training.seq_len > self.model.max_seq_len
+        ):
+            raise ValueError(
+                f"training.seq_len ({self.training.seq_len}) no puede exceder "
+                f"model.max_seq_len ({self.model.max_seq_len})."
+            )
+        return self
