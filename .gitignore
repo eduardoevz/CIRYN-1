@@ -1,0 +1,66 @@
+# === Regla 12: Seguridad y proteccion del repositorio CIRYN-1 ===
+
+# Secretos y configuracion local privada
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+*.p12
+credentials*.json
+*secret*.json
+*token*.json
+
+# Entornos virtuales Python
+.venv/
+.venv-*/
+venv/
+env/
+
+# Datos masivos, corpus y artefactos tokenizados (Regla 11 y 12)
+data/
+*.parquet
+*.arrow
+*.jsonl.gz
+*.jsonl.zst
+*.bin
+*.npy
+*.npz
+
+# Checkpoints y pesos de modelos (Regla 12 y 18: respaldo externo, no GitHub)
+checkpoints/
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.gguf
+
+# Logs, caches y salidas temporales
+logs/
+*.log
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+*.tmp
+
+# Frontend (Fase 10)
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.turbo/
+
+# Sistema operativo e IDEs
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
