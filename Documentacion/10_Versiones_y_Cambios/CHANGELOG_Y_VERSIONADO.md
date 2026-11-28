@@ -37,6 +37,15 @@ Toda versión publicada del modelo debe enlazar explícitamente a:
 
 ## 2. Historial de Cambios (Changelog)
 
+### `[0.5.0-train]` — 2026-11-28 (Fase 05: Motor de Entrenamiento, Humo 5M y Calibración Real CPU)
+- **Estado:** Implementado, verificado (`49/49` tests `pytest`, `ruff`, `mypy`), calibrado en bucle completo con `AdamW` (`EXP-05-BENCH-SMALL`), probado en entrenamiento real de `5.005M` tokens con reanudación en vivo (`EXP-05-HUMO-MICRO`), respaldo de verificación en Google Drive (`06_Experiment_Archives/EXP-05-HUMO-MICRO/`) y sincronizado en GitHub.
+- **Añadido:**
+  - Esquema `TrainConfig` + validación cruzada `seq_len <= model.max_seq_len` en `src/ciryn/config/schema.py`; perfiles `configs/train/smoke_micro.yaml` y `configs/train/bench_small.yaml`.
+  - Motor modular `src/ciryn/training/` (`dataset.py`, `optim.py`, `checkpoint.py`, `tracker.py`, `trainer.py`) con `MemmapDataset uint16`, `AdamW` (decay 2D / sin decay 1D + deduplicación Weight Tying), Cosine Warmup LR, acumulación de gradientes, recorte L2, checkpointing atómico dual (`.safetensors` + `trainer_state.pt` con 4 estados RNG y SHA-256), rotación `keep_last_k`, parada segura `SIGINT` y límites térmicos por sesión.
+  - CLIs `scripts/train.py`, `scripts/benchmark_training.py` y suite `tests/test_training.py` (overfit `<0.25`, equivalencia `grad_accum`, reanudación exacta bit-a-bit, detección de corrupción de 1 byte, rotación protegiendo `best/` e hitos).
+  - Resultados registrados `experiments/EXP-05-BENCH-SMALL/` (`Small B=2 accum=32 th=4`: **`1,525.2 tok/s`**, `116.4 GF/s`, `977.3 MB` RSS; 212M tokens ≈ **`~40.5 h`**) y `experiments/EXP-05-HUMO-MICRO/` (`Micro` 5.005M tokens: `val_es 9.75 -> 5.79` [PPL `328.4`], `val_en 9.76 -> 6.06` [PPL `428.6`], `2,589.1 tok/s`, `915.2 MB` RSS).
+  - Documentos obligatorios #8 (`ESPECIFICACION_ENTRENAMIENTO.md`), #9 (`DISENO_PIPELINE_ENTRENAMIENTO.md`), #10 (`ESTRATEGIA_EXPERIMENTACION.md`), #17 (`MANUAL_ENTRENAMIENTO.md`), actualización #4 (`ESTUDIO_DE_VIABILIDAD_Y_HARDWARE.md`), #14, #19 e `INFORME_CIERRE_FASE_05.md`.
+
 ### `[0.4.0-model]` — 2026-11-28 (Fase 04: Arquitectura del Modelo `CIRYNTransformer`)
 - **Estado:** Implementado desde cero en PyTorch puro, verificado matemáticamente (`40/40` tests `pytest`, `ruff`, `mypy`), perfilado en CPU real (`EXP-04-20261128-001`) y sincronizado en GitHub.
 - **Añadido:**

@@ -3,7 +3,7 @@
 
 - **Fecha de auditoría:** 2026-11-28
 - **Modalidad:** Inspección estrictamente de solo lectura (Regla 20) + investigación en documentación oficial y literatura científica (Regla 6)
-- **Estado:** Base inicial (debe actualizarse con benchmarks medidos reales en Fase 5)
+- **Estado:** Actualizado en Fase 05 con benchmarks reales cronometrados (`EXP-04-20261128-001`, `EXP-05-BENCH-SMALL` y corrida sostenida `EXP-05-HUMO-MICRO`)
 
 ---
 
@@ -92,7 +92,35 @@ $$N = V \cdot d + L \cdot \big(2 d^2 + 2 d \cdot n_{kv} \cdot d_h + 3 d \cdot d_
 - Para `CIRYN-1-Small` (10.62M):
   - 100M tokens (Hito 1 / Alpha): $C \approx 6.37 \times 10^{15}\text{ FLOPs} \implies$ **~18–35 horas** acumuladas.
   - 212M tokens (Óptimo Chinchilla $20N$ / Beta): $C \approx 1.35 \times 10^{16}\text{ FLOPs} \implies$ **~37–75 horas** acumuladas (p. ej. 10–15 sesiones de 4–5 horas).
-- **Regla de validación (Regla 10 y 16):** Estas cifras son estrictamente teóricas. En la **Fase 5** se ejecutará un benchmark cronometrado real de 100 pasos en esta laptop para recalibrar con precisión el plan de sesiones de la Fase 6.
+- **Regla de validación (Regla 10 y 16):** Estas cifras iniciales eran estrictamente teóricas y han sido recalibradas con mediciones reales en la Sección 3.4.
+
+### 3.4. Recalibración con Benchmarks Reales en CPU (Fase 05) **[HECHO MEDIDO]**
+
+Mediciones ejecutadas en esta misma laptop (`Intel Core i5-1135G7`, `torch 2.9.1+cpu` FP32 + AVX-512, `dataset_v1/train.bin` vía `np.memmap uint16`, `AdamW` completo, `clip_grad_norm_(1.0)` y E/S real de checkpoints):
+
+#### A. Bucle completo de entrenamiento (`EXP-05-BENCH-SMALL`)
+
+| Perfil | $B$ | $T$ | `accum` | Hilos | `tok/s` medidos | GFLOP/s reales | RAM RSS pico | 100M tok (+5%*) | 212M tok (+5%*) | 230M tok (+5%*) |
+| :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| `CIRYN-1-Micro` (7.41M) | `4` | `256` | `8` | `4` | `2,370.7` | `112.83` | `653.7 MB` | `12.30 h` | `26.08 h` | `28.30 h` |
+| `CIRYN-1-Small` (10.62M) | `2` | `512` | `8` | `3` | `1,309.5` | `99.93` | `868.3 MB` | `22.27 h` | `47.22 h` | `51.23 h` |
+| `CIRYN-1-Small` (10.62M) | `2` | `512` | `8` | `4` | `1,498.6` | `114.36` | `886.4 MB` | `19.46 h` | `41.26 h` | `44.77 h` |
+| **`CIRYN-1-Small` (Óptimo)** | **`2`** | **`512`** | **`32`** | **`4`** | **`1,525.2`** | **`116.39`** | **`977.3 MB`** | **`19.12 h`** | **`40.54 h`** | **`43.99 h`** |
+| `CIRYN-1-Small` (10.62M) | `4` | `512` | `8` | `4` | `1,483.1` | `113.17` | `1,245.0 MB` | `19.67 h` | `41.69 h` | `45.24 h` |
+
+*\*El factor `+5%` cubre evaluaciones periódicas (`val_es`/`val_en`) y guardado atómico de checkpoints.*
+
+#### B. Costo real de E/S de checkpointing (`CIRYN-1-Small` con momentos `AdamW`)
+- **Tamaño en disco por checkpoint (`model.safetensors` + `trainer_state.pt` + metadatos):** **`121.63 MB`**.
+- **Guardado atómico + cálculo SHA-256:** **`0.297 s`**.
+- **Verificación SHA-256 + recarga completa en memoria:** **`0.440 s`**.
+
+#### C. Comportamiento térmico y memoria sostenida (`EXP-05-HUMO-MICRO`, 33.7 min continuos)
+- En `5,005,312` tokens (`611` pasos en 2 sesiones reanudadas), `CIRYN-1-Micro` sostuvo **`2,589.1 tok/s`** acumulados (`2,665.9 tok/s` en los 24.7 minutos continuos de Sesión 2) sin caída térmica severa ni fugas de RAM (pico estable **`915.2 MB`**, menos de un tercio del tope de `3.0 GB`).
+- **Conclusión operativa para Fase 06:** El perfil **`CIRYN-1-Small` (`B=2, T=512, grad_accum=32, 4 hilos`)** es **plenamente viable** en CPU local:
+  - **Hito Alpha (100M tokens):** **`~19.1 – 22.0 horas`** acumuladas (5–6 sesiones cómodas de ~3.5–4 h).
+  - **Óptimo Chinchilla / Beta (212M tokens):** **`~40.5 – 46.0 horas`** acumuladas (10–12 sesiones de ~4 h; la cota superior incorpora un margen conservador de 10–15% para variaciones de carga de fondo en Windows).
+  - **Fallback silencioso (`3 hilos`):** Disponible con ~14% menos velocidad (`~22.3 h` a 100M / `~47.2 h` a 212M) si se requiere reducir temperatura o ruido del ventilador.
 
 ---
 

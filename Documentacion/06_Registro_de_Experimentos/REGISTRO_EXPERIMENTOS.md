@@ -13,6 +13,8 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-03-MINI-CHECK`** | 2026-11-28 | 03 | `c69265c` | Piloto Pipeline Datos | `dataset_v1_mini` (`uint16`) | 6 fuentes piloto (`5.75 MB` limpios) | `44.68 s` | `1.46M` tokens; detectó corrupción OCR en `Spanish-PD-Books` (`INC-008`) | **Exitoso (piloto)** |
 | **`EXP-03-20261128-001`** | 2026-11-28 | 03 | `c69265c` | Pipeline Oficial `dataset_v1` | `data/tokenized/v1/*.bin` (`uint16`) | 5 fuentes limpias ES/EN (`1,004.04 MB` limpios) | `1,244.2 s` (~20.7 min total) | **`250.53M`** tokens (`train=230.02M`, `54.86% ES / 45.14% EN`, `0` overlap, `1.44 GB` disco) | **Exitoso y verificado** |
 | **`EXP-04-20261128-001`** | 2026-11-28 | 04 | `c02a679` | Micro-Benchmark CPU `CIRYNTransformer` | `CIRYN-1-Micro` (7.41M) y `Small` (10.62M) | Tensores sintéticos `T=256/512` (`10` pasos) | `50 s` totales | `Small B=2 th=4`: **`1,979.5 tok/s`** (`151.06 GF/s`, **`744.9 MB` RSS**); `Micro B=4`: `2,680.3 tok/s` | **Exitoso y medido** |
+| **`EXP-05-BENCH-SMALL`** | 2026-11-28 | 05 | `cbab56b` | Calibración Bucle Completo (`AdamW` + E/S) | `CIRYN-1-Micro` y `Small` (10.62M) | `dataset_v1/train.bin` (`memmap uint16`) | `336 s` (~5.6 min) | `Small B=2 accum=32 th=4`: **`1,525.2 tok/s`** (`116.4 GF/s`, **`977.3 MB` RSS**); ckpt `121.6 MB` (`0.30 s` save / `0.44 s` load); 212M=`~40.5 h` | **Exitoso y calibrado** |
+| **`EXP-05-HUMO-MICRO`** | 2026-11-28 | 05 | `cbab56b` | Primer Entrenamiento Humo (2 sesiones reanudadas) | `CIRYN-1-Micro` (7.41M, `T=256`) | `dataset_v1` (`5,005,312` tokens, `611` pasos) | `1,933.2 s` (~32.2 min neto; ~33.7 min reloj) | `val_es`: `9.751 -> 5.794` (PPL `17,177 -> 328.4`); `val_en`: `9.763 -> 6.060` (PPL `17,378 -> 428.6`); **`2,589.1 tok/s`**, `915.2 MB` RSS, `0` NaN | **Exitoso, reanudado y respaldado** |
 
 ---
 
@@ -72,3 +74,44 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
   - `CIRYN-1-Small (B=4, T=512, 4 hilos)`: `1,263.12 ms/paso`, `1,621.38 tok/s`, `123.73 GFLOP/s`, `1,088.18 MB` RSS.
 - **Artefactos:** `experiments/EXP-04-20261128-001/summary.json`.
 - **Observaciones:** `B=2, T=512, 4 hilos` ofrece +22% throughput y -343 MB RAM frente a `B=4` por mejor localidad de caché L2/L3; se usará como base en la calibración completa con `AdamW` de Fase 05.
+
+---
+
+## Ficha Detallada: `EXP-05-BENCH-SMALL` (Calibración Real con `AdamW` + E/S)
+
+- **Identificador:** `EXP-05-BENCH-SMALL`
+- **Fecha (UTC):** `2026-11-28T18:04:50Z`
+- **Versión del código (Git):** `cbab56b` (+ implementación Fase 05)
+- **Configuración:** `configs/base.yaml` + `configs/model/micro_7m.yaml` / `small_10m.yaml` (`scripts/benchmark_training.py`)
+- **Semilla aleatoria:** `42`
+- **Dataset:** `dataset_v1/train.bin` (`230,015,443` tokens `np.uint16`, lectura real `MemmapDataset`)
+- **Hardware real:** Intel Core i5-1135G7 (4C/8T, `torch 2.9.1+cpu`, AVX-512, FP32), `15.74 GB` RAM visibles (`5.21 GB` libres)
+- **Métricas medidas (bucle completo con `AdamW`, `grad_accum` y `clip_grad_norm_(1.0)`):**
+  - `CIRYN-1-Micro (B=4, T=256, accum=8, 4 hilos)`: `2,370.70 tok/s`, `112.83 GFLOP/s`, `653.74 MB` RSS.
+  - `CIRYN-1-Small (B=2, T=512, accum=8, 3 hilos)`: `1,309.46 tok/s`, `99.93 GFLOP/s`, `868.27 MB` RSS.
+  - `CIRYN-1-Small (B=2, T=512, accum=8, 4 hilos)`: `1,498.58 tok/s`, `114.36 GFLOP/s`, `886.42 MB` RSS.
+  - **`CIRYN-1-Small (B=2, T=512, accum=32, 4 hilos)` (Óptimo Fase 06):** **`1,525.18 tok/s`**, **`116.39 GFLOP/s`**, **`977.34 MB` RSS**; proyección realista (+5% eval/ckpt): `19.12 h` (100M), `40.54 h` (212M Chinchilla), `43.99 h` (230M 1 época).
+  - `CIRYN-1-Small (B=4, T=512, accum=8, 4 hilos)`: `1,483.07 tok/s`, `113.17 GFLOP/s`, `1,244.98 MB` RSS.
+  - **E/S de checkpoint real (`CIRYN-1-Small`):** `121.63 MB` en disco (`0.297 s` guardado atómico + SHA-256; `0.440 s` verificación + carga completa).
+- **Artefactos:** `experiments/EXP-05-BENCH-SMALL/summary.json`, `metrics.jsonl`, `config_resolved.json`, `hardware_snapshot.json`.
+
+---
+
+## Ficha Detallada: `EXP-05-HUMO-MICRO` (Primer Entrenamiento Real 5M Tokens)
+
+- **Identificador:** `EXP-05-HUMO-MICRO`
+- **Fecha (UTC):** Sesión 1 `2026-11-28T18:05:11Z` → `18:14:14Z`; Sesión 2 (`--resume latest`) `18:14:31Z` → `18:39:13Z`
+- **Versión del código (Git):** `cbab56b` (+ implementación Fase 05)
+- **Configuración:** `configs/base.yaml` + `configs/model/micro_7m.yaml` + `configs/train/smoke_micro.yaml`
+- **Semilla aleatoria:** `42`
+- **Arquitectura / Parámetros:** `CIRYN-1-Micro` (`7,407,872` únicos: `7,405,568` con decay en 29 tensores + `2,304` sin decay en 9 tensores `RMSNorm`)
+- **Tokenizador y Dataset:** `CIRYN-Tok-v1` (`V=16,384`) + `dataset_v1` (`train.bin`, `val_es.bin`, `val_en.bin`)
+- **Hiperparámetros:** `T=256`, `B=4`, `grad_accum=8` (`8,192` tok/paso), `max_steps=611` (`5,005,312` tokens), `lr_max=6e-4`, `lr_min=6e-5`, `warmup=40`, `weight_decay=0.1`, `betas=(0.9, 0.95)`, `grad_clip=1.0`, `eval_interval=50`, `checkpoint_interval=150`, `keep_last_k=3`.
+- **Hardware y tiempo medido:** Intel Core i5-1135G7 (`4` hilos), `1,933.2 s` (`32.22 min`) de entrenamiento neto (`~33.7 min` reloj), **`2,589.14 tok/s`** acumulados (`2,665.90 tok/s` en Sesión 2 sostenida), pico **`915.18 MB` RSS**.
+- **Métricas medidas:**
+  - `train_loss`: `9.7517` (paso 1) → `6.7278` (paso 150) → **`5.8207`** (paso 611).
+  - `val_es`: `9.7513` (`PPL 17,177.2`) → `6.6045` (`PPL 738.4` en paso 150) → **`5.7943`** (**`PPL 328.4`** en paso 611; reducción 52.3×).
+  - `val_en`: `9.7630` (`PPL 17,377.9`) → `6.8231` (`PPL 918.8` en paso 150) → **`6.0604`** (**`PPL 428.6`** en paso 611; reducción 40.5×).
+  - `val_mean`: `9.7571` (`PPL 17,277.3`) → **`5.9274`** (**`PPL 375.2`**); `0` NaN/Inf.
+- **Checkpoints y respaldo:** `checkpoints/EXP-05-HUMO-MICRO/` (`best/`, `step_00000450`, `step_00000600`, `step_00000611`; pasos `150` y `300` rotados limpiamente). Peso `best/model.safetensors` (`ee68d273...`) + `checksums.json` + `summary.json` respaldados como prueba verificada en Google Drive `CIRYN-1-Backups/06_Experiment_Archives/EXP-05-HUMO-MICRO/` (`ID: 1BetcjSlr_ssnpdYFjbG24R2H5j3JbBvt`).
+- **Observaciones:** Demostró parada segura (`--max-session-steps 150`), reanudación exacta en vivo con verificación SHA-256 (`--resume latest`), rotación de checkpoints y estabilidad térmica durante >33 min continuos. Muestras greedy finales muestran vocabulario y separación ES/EN con repetición esperada a 5M tokens (Regla 16).
