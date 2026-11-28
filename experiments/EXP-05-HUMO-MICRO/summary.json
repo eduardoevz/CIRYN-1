@@ -1,0 +1,78 @@
+{
+  "experiment_id": "EXP-05-HUMO-MICRO",
+  "completed_at_utc": "2026-11-28T18:39:13.093339+00:00",
+  "git_commit": "cbab56b0f9745d845bf43b0947edcc9b71230c6c",
+  "model_name": "CIRYN-1-Micro",
+  "parameters": 7407872,
+  "optimizer_stats": {
+    "decay_tensors": 29,
+    "decay_params": 7405568,
+    "no_decay_tensors": 9,
+    "no_decay_params": 2304,
+    "total_unique_params": 7407872
+  },
+  "seed": 42,
+  "stop_reason": "completed",
+  "finished_target_steps": true,
+  "global_step": 611,
+  "max_steps": 611,
+  "tokens_seen": 5005312,
+  "tokens_per_step": 8192,
+  "session_steps": 461,
+  "session_tokens": 3776512,
+  "session_wall_seconds": 1479.88,
+  "session_train_seconds": 1416.6,
+  "cumulative_train_seconds": 1933.2,
+  "session_avg_tokens_per_sec": 2665.9,
+  "avg_tokens_per_sec": 2589.14,
+  "first_session_train_loss": 6.647621,
+  "last_train_loss": 5.820726,
+  "initial_eval": {
+    "val_es_loss": 9.751337,
+    "val_es_ppl": 17177.1727,
+    "val_en_loss": 9.762956,
+    "val_en_ppl": 17377.9192,
+    "val_mean_loss": 9.757146,
+    "val_mean_ppl": 17277.2544,
+    "eval_seconds": 5.22
+  },
+  "last_eval": {
+    "val_es_loss": 5.794326,
+    "val_es_ppl": 328.4308,
+    "val_en_loss": 6.060426,
+    "val_en_ppl": 428.5578,
+    "val_mean_loss": 5.927376,
+    "val_mean_ppl": 375.1687,
+    "eval_seconds": 5.862
+  },
+  "best_val_loss": 5.927376,
+  "peak_rss_mb": 915.18,
+  "diagnostic_samples": [
+    {
+      "prompt": "La inteligencia artificial es una disciplina que",
+      "prompt_tokens": 7,
+      "generated_tokens": 48,
+      "continuation": " se ha sido en el 1 de 1.000 años, y en el 2 de 1, 1, 1, 1, 1, 1, 1, 2, 2, "
+    },
+    {
+      "prompt": "Artificial intelligence is a field of computer science that",
+      "prompt_tokens": 11,
+      "generated_tokens": 48,
+      "continuation": " is a new of the first time. The first time, the first of the 2000s, the first of the 2000s, the 2000s, the 2000s of the 2000s."
+    }
+  ],
+  "hardware_snapshot": {
+    "python_version": "3.11.9",
+    "os_platform": "Windows-10-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "torch_version": "2.9.1+cpu",
+    "cuda_available": false,
+    "cpu_physical_cores": 4,
+    "cpu_logical_cores": 8,
+    "torch_num_threads": 4,
+    "ram_total_gb": 15.74,
+    "ram_available_gb": 5.95,
+    "process_rss_mb": 428.84,
+    "recorded_at_utc": "2026-11-28T18:14:33.207080+00:00"
+  }
+}

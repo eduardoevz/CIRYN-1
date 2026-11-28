@@ -1,0 +1,56 @@
+{
+  "experiment_id": "EXP-05-BENCH-SMALL",
+  "seed": 42,
+  "cases": [
+    {
+      "profile": "configs/model/micro_7m.yaml",
+      "batch_size": 4,
+      "seq_len": 256,
+      "grad_accum": 8,
+      "threads": 4,
+      "warmup_opt_steps": 1,
+      "timed_opt_steps": 8,
+      "measure_checkpoint_io": false
+    },
+    {
+      "profile": "configs/model/small_10m.yaml",
+      "batch_size": 2,
+      "seq_len": 512,
+      "grad_accum": 8,
+      "threads": 3,
+      "warmup_opt_steps": 1,
+      "timed_opt_steps": 10,
+      "measure_checkpoint_io": false
+    },
+    {
+      "profile": "configs/model/small_10m.yaml",
+      "batch_size": 2,
+      "seq_len": 512,
+      "grad_accum": 8,
+      "threads": 4,
+      "warmup_opt_steps": 1,
+      "timed_opt_steps": 10,
+      "measure_checkpoint_io": false
+    },
+    {
+      "profile": "configs/model/small_10m.yaml",
+      "batch_size": 2,
+      "seq_len": 512,
+      "grad_accum": 32,
+      "threads": 4,
+      "warmup_opt_steps": 1,
+      "timed_opt_steps": 4,
+      "measure_checkpoint_io": true
+    },
+    {
+      "profile": "configs/model/small_10m.yaml",
+      "batch_size": 4,
+      "seq_len": 512,
+      "grad_accum": 8,
+      "threads": 4,
+      "warmup_opt_steps": 1,
+      "timed_opt_steps": 5,
+      "measure_checkpoint_io": false
+    }
+  ]
+}

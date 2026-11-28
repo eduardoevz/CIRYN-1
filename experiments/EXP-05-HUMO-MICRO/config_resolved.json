@@ -1,0 +1,83 @@
+{
+  "project": {
+    "name": "CIRYN-1",
+    "version": "0.1.0-env",
+    "seed": 42,
+    "languages": [
+      "es",
+      "en"
+    ]
+  },
+  "paths": {
+    "data_dir": "C:\\Projects\\CIRYN-1\\data",
+    "checkpoint_dir": "C:\\Projects\\CIRYN-1\\checkpoints",
+    "experiments_dir": "C:\\Projects\\CIRYN-1\\experiments",
+    "logs_dir": "C:\\Projects\\CIRYN-1\\logs"
+  },
+  "hardware": {
+    "device": "cpu",
+    "dtype": "float32",
+    "num_threads": 4,
+    "max_ram_gb": 3.0
+  },
+  "backup": {
+    "provider": "gdrive",
+    "folder_name": "CIRYN-1-Backups"
+  },
+  "model": {
+    "name": "CIRYN-1-Micro",
+    "vocab_size": 16384,
+    "n_layers": 4,
+    "d_model": 256,
+    "n_heads": 4,
+    "n_kv_heads": 4,
+    "d_ff": 704,
+    "max_seq_len": 256,
+    "rope_theta": 10000.0,
+    "rms_norm_eps": 1e-06,
+    "tie_word_embeddings": true,
+    "bias": false,
+    "dropout": 0.0
+  },
+  "tokenizer": null,
+  "data_pipeline": null,
+  "training": {
+    "tokenized_dir": "data\\tokenized\\v1",
+    "tokenizer_dir": "artifacts\\tokenizer\\ciryn_tok_v1",
+    "seq_len": 256,
+    "micro_batch_size": 4,
+    "grad_accum_steps": 8,
+    "max_steps": 611,
+    "lr_max": 0.0006,
+    "lr_min": 6e-05,
+    "warmup_steps": 40,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "eps": 1e-08,
+    "grad_clip": 1.0,
+    "log_interval": 10,
+    "eval_interval": 50,
+    "eval_batches": 24,
+    "checkpoint_interval": 150,
+    "keep_last_k": 3,
+    "milestone_steps": [],
+    "max_session_steps": null,
+    "max_session_minutes": 90.0,
+    "diagnostic_max_new_tokens": 48,
+    "diagnostic_prompts": [
+      "La inteligencia artificial es una disciplina que",
+      "Artificial intelligence is a field of computer science that"
+    ]
+  },
+  "effective_runtime": {
+    "experiment_id": "EXP-05-HUMO-MICRO",
+    "seed": 42,
+    "active_threads": 4,
+    "resume_arg": "latest",
+    "max_session_steps": null,
+    "max_session_minutes": null,
+    "model_config_file": "configs\\model\\micro_7m.yaml",
+    "train_config_file": "configs\\train\\smoke_micro.yaml"
+  }
+}
