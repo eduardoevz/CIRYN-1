@@ -123,6 +123,99 @@ class TokenizerConfig(BaseModel):
         return self
 
 
+class DataSourceConfig(BaseModel):
+    """Especificación auditable de una fuente del pipeline de pretraining (Regla 11)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str = Field(min_length=1)
+    hf_repo: str = Field(min_length=1)
+    hf_config: str = Field(default="default", min_length=1)
+    split: str = Field(default="train", min_length=1)
+    text_field: str = Field(default="text", min_length=1)
+    category: str = Field(min_length=1)
+    language: Literal["es", "en"]
+    license: str = Field(min_length=1)
+    raw_target_mb: float = Field(gt=0.0, le=5000.0)
+    clean_target_mb: float = Field(gt=0.0, le=5000.0)
+
+    @model_validator(mode="after")
+    def validate_targets(self) -> DataSourceConfig:
+        if self.raw_target_mb < self.clean_target_mb:
+            raise ValueError(
+                f"raw_target_mb ({self.raw_target_mb}) debe ser >= "
+                f"clean_target_mb ({self.clean_target_mb}) en {self.id}."
+            )
+        return self
+
+
+class DataQualityConfig(BaseModel):
+    """Umbrales deterministas de limpieza, calidad anti-OCR, idioma y PII."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    min_chars: int = Field(default=250, ge=20)
+    max_chunk_chars: int = Field(default=25000, ge=500)
+    max_chunks_per_doc: int = Field(default=8, ge=1, le=100)
+    min_alpha_ratio: float = Field(default=0.65, gt=0.0, le=1.0)
+    max_symbol_ratio: float = Field(default=0.15, ge=0.0, le=1.0)
+    min_mean_word_len: float = Field(default=3.0, gt=1.0, le=10.0)
+    max_mean_word_len: float = Field(default=14.0, ge=5.0, le=30.0)
+    max_dup_line_ratio: float = Field(default=0.30, ge=0.0, le=1.0)
+    lang_snippet_chars: int = Field(default=300, ge=50, le=1000)
+    lang_confidence_threshold: float = Field(default=0.80, ge=0.0, le=1.0)
+    max_pii_matches_per_doc: int = Field(default=5, ge=0, le=50)
+
+    @model_validator(mode="after")
+    def validate_bounds(self) -> DataQualityConfig:
+        if self.max_chunk_chars < self.min_chars:
+            raise ValueError("max_chunk_chars debe ser >= min_chars.")
+        if self.max_mean_word_len <= self.min_mean_word_len:
+            raise ValueError("max_mean_word_len debe ser > min_mean_word_len.")
+        return self
+
+
+class DataDedupConfig(BaseModel):
+    """Parámetros de deduplicación aproximada MinHash LSH y descontaminación 13-gramas."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    minhash_num_perm: int = Field(default=64, ge=16, le=256)
+    minhash_ngram_size: int = Field(default=5, ge=2, le=10)
+    minhash_threshold: float = Field(default=0.80, gt=0.3, lt=1.0)
+    minhash_max_shingles_per_doc: int = Field(default=500, ge=50, le=5000)
+    decontam_ngram_size: int = Field(default=13, ge=5, le=25)
+    decontam_index_stride: int = Field(default=6, ge=1, le=13)
+
+
+class DataPipelineConfig(BaseModel):
+    """Configuración integral e inmutable del pipeline de datos Fase 03."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    version: str = Field(default="v1", min_length=1)
+    tokenizer_dir: Path = Field(default=Path("artifacts/tokenizer/ciryn_tok_v1"))
+    raw_dir: Path = Field(default=Path("data/raw/v1"))
+    processed_dir: Path = Field(default=Path("data/processed/v1"))
+    tokenized_dir: Path = Field(default=Path("data/tokenized/v1"))
+    shuffle_buckets: int = Field(default=16, ge=2, le=64)
+    val_tokens_per_lang: int = Field(default=5_000_000, ge=100)
+    test_tokens_per_lang: int = Field(default=5_000_000, ge=100)
+    quality: DataQualityConfig = Field(default_factory=DataQualityConfig)
+    dedup: DataDedupConfig = Field(default_factory=DataDedupConfig)
+    sources: tuple[DataSourceConfig, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_bilingual_sources(self) -> DataPipelineConfig:
+        langs = {s.language for s in self.sources}
+        if not {"es", "en"}.issubset(langs):
+            raise ValueError("El pipeline de datos requiere fuentes para 'es' y 'en'.")
+        ids = [s.id for s in self.sources]
+        if len(set(ids)) != len(ids):
+            raise ValueError("Los IDs de fuentes en data_pipeline.sources deben ser únicos.")
+        return self
+
+
 class ModelConfig(BaseModel):
     """Especificación arquitectónica validada para `CIRYNTransformer`."""
 
@@ -193,3 +286,4 @@ class ProjectConfig(BaseModel):
     backup: BackupConfig = Field(default_factory=BackupConfig)
     model: ModelConfig | None = None
     tokenizer: TokenizerConfig | None = None
+    data_pipeline: DataPipelineConfig | None = None

@@ -3,6 +3,10 @@
 from ciryn.config.loader import load_env_file, load_project_config
 from ciryn.config.schema import (
     BackupConfig,
+    DataDedupConfig,
+    DataPipelineConfig,
+    DataQualityConfig,
+    DataSourceConfig,
     HardwareConfig,
     ModelConfig,
     PathsConfig,
@@ -14,6 +18,10 @@ from ciryn.config.schema import (
 
 __all__ = [
     "BackupConfig",
+    "DataDedupConfig",
+    "DataPipelineConfig",
+    "DataQualityConfig",
+    "DataSourceConfig",
     "HardwareConfig",
     "ModelConfig",
     "PathsConfig",
