@@ -37,6 +37,15 @@ Toda versión publicada del modelo debe enlazar explícitamente a:
 
 ## 2. Historial de Cambios (Changelog)
 
+### `[0.2.0-tok]` — 2026-11-28 (Fase 02: Tokenizador Propio `CIRYN-Tok-v1`)
+- **Estado:** Entrenado desde cero, verificado (`20/20` tests `pytest`, `ruff`, `mypy`), respaldado en Google Drive (`CIRYN-1-Backups/01_Tokenizer/`) y sincronizado en GitHub.
+- **Añadido:**
+  - Configuración `configs/tokenizer/bpe_16k_es_en.yaml` y esquemas `TokenizerConfig`/`TokenizerSourceConfig` en `ciryn.config`.
+  - Módulo completo `src/ciryn/tokenizer/` (`sample.py`, `trainer.py`, `wrapper.py`, `metrics.py`), script reproducible `scripts/train_tokenizer.py` y pruebas `tests/test_tokenizer.py`.
+  - Artefacto congelado `artifacts/tokenizer/ciryn_tok_v1/` (`tokenizer.json` 490.9 KB, SHA-256 `7ae9dbf6...`, `vocab_size=16,384`, 16 tokens especiales ChatML `0..15`, fertilidad ES `1.5304` / EN `1.5983`, `0 UNK`, `100.0%` round-trip en 210 casos).
+  - Registro `experiments/EXP-02-20261128-001/` incluyendo comparativa empírica contra Unigram 16K (confirmando `ADR-002`).
+  - Documentos obligatorios #6 (`ESPECIFICACION_TOKENIZADOR.md`), #19 (`REGISTRO_EXPERIMENTOS.md`), `MANIFIESTO_MUESTRA_TOKENIZER_V1.md`, `REGISTRO_INCIDENCIAS_FASE_02.md` e `INFORME_CIERRE_FASE_02.md`.
+
 ### `[0.1.0-env]` — 2026-11-28 (Fase 01: Preparación del Entorno)
 - **Estado:** Verificado localmente (`16/16` tests `pytest`, `ruff`, `mypy` y `scripts/check_env.py` en verde) y sincronizado en GitHub (`eduardoevz/CIRYN-1`).
 - **Migración y Gobernanza:**

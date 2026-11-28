@@ -25,7 +25,8 @@ Este documento registra las decisiones arquitectónicas fundamentales tomadas en
 ---
 
 ## ADR-002: Tokenizador Propio Byte-Level BPE (`V = 16,384`, 55% ES / 45% EN)
-- **Estado:** Aprobada (2026-11-28)
+- **Estado:** Aprobada y validada empíricamente (`EXP-02-20261128-001`, 2026-11-28)
+- **Evidencia experimental (Fase 02):** Sobre 60.03 MB (54.98% ES / 45.02% EN) y 4.05 MB *held-out*, Byte-Level BPE entrenó en `10.15 s` con fertilidad ES=`1.5304`, EN=`1.5983` (`ratio=0.9575`), `0` UNK y `210/210 (100.0%)` round-trip exacto, frente a Unigram (`183.53 s`, `38` UNK en eval y `99.05%` round-trip con pérdida de espacios/emojis).
 - **Contexto:** CIRYN-1 debe ser bilingüe con prioridad en español, sin depender de vocabularios de modelos preentrenados y minimizando el peso de la matriz de embeddings en un modelo pequeño.
 - **Alternativas evaluadas:**
   1. Vocabulario 8,192: reduce embeddings pero fragmenta excesivamente conjugaciones y tildes del español, consumiendo contexto de 512 tokens.

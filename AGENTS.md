@@ -11,11 +11,12 @@ El documento normativo completo e íntegro reside en `Documentacion/00_Gobierno_
 > Actualizar esta sección al cerrar cada fase para preservar la continuidad entre conversaciones.
 
 - **Última actualización:** 2026-11-28
-- **Fase cerrada más reciente:** **Fase 01 — Preparación del Entorno** (`INFORME_CIERRE_FASE_01.md`).
-- **Siguiente fase:** **Fase 02 — Tokenizer Propio (`CIRYN-Tok-v1`)** según `Fases de implementacion/02_Tokenizer/PLAN_FASE_02_TOKENIZER.md`. **NO iniciar Fase 02 sin aprobación humana explícita (Regla 5).**
+- **Fase cerrada más reciente:** **Fase 02 — Tokenizer Propio (`CIRYN-Tok-v1`)** (`INFORME_CIERRE_FASE_02.md`, experimento `EXP-02-20261128-001`).
+- **Siguiente fase:** **Fase 03 — Pipeline de Datos (`uint16 mmap`)** según `Fases de implementacion/03_Pipeline_de_Datos/PLAN_FASE_03_PIPELINE_DATOS.md`. **NO iniciar Fase 03 sin aprobación humana explícita (Regla 5).**
+- **Tokenizador congelado (`CIRYN-Tok-v1`, v1.0.0):** `artifacts/tokenizer/ciryn_tok_v1/` (`tokenizer.json` SHA-256 `7ae9dbf6ac511e3b4a996cd05419a745a6873f77d6a3cf504deb95ba9c80ca29`, `vocab_size=16,384`, IDs `0..15` ChatML fijos, fertilidad ES `1.5304` / EN `1.5983`, ratio `0.9575`, `0 UNK`, `210/210` round-trip; respaldo verificado en Google Drive `01_Tokenizer/`).
 - **Repositorio local y remoto:** `C:\Projects\CIRYN-1` (fuera de OneDrive) ↔ `https://github.com/eduardoevz/CIRYN-1` (privado, rama `main`).
 - **Hardware local verificado:** Dell Inspiron 15 3520, Windows 11 x64 (Build 26300), **Intel Core i5-1135G7** (4 núcleos físicos / 8 hilos, `AVX2` + `AVX512F` activos, **sin `AVX512_BF16`** ni AMX), **16 GB DDR4-3200 dual-channel** (15.74 GiB visibles; presupuesto RAM entrenamiento ≤ 3.0 GB), **Intel Iris Xe** (no soportada por PyTorch XPU; **entrenamiento 100% CPU FP32**), SSD NVMe Kingston 1 TB (~313 GiB libres), **sin compilador C/C++ (`cl.exe`/`gcc`)**.
-- **Stack verificado (Fase 01):** `Python 3.11.9` + `uv 0.13.6` + `torch==2.9.1+cpu` (Intel MKL + MKL-DNN v3.7.1 + OpenMP + **AVX-512**), `numpy`, `pydantic`, `pyyaml`, `safetensors`, `psutil`, `pytest`, `ruff`, `mypy`. Comandos de verificación:
+- **Stack verificado (Fases 01–02):** `Python 3.11.9` + `uv 0.13.6` + `torch==2.9.1+cpu` (Intel MKL + MKL-DNN v3.7.1 + OpenMP + **AVX-512**), `tokenizers==0.23.3`, `datasets==4.8.5`, `pyarrow==21.0.0`, `fast-langdetect==0.3.2`, `datasketch==1.10.0`, `numpy`, `pydantic`, `pyyaml`, `safetensors`, `psutil`, `pytest`, `ruff`, `mypy`. Comandos de verificación:
   - `uv run python scripts/check_env.py`
   - `uv run pytest -v`
   - `uv run ruff check src tests scripts`
