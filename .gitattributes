@@ -1,0 +1,2 @@
+# Asegura finales de linea CRLF para lanzadores Windows .bat
+*.bat text eol=crlf

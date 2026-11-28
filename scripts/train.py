@@ -13,9 +13,12 @@ from ciryn.config import load_project_config
 from ciryn.model import CIRYNTransformer
 from ciryn.tokenizer import CIRYNTokenizer
 from ciryn.training import (
+    DEFAULT_STOP_FILENAME,
     CIRYNTrainer,
     ExperimentTracker,
     MemmapDataset,
+    SessionLock,
+    WindowsSleepInhibitor,
     resolve_checkpoint_path,
 )
 from ciryn.utils import configure_cpu_threads, configure_logging, set_global_seed
@@ -88,6 +91,12 @@ def main() -> int:
         action="store_true",
         help="Omite la generación de muestras diagnósticas al terminar la sesión.",
     )
+    parser.add_argument(
+        "--stop-file",
+        type=Path,
+        default=None,
+        help="Ruta opcional de archivo bandera para parada segura sin corrupción.",
+    )
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parent.parent
@@ -126,6 +135,11 @@ def main() -> int:
     tokenized_dir = _resolve_path(repo_root, cfg.training.tokenized_dir)
     tokenizer_dir = _resolve_path(repo_root, cfg.training.tokenizer_dir)
     checkpoint_root = cfg.paths.checkpoint_dir / args.experiment_id
+    stop_file = (
+        _resolve_path(repo_root, args.stop_file)
+        if args.stop_file is not None
+        else checkpoint_root / DEFAULT_STOP_FILENAME
+    )
 
     tokenizer: CIRYNTokenizer | None = None
     if not args.no_diagnostic_samples and tokenizer_dir.exists():
@@ -155,7 +169,22 @@ def main() -> int:
 
     model = CIRYNTransformer(cfg.model)
 
-    with ExitStack() as stack:
+    eff_minutes = (
+        args.max_session_minutes
+        if args.max_session_minutes is not None
+        else train_cfg.max_session_minutes
+    )
+
+    with (
+        SessionLock(
+            checkpoint_root,
+            experiment_id=args.experiment_id,
+            max_session_minutes=eff_minutes,
+            threads=active_threads,
+        ),
+        WindowsSleepInhibitor(),
+        ExitStack() as stack,
+    ):
         train_ds = stack.enter_context(
             MemmapDataset(tokenized_dir / "train.bin", seq_len=train_cfg.seq_len)
         )
@@ -184,6 +213,7 @@ def main() -> int:
             config_resolved=config_resolved,
             seed=seed,
             tokenizer=tokenizer,
+            stop_file=stop_file,
             logger=logger,
         )
 

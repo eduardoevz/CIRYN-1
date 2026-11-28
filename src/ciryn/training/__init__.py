@@ -18,6 +18,16 @@ from ciryn.training.optim import (
     compute_cosine_warmup_lr,
     set_optimizer_lr,
 )
+from ciryn.training.session_control import (
+    DEFAULT_LOCK_FILENAME,
+    DEFAULT_STOP_FILENAME,
+    ActiveSessionInfo,
+    SessionLock,
+    StopFlagController,
+    WindowsSleepInhibitor,
+    is_pid_running,
+    read_active_lock,
+)
 from ciryn.training.tracker import ExperimentTracker, get_git_commit
 from ciryn.training.trainer import (
     CIRYNTrainer,
@@ -27,12 +37,18 @@ from ciryn.training.trainer import (
 )
 
 __all__ = [
+    "DEFAULT_LOCK_FILENAME",
+    "DEFAULT_STOP_FILENAME",
+    "ActiveSessionInfo",
     "CIRYNTrainer",
     "CheckpointInfo",
     "EvalResult",
     "ExperimentTracker",
     "MemmapDataset",
+    "SessionLock",
+    "StopFlagController",
     "TrainingState",
+    "WindowsSleepInhibitor",
     "build_adamw_optimizer",
     "collect_unique_trainable_params",
     "compute_cosine_warmup_lr",
@@ -40,9 +56,11 @@ __all__ = [
     "evaluate_split",
     "generate_greedy_sample",
     "get_git_commit",
+    "is_pid_running",
     "list_step_checkpoints",
     "load_training_checkpoint",
     "prune_old_checkpoints",
+    "read_active_lock",
     "resolve_checkpoint_path",
     "save_training_checkpoint",
     "set_optimizer_lr",

@@ -1,0 +1,29 @@
+CIRYN-1 — CONTROL DE ENTRENAMIENTO FASE 06 (212M TOKENS, CIRYN-1-Small)
+=======================================================================
+
+1. INICIAR_ENTRENAMIENTO_FASE06.bat
+   - Haz doble clic para empezar o continuar entrenando en bloques de 2 a 4 horas.
+   - Si es la primera vez, arranca desde el paso 0.
+   - En todas las veces siguientes, reanuda AUTOMATICAMENTE exactamente donde quedo
+     (con verificacion SHA-256 de integridad).
+   - Evita que Windows suspenda tu computadora durante la sesion y bloquea dobles
+     ejecuciones accidentales.
+   - Guarda checkpoints automaticos cada ~36 minutos (100 pasos).
+
+2. DETENER_ENTRENAMIENTO_FASE06.bat
+   - Haz doble clic ANTES de apagar o reiniciar tu computadora si el entrenamiento
+     esta corriendo.
+   - Envia una senal segura, espera ~20-30 segundos a que termine el paso actual,
+     guarda y verifica el checkpoint con SHA-256 y te confirma en pantalla cuando
+     ya puedes apagar tu maquina sin perder progreso.
+
+3. VER_PROGRESO_FASE06.bat
+   - Haz doble clic en cualquier momento (incluso mientras entrena) para ver:
+     pasos completados / 6,470, tokens / 212M, porcentaje, perdidas val_es/val_en,
+     hitos alcanzados (50M, 100M, 150M, 212M) y horas estimadas restantes.
+
+Hitos importantes para respaldar en Google Drive (03_Checkpoints_Pretraining):
+  - 50M  tokens -> paso 1,526 (~10 h)
+  - 100M tokens -> paso 3,052 (~20 h, candidato Alpha)
+  - 150M tokens -> paso 4,578 (~30 h)
+  - 212M tokens -> paso 6,470 (~41-46 h, objetivo Chinchilla / cierre Fase 06)

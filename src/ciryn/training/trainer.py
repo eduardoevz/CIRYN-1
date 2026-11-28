@@ -32,6 +32,7 @@ from ciryn.training.optim import (
     compute_cosine_warmup_lr,
     set_optimizer_lr,
 )
+from ciryn.training.session_control import StopFlagController
 from ciryn.training.tracker import ExperimentTracker
 
 
@@ -157,6 +158,7 @@ class CIRYNTrainer:
         config_resolved: dict[str, Any],
         seed: int,
         tokenizer: CIRYNTokenizer | None = None,
+        stop_file: Path | None = None,
         logger: logging.Logger | None = None,
     ) -> None:
         self.model = model
@@ -170,6 +172,7 @@ class CIRYNTrainer:
         self.config_resolved = config_resolved
         self.seed = seed
         self.tokenizer = tokenizer
+        self._stop_controller = StopFlagController(stop_file) if stop_file is not None else None
         self.logger = logger or logging.getLogger("ciryn.trainer")
 
         self.optimizer, self.optim_stats = build_adamw_optimizer(model, train_cfg)
@@ -410,6 +413,8 @@ class CIRYNTrainer:
         step_losses: list[float] = []
         self._stop_requested = False
         self._stop_reason = "completed"
+        if self._stop_controller is not None:
+            self._stop_controller.clear()
 
         try:
             # Evaluación inicial en paso 0 (solo en corridas nuevas)
@@ -418,6 +423,13 @@ class CIRYNTrainer:
 
             while self.global_step < cfg.max_steps:
                 if self._stop_requested:
+                    break
+                if self._stop_controller is not None and self._stop_controller.is_stop_requested():
+                    self._stop_reason = "stop_file_requested"
+                    self.logger.warning(
+                        "Bandera de parada detectada (%s): guardando checkpoint y saliendo...",
+                        self._stop_controller.flag_path.name,
+                    )
                     break
                 if eff_max_session_steps is not None and session_steps >= eff_max_session_steps:
                     self._stop_reason = "max_session_steps"
@@ -540,6 +552,8 @@ class CIRYNTrainer:
                 last_checkpoint_step = self.global_step
 
         finally:
+            if self._stop_controller is not None:
+                self._stop_controller.clear()
             if install_signal_handlers:
                 if prev_sigint is not None:
                     signal.signal(signal.SIGINT, prev_sigint)
