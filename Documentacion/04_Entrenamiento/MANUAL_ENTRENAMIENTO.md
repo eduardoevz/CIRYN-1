@@ -77,7 +77,28 @@ Al reanudar, el sistema **siempre verifica los SHA-256 de `checksums.json`** ant
 
 ---
 
-## 4. Calibrar Rendimiento en CPU Local
+## 4. Operación Simplificada con Lanzadores de 1 Clic (Fase 06 — 212M tokens)
+
+Para ejecutar el pretraining largo de **`CIRYN-1-Small`** (`EXP-06-PRETRAIN-SMALL-001`, `6,470` pasos = `212,008,960` tokens) en sesiones cómodas de **2 a 4 horas** sin escribir comandos, usa la carpeta dedicada `control_entrenamiento\`:
+
+1. **`control_entrenamiento\INICIAR_ENTRENAMIENTO_FASE06.bat`:**
+   - Verifica que no haya otra sesión activa (`TRAINING_ACTIVE.lock`), muestra el avance actual y permite elegir bloques de `2h`, `3h` *(defecto automático en 10 s)*, `4h` o `3h` silencioso (`3` hilos).
+   - Detecta automáticamente si existe checkpoint previo y reanuda bit-a-bit con `--resume latest` + verificación SHA-256.
+   - Activa protección anti-suspensión en Windows (`SetThreadExecutionState`) durante el bloque y guarda checkpoints automáticos cada `100` pasos (~36 min).
+2. **`control_entrenamiento\DETENER_ENTRENAMIENTO_FASE06.bat`:**
+   - Crea el archivo bandera `STOP_REQUESTED.flag`, espera ~20–30 s a que concluya limpiamente el paso actual, guarda el checkpoint atómico, verifica su SHA-256 y confirma en pantalla que **ya es seguro apagar la computadora**.
+3. **`control_entrenamiento\VER_PROGRESO_FASE06.bat`:**
+   - Muestra en modo solo lectura la barra de progreso (`paso / 6,470`, `tokens / 212M`), estado `ACTIVO/DETENIDO`, últimas métricas `val_es`/`val_en`, hitos alcanzados (`50M`, `100M`, `150M`, `212M`) y horas restantes estimadas.
+
+Para respaldar un hito alcanzado (`step_00001526`, `step_00003052`, `step_00004578`, `step_00006470` o `best`) en Google Drive (`03_Checkpoints_Pretraining/`):
+
+```powershell
+uv run python scripts/phase06_control.py backup-milestone --milestone best
+```
+
+---
+
+## 5. Calibrar Rendimiento en CPU Local
 
 Para medir rendimiento real con `AdamW`, lectura `memmap` de `dataset_v1/train.bin` y tiempos reales de guardado/carga de checkpoint:
 
@@ -89,7 +110,7 @@ El reporte completo queda en `experiments/EXP-05-BENCH-SMALL/summary.json`. Si e
 
 ---
 
-## 5. Inspección de Métricas y Salidas
+## 6. Inspección de Métricas y Salidas
 
 Cada corrida genera:
 - `experiments/<EXP-ID>/metrics.jsonl`: métricas paso a paso y evaluaciones `val_es` / `val_en`.
@@ -108,7 +129,7 @@ Get-Content experiments\EXP-05-HUMO-MICRO\metrics.jsonl -Tail 10
 
 ---
 
-## 6. Respaldo Externo de Checkpoints (Regla 18)
+## 7. Respaldo Externo de Checkpoints (Regla 18)
 
 Los checkpoints en `checkpoints/` están **estrictamente excluidos de GitHub** (`.gitignore`, Regla 12). Para respaldar un hito en Google Drive mediante el CLI `gdrive`:
 
@@ -130,7 +151,7 @@ IDs oficiales de carpetas en `CIRYN-1-Backups`:
 
 ---
 
-## 7. Solución de Problemas Frecuentes
+## 8. Solución de Problemas Frecuentes
 
 | Síntoma | Causa probable | Acción recomendada |
 | :--- | :--- | :--- |
