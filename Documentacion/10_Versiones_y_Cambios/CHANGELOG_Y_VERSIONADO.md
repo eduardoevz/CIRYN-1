@@ -1,0 +1,64 @@
+# REGISTRO DE VERSIONES, CAMBIOS Y POLÍTICA DE VERSIONADO — CIRYN-1
+## Documento Obligatorio #20 — `Documentacion/10_Versiones_y_Cambios/`
+
+---
+
+## 1. Política de Versionado del Modelo (Regla 17)
+
+El formato oficial de identificación de versiones de **CIRYN-1** es:
+
+`CIRYN-1-<variante>-v<MAJOR>.<MINOR>.<PATCH>-<etapa>`
+
+### 1.1. Variantes definidas
+- `micro`: 7.41M parámetros ($L=4, d=256, T=256, V=16{,}384$) — desarrollo, pruebas de humo y depuración.
+- `small`: 10.62M parámetros ($L=8, d=256, T=512, V=16{,}384$) — perfil objetivo en CPU local.
+- `plus`: 18.88M parámetros ($L=8, d=384, n_{kv}=2, T=512, V=16{,}384$) — límite experimental CPU / GPU ligera.
+- `exp`: 42.22M parámetros ($L=12, d=512, n_{kv}=2, T=1{,}024, V=16{,}384$) — escalamiento GPU futura.
+
+### 1.2. Etapas y requisitos técnicos (Regla 17)
+- `plan`: Documentación y especificaciones sin pesos entrenados.
+- `dev`: Prototipos de código, pruebas de humo o checkpoints parciales sin evaluación completa.
+- `exp`: Experimentos alternativos o ablaciones registradas bajo un `EXP-ID`.
+- `alpha`: Modelo base entrenado desde cero que supera el 100% de los criterios Alpha (Sección 30.1 del Plan Maestro: ≥100M tokens, descenso verificado de PPL en `test_es` y `test_en`, `.safetensors` + SHA-256 + backup externo).
+- `beta`: Sistema completo (pretraining + SFT + inferencia local + aplicación + 20 documentos + evaluación `CIRYN-Eval-Chat-v1`) que supera el 100% de los criterios Beta (Sección 30.2 del Plan Maestro).
+- `stable`: Reservada únicamente si una versión futura supera criterios ampliados de producción definidos en un ADR posterior.
+
+### 1.3. Reglas de trazabilidad inmutable
+Toda versión publicada del modelo debe enlazar explícitamente a:
+1. Commit Git del código.
+2. Archivo de configuración exacto (`config.yaml`).
+3. Versión y hash SHA-256 del tokenizador (`CIRYN-Tok-v1`).
+4. Versión y manifiesto del dataset (`dataset_v1`, `sft_v1`).
+5. `EXP-ID` de entrenamiento y `EXP-ID` de evaluación.
+6. Hash SHA-256 del archivo `.safetensors` y ubicación de su copia de respaldo externa (Regla 18).
+7. Nunca sobrescribir pesos de una versión anterior sin preservar su copia recuperable.
+
+---
+
+## 2. Historial de Cambios (Changelog)
+
+### `[0.1.0-env]` — 2026-11-28 (Fase 01: Preparación del Entorno)
+- **Estado:** Verificado localmente (`16/16` tests `pytest`, `ruff`, `mypy` y `scripts/check_env.py` en verde) y sincronizado en GitHub (`eduardoevz/CIRYN-1`).
+- **Migración y Gobernanza:**
+  - Proyecto migrado fuera de OneDrive hacia `C:\Projects\CIRYN-1` (19/19 archivos con paridad SHA-256 verificada; `INC-002` resuelta).
+  - Repositorio Git inicializado en `main` y repositorio privado creado en GitHub (`https://github.com/eduardoevz/CIRYN-1`; `INC-003` resuelta).
+  - Aprobación humana registrada en `ADRS_FASE_00.md` (perfiles `CIRYN-1-Small` 10.62M y `CIRYN-1-Micro` 7.41M, fuentes `CC BY-SA` aceptadas, respaldo externo en Google Drive `CIRYN-1-Backups`).
+- **Añadido:**
+  - `.gitignore` estricto (Regla 12), `.env.example`, `.python-version` (`3.11`), `README.md`, `pyproject.toml` y `uv.lock` con PyTorch CPU `2.9.1+cpu` (AVX-512 + Intel MKL-DNN v3.7.1).
+  - Configuraciones YAML en `configs/base.yaml`, `configs/model/micro_7m.yaml` y `configs/model/small_10m.yaml`.
+  - Módulos tipados `src/ciryn/config/` (`schema.py`, `loader.py`), `src/ciryn/utils/` (`logging.py`, `seed.py`, `hardware.py`) y subpaquetes base para Fases 02–09.
+  - Diagnóstico ejecutable `scripts/check_env.py` y pruebas automatizadas `tests/test_environment.py` y `tests/test_config.py`.
+  - Documentos obligatorios #14 (`PLAN_DE_PRUEBAS.md`), #15 (`GESTION_DE_RIESGOS.md`), #16 (`MANUAL_INSTALACION.md`) e `INFORME_CIERRE_FASE_01.md`.
+
+### `[0.0.0-plan]` — 2026-11-28 (Fase 0: Investigación y Planificación)
+- **Estado:** Pendiente de aprobación humana; repositorio Git aún no inicializado (ver `INC-003`).
+- **Añadido:**
+  - `Documentacion/00_Gobierno_del_Proyecto/REGLAMENTO_GENERAL_DE_DESARROLLO.md`: Reglamento General obligatorio (20 reglas).
+  - `Documentacion/00_Gobierno_del_Proyecto/PROJECT_CHARTER_Y_VISION.md`: Project Charter, Visión y Requisitos RF/RNF (Docs #1, #2, #3).
+  - `Documentacion/02_Investigacion/ESTUDIO_DE_VIABILIDAD_Y_HARDWARE.md`: Auditoría real de hardware y viabilidad en CPU (Doc #4).
+  - `Documentacion/08_Decisiones_Tecnicas/ADRS_FASE_00.md`: Decisiones arquitectónicas iniciales (`ADR-001` a `ADR-005`).
+  - `Documentacion/07_Registro_de_Incidencias/REGISTRO_INCIDENCIAS_FASE_00.md`: Incidencias y contradicciones detectadas (`INC-001` a `INC-005`).
+  - `Fases de implementacion/00_Plan_Maestro/PLAN_MAESTRO_CIRYN_1.md`: Plan Maestro de Implementación de CIRYN-1 (31 secciones, 6 diagramas Mermaid).
+  - `Fases de implementacion/01..11/`: Planes preliminares individuales para las Fases 01 a 11 (18 apartados obligatorios de Regla 3 cada uno).
+  - `Documentacion/09_Informes_de_Fases/INFORME_CIERRE_FASE_00.md`: Informe de cierre de Fase 0 para revisión humana.
+- **No modificado / No ejecutado (Regla 20):** Cero código fuente, cero instalaciones, cero descargas de datasets, cero entrenamientos, cero alteraciones destructivas.

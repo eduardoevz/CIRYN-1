@@ -1,0 +1,80 @@
+# MANUAL DE INSTALACIÓN — CIRYN-1
+## Documento Obligatorio #16 — `Documentacion/00_Gobierno_del_Proyecto/`
+
+- **Versión:** `0.1.0-env` (Fase 01)
+- **Plataforma verificada:** Windows 11 x64 (CPU Intel Core i5-1135G7, 16 GB RAM, SSD NVMe)
+- **Ruta recomendada del repositorio:** `C:\Projects\CIRYN-1` (fuera de carpetas sincronizadas como OneDrive)
+
+---
+
+## 1. Requisitos previos
+
+1. **Sistema operativo:** Windows 10/11 x64.
+2. **Git:** `>= 2.40` (verificado `2.55.0.windows.4`).
+3. **Python 3.11 (64-bit):** verificado `Python 3.11.9` vía launcher `py -3.11`.
+4. **uv:** gestor determinista de entornos y paquetes Python (verificado `uv 0.13.6`).
+5. **Node.js (solo requerido a partir de Fase 10):** `>= 20 LTS` (verificado `v24.19.0`).
+6. **Sin requisitos de CUDA ni compilador C++:** Todas las dependencias de Fase 01 se instalan desde wheels binarios precompilados (PyTorch CPU oficial).
+
+---
+
+## 2. Clonación y configuración inicial
+
+```powershell
+# 1. Crear directorio local fuera de OneDrive y clonar repositorio
+mkdir C:\Projects -Force
+cd C:\Projects
+git clone https://github.com/eduardoevz/CIRYN-1.git
+cd C:\Projects\CIRYN-1
+
+# 2. (Opcional) Crear archivo local .env a partir de la plantilla
+Copy-Item .env.example .env
+```
+
+> **Seguridad (Regla 12):** Nunca subas `.env` ni credenciales al repositorio. `.gitignore` excluye automáticamente `.env`, `.venv/`, `data/`, `checkpoints/` y `logs/`.
+
+---
+
+## 3. Instalación del entorno Python 3.11 + PyTorch CPU
+
+El archivo `pyproject.toml` fija explícitamente el índice `https://download.pytorch.org/whl/cpu` para `torch` y separa dependencias por grupos (`core`, `tokenizer`, `data`, `api`, `dev`) para proteger la RAM y el almacenamiento.
+
+```powershell
+# Entorno base + herramientas de calidad y testing (Fase 01)
+uv sync --python 3.11 --extra dev
+```
+
+Cuando avances a fases posteriores, habilita únicamente los extras necesarios:
+- **Fase 02 (Tokenizador):** `uv sync --python 3.11 --extra dev --extra tokenizer`
+- **Fase 03 (Datos):** `uv sync --python 3.11 --extra dev --extra tokenizer --extra data`
+- **Fase 09 (API local):** `uv sync --python 3.11 --extra dev --extra tokenizer --extra api`
+
+---
+
+## 4. Verificación de la instalación
+
+Ejecuta los cuatro comandos de comprobación:
+
+```powershell
+# 1. Diagnóstico del entorno, PyTorch CPU FP32 y perfiles de modelo
+uv run python scripts/check_env.py
+
+# 2. Suite de pruebas unitarias y de protecciones Git
+uv run pytest -v
+
+# 3. Análisis estático de estilo y calidad
+uv run ruff check src tests scripts
+
+# 4. Comprobación estricta de tipos
+uv run mypy src
+```
+
+La instalación se considera válida únicamente cuando los cuatro comandos terminan con código de salida `0`.
+
+---
+
+## 5. Solución de problemas frecuentes
+
+- **Error de versión de Python (`3.14` detectado en lugar de `3.11`):** Ejecuta siempre con `--python 3.11` o a través de `uv run`, que respeta `.python-version`.
+- **Consumo alto de CPU durante trabajo normal en Windows:** Ajusta `CIRYN_CPU_THREADS=3` en tu `.env` local para dejar un núcleo físico libre al sistema operativo.
+- **Advertencias de espacio o bloqueos:** Verifica que el proyecto no resida dentro de OneDrive, Dropbox o carpetas con sincronización continua en tiempo real.

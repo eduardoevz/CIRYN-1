@@ -1,0 +1,39 @@
+# PLAN DE PRUEBAS — CIRYN-1
+## Documento Obligatorio #14 — `Documentacion/05_Evaluacion/`
+
+- **Versión:** `0.1.0` (Creado en Fase 01; se actualiza progresivamente en Fases 02–11)
+- **Gobernanza:** Regla 8 (Calidad del Código y Pruebas) y Regla 16 (Integridad de los Resultados)
+
+---
+
+## 1. Principios de verificación
+
+1. Ninguna funcionalidad se considera terminada solo porque ejecuta sin lanzar excepciones; las pruebas deben verificar el **comportamiento matemático y funcional esperado**.
+2. Toda fase cierra únicamente tras ejecutar la suite aplicable y registrar los resultados reales (evidencia antes de afirmaciones).
+3. Si una prueba no puede ejecutarse en una fase, se documenta explícitamente la causa y su estado "no verificado".
+
+---
+
+## 2. Niveles y matriz de pruebas por fase
+
+| Fase | Archivo(s) de prueba | Qué verifica | Comando | Estado actual |
+| :-: | :--- | :--- | :--- | :--- |
+| **01** | `tests/test_environment.py`, `tests/test_config.py` | Python 3.11, PyTorch CPU FP32, semillas deterministas, métricas `psutil`, `.gitignore` bloqueando secretos/datos/checkpoints, validación Pydantic de configs y conteo matemático exacto (`7,407,872` Micro y `10,621,184` Small). | `uv run pytest -v` | Implementado (Fase 01) |
+| **02** | `tests/test_tokenizer.py` | `vocab_size == 16,384`, 0 `[UNK]`, round-trip lossless ES/EN (`áéíóúüñ¿¡`), integridad de 16 tokens especiales ChatML, SHA-256. | `uv run pytest tests/test_tokenizer.py` | Pendiente (Fase 02) |
+| **03** | `tests/test_data_pipeline.py` | Normalización NFC, filtrado ES/EN, deduplicación exacta y MinHash, filtro PII, cero contaminación `train` vs `val/test`, rangos `uint16`. | `uv run pytest tests/test_data_pipeline.py` | Pendiente (Fase 03) |
+| **04** | `tests/test_model.py` | Dimensiones `(B, T, V)`, conteo exacto de parámetros, **invarianza causal estricta (`0.0`)**, paridad KV-cache (`atol=1e-5`), Weight Tying real, gradientes finitos, serialización `.safetensors`. | `uv run pytest tests/test_model.py` | Pendiente (Fase 04) |
+| **05** | `tests/test_training.py` | Overfit controlado sobre mini-batch, equivalencia `grad_accum`, **reanudación exacta de checkpoint**, detección de checkpoint corrupto. | `uv run pytest tests/test_training.py` | Pendiente (Fase 05) |
+| **07** | `tests/test_evaluation.py` | Cálculo exacto de PPL sobre distribución uniforme (`ln(V)`), `rep-n`, `distinct-n`, modo `eval()` determinista. | `uv run pytest tests/test_evaluation.py` | Pendiente (Fase 07) |
+| **08** | `tests/test_sft.py` | Enmascaramiento exacto `ignore_index=-100` en sistema/usuario, gradiente activo en `<|assistant|>` + `<|im_end|>`, truncamiento seguro ≤512. | `uv run pytest tests/test_sft.py` | Pendiente (Fase 08) |
+| **09** | `tests/test_inference.py`, `tests/test_api.py` | Paridad KV-cache, determinismo greedy, parada `<|im_end|>`, `repetition_penalty`, endpoints FastAPI/SSE, rechazo payloads inválidos, estabilidad 100 generaciones. | `uv run pytest tests/test_inference.py tests/test_api.py` | Pendiente (Fase 09) |
+| **10** | Build + pruebas frontend | `tsc --noEmit`, `npm run lint`, `npm run build`, pruebas cliente SSE y verificación E2E local. | `npm run build` | Pendiente (Fase 10) |
+
+---
+
+## 3. Controles obligatorios de calidad estática
+
+Antes de cada commit y cierre de fase:
+1. `uv run ruff check src tests scripts` (0 errores de estilo, imports o bugs estáticos).
+2. `uv run mypy src` (tipado estricto con `disallow_untyped_defs = true`).
+3. `uv run pytest -v` (100% pruebas verdes).
+4. Revisión manual de `git status` y `git diff --staged` (cero secretos o archivos pesados).
