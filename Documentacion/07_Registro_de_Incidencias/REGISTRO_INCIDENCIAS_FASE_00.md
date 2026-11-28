@@ -63,7 +63,7 @@ Registro obligatorio conforme a la **Regla 15**. No se elimina el historial de i
 - **Contexto:** Revisión de consistencia normativa y planificación de Fases 05–08.
 - **Gravedad:** Media (no bloquea Fase 01–04; bloqueante antes de Fase 06).
 - **Causa identificada:** Falta definir el medio de respaldo externo del equipo CIRYN.
-- **Solución aplicada:** La dirección humana aprobó Google Drive como destino de respaldo externo (carpeta dedicada `CIRYN-1-Backups`, configurada en `configs/base.yaml` y `.env.example`). Al verificar plugins instalados se confirmó que el plugin oficial de Google Drive (`antigravity-plugins-official/plugin/gdrive`) aún no está conectado; se presenta la tarjeta del Marketplace al cierre de Fase 01 para que el usuario lo agregue y permita crear automáticamente la carpeta en Google Drive antes de la Fase 05/06.
-- **Estado:** En curso — destino aprobado; pendiente conexión del plugin Google Drive por el usuario.
+- **Solución aplicada:** La dirección humana aprobó Google Drive como destino de respaldo externo y conectó el plugin oficial `gdrive`. Se verificó la cuota disponible (5,120 GB totales, 41.3 GB usados, >5 TB libres) y se creó la carpeta privada dedicada `CIRYN-1-Backups` con 6 subcarpetas organizadas (`01_Tokenizer`, `02_Dataset_Manifests`, `03_Checkpoints_Pretraining`, `04_Checkpoints_SFT`, `05_Releases_Safetensors`, `06_Experiment_Archives`).
+- **Estado:** Resuelta (verificada en Google Drive el 2026-11-28).
 - **Archivos afectados:** Plan Maestro (Secciones 21 y 31) y Plan Fase 06.
 - **Pruebas posteriores:** Prueba física de copia y verificación SHA-256 antes de cerrar Fase 06.

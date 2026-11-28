@@ -30,9 +30,10 @@
 - **Documentación:** Creados `MANUAL_INSTALACION.md` (#16), `PLAN_DE_PRUEBAS.md` (#14) y `GESTION_DE_RIESGOS.md` (#15); actualizados `ADRS_FASE_00.md`, `REGISTRO_INCIDENCIAS_FASE_00.md` y `CHANGELOG_Y_VERSIONADO.md`.
 
 ### 4. Actividades que no se realizaron
-- **Creación física de la carpeta `CIRYN-1-Backups` en Google Drive (`INC-005`):** No ejecutada aún porque el plugin oficial de Google Drive (`antigravity-plugins-official/plugin/gdrive`) no estaba instalado/conectado en Antigravity. No bloquea Fase 01 ni Fase 02–04; requerida antes de Fase 06.
 - **Eliminación de la copia previa en OneDrive (`c:\Users\eduem\OneDrive\Desktop\Ciryn AI`):** Diferida deliberadamente conforme a la Regla 18 para no ejecutar operaciones destructivas antes de que el usuario reabra su espacio de trabajo en `C:\Projects\CIRYN-1`.
 - **Act. 1.5 (pre-commit hooks):** Opcional según plan; diferida para evitar sobrecarga innecesaria (Regla 14).
+
+> **Actualización de cierre (2026-11-28):** Tras la conexión del plugin oficial de Google Drive por parte del usuario, se verificó la cuota disponible (`41.3 GB / 5,120 GB`) y se creó la estructura privada de respaldo `CIRYN-1-Backups/` (`01_Tokenizer`, `02_Dataset_Manifests`, `03_Checkpoints_Pretraining`, `04_Checkpoints_SFT`, `05_Releases_Safetensors`, `06_Experiment_Archives`), cerrando completamente `INC-005` y dejando mitigado `R-08` (Regla 18).
 
 ### 5. Funcionalidades implementadas
 - Carga y fusión de configuraciones YAML + `.env` + variables de entorno `CIRYN_*` con validación inmutable Pydantic v2 (`ProjectConfig`, `ModelConfig`, `HardwareConfig`, `PathsConfig`, `BackupConfig`).
@@ -55,7 +56,7 @@
 - Para `INC-005`, se dejó configurada la referencia de respaldo (`provider: gdrive`, `folder_name: CIRYN-1-Backups`) en `configs/base.yaml` y `.env.example`, y se presenta al usuario la tarjeta oficial del Marketplace para habilitar Google Drive.
 
 ### 10. Problemas que permanecen sin resolver (no bloqueantes para Fase 01)
-- `INC-005`: Conexión del plugin Google Drive y creación de `CIRYN-1-Backups` (necesaria antes de Fase 06).
+- Ninguna incidencia técnica abierta (`INC-001` a `INC-005` resueltas/mitigadas).
 - Pendiente operativo del usuario: cambiar la carpeta abierta en Antigravity a `C:\Projects\CIRYN-1` y confirmar si desea eliminar la copia antigua en OneDrive.
 
 ### 11. Pruebas ejecutadas
