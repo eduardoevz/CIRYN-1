@@ -1,0 +1,110 @@
+{
+  "created_at": "2026-11-28T07:46:02.792003+00:00",
+  "tokenizer_name": "CIRYN-Tok-v1",
+  "normalization": "NFC",
+  "lang_confidence_threshold": 0.8,
+  "train_eval_exact_overlap": 0,
+  "summary": {
+    "train_es_mb": 33.002,
+    "train_en_mb": 27.024,
+    "train_total_mb": 60.026,
+    "train_es_share_pct": 54.98,
+    "train_en_share_pct": 45.02,
+    "eval_es_mb": 2.022,
+    "eval_en_mb": 2.031,
+    "train_total_docs": 12995,
+    "eval_total_docs": 840
+  },
+  "sources": [
+    {
+      "id": "fineweb2_es",
+      "hf_repo": "HuggingFaceFW/fineweb-2",
+      "hf_config": "spa_Latn",
+      "split": "train",
+      "language": "es",
+      "license": "ODC-By 1.0",
+      "scanned_docs": 7564,
+      "train_docs": 7082,
+      "train_bytes": 23069496,
+      "train_mb": 22.001,
+      "eval_docs": 440,
+      "eval_bytes": 1376710,
+      "eval_mb": 1.313,
+      "rejected_short": 0,
+      "rejected_lang": 42,
+      "rejected_dup": 0
+    },
+    {
+      "id": "wikipedia_es",
+      "hf_repo": "wikimedia/wikipedia",
+      "hf_config": "20231101.es",
+      "split": "train",
+      "language": "es",
+      "license": "CC BY-SA 3.0 + GFDL",
+      "scanned_docs": 1108,
+      "train_docs": 1009,
+      "train_bytes": 11535814,
+      "train_mb": 11.001,
+      "eval_docs": 57,
+      "eval_bytes": 743873,
+      "eval_mb": 0.709,
+      "rejected_short": 6,
+      "rejected_lang": 36,
+      "rejected_dup": 0
+    },
+    {
+      "id": "fineweb_edu_en",
+      "hf_repo": "HuggingFaceFW/fineweb-edu",
+      "hf_config": "sample-10BT",
+      "split": "train",
+      "language": "en",
+      "license": "ODC-By 1.0",
+      "scanned_docs": 4634,
+      "train_docs": 4295,
+      "train_bytes": 18894715,
+      "train_mb": 18.019,
+      "eval_docs": 293,
+      "eval_bytes": 1370727,
+      "eval_mb": 1.307,
+      "rejected_short": 0,
+      "rejected_lang": 46,
+      "rejected_dup": 0
+    },
+    {
+      "id": "wikipedia_en",
+      "hf_repo": "wikimedia/wikipedia",
+      "hf_config": "20231101.en",
+      "split": "train",
+      "language": "en",
+      "license": "CC BY-SA 3.0 + GFDL",
+      "scanned_docs": 669,
+      "train_docs": 609,
+      "train_bytes": 9441777,
+      "train_mb": 9.004,
+      "eval_docs": 50,
+      "eval_bytes": 758897,
+      "eval_mb": 0.724,
+      "rejected_short": 3,
+      "rejected_lang": 7,
+      "rejected_dup": 0
+    }
+  ],
+  "files": {
+    "train_es.jsonl": {
+      "bytes_on_disk": 35884271,
+      "sha256": "4df91967ed7452209fd88a79ed30533ea4f17de6ba67ea05053000e0e6d716ae"
+    },
+    "train_en.jsonl": {
+      "bytes_on_disk": 29181987,
+      "sha256": "62d289c08608889ea40b07ae6f2ba48b70ce068776afc5b9be0b9b9cdd466fb3"
+    },
+    "eval_es.jsonl": {
+      "bytes_on_disk": 2198784,
+      "sha256": "a330d568ebdd454a9e73719c26a858d989d6d0960a9e303bfb12e2e9bc402c86"
+    },
+    "eval_en.jsonl": {
+      "bytes_on_disk": 2189793,
+      "sha256": "4f13681d4ab817ce25ac19d1dd12a16254ec5d6942dc0a9b36adac3403acdffa"
+    }
+  }
+}

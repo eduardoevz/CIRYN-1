@@ -1,0 +1,123 @@
+{
+  "experiment_id": "EXP-02-20261128-001",
+  "timestamp": "2026-11-28T07:49:18.381414+00:00",
+  "git_commit": "073f3ac",
+  "seed": 42,
+  "sample_elapsed_seconds": 39.34,
+  "sample_manifest_summary": {
+    "train_es_mb": 33.002,
+    "train_en_mb": 27.024,
+    "train_total_mb": 60.026,
+    "train_es_share_pct": 54.98,
+    "train_en_share_pct": 45.02,
+    "eval_es_mb": 2.022,
+    "eval_en_mb": 2.031,
+    "train_total_docs": 12995,
+    "eval_total_docs": 840
+  },
+  "bpe_16k": {
+    "train_seconds": 10.15,
+    "artifact_dir": "artifacts\\tokenizer\\ciryn_tok_v1",
+    "checksums": {
+      "tokenizer.json": "7ae9dbf6ac511e3b4a996cd05419a745a6873f77d6a3cf504deb95ba9c80ca29",
+      "tokenizer_meta.json": "cc640732cfd422a444f17da5b172eb2af8daca8cf196f0f7f3ea44d5bb2370e3"
+    },
+    "tokenizer_json_bytes": 490916,
+    "eval_metrics": {
+      "vocab_size": 16384,
+      "es": {
+        "docs": 497,
+        "total_chars": 2078591,
+        "total_bytes": 2120583,
+        "total_words": 338561,
+        "total_tokens": 518145,
+        "fertility_tokens_per_word": 1.5304,
+        "compression_bytes_per_token": 4.0926,
+        "unk_count": 0,
+        "unk_rate": 0.0
+      },
+      "en": {
+        "docs": 343,
+        "total_chars": 2118520,
+        "total_bytes": 2129624,
+        "total_words": 340044,
+        "total_tokens": 543491,
+        "fertility_tokens_per_word": 1.5983,
+        "compression_bytes_per_token": 3.9184,
+        "unk_count": 0,
+        "unk_rate": 0.0
+      },
+      "fertility_ratio_es_en": 0.9575,
+      "roundtrip_suite": {
+        "total_cases": 210,
+        "passed": 210,
+        "exact_match_pct": 100.0,
+        "unk_count": 0,
+        "sample_failures": []
+      },
+      "special_tokens_atomic": true,
+      "special_tokens_errors": []
+    }
+  },
+  "unigram_16k_comparison": {
+    "algorithm": "unigram_metaspace",
+    "train_seconds": 183.53,
+    "eval_metrics": {
+      "vocab_size": 16384,
+      "es": {
+        "docs": 497,
+        "total_chars": 2078591,
+        "total_bytes": 2120583,
+        "total_words": 338561,
+        "total_tokens": 507378,
+        "fertility_tokens_per_word": 1.4986,
+        "compression_bytes_per_token": 4.1795,
+        "unk_count": 19,
+        "unk_rate": 3.7e-05
+      },
+      "en": {
+        "docs": 343,
+        "total_chars": 2118520,
+        "total_bytes": 2129624,
+        "total_words": 340044,
+        "total_tokens": 526123,
+        "fertility_tokens_per_word": 1.5472,
+        "compression_bytes_per_token": 4.0478,
+        "unk_count": 19,
+        "unk_rate": 3.6e-05
+      },
+      "fertility_ratio_es_en": 0.9686,
+      "roundtrip_suite": {
+        "total_cases": 210,
+        "passed": 208,
+        "exact_match_pct": 99.05,
+        "unk_count": 1,
+        "sample_failures": [
+          {
+            "expected": "   espacios al inicio y al final   ",
+            "decoded": "  espacios al inicio y al final   "
+          },
+          {
+            "expected": "Progreso CIRYN-1: 🚀✅🧠📊🇪🇸🇺🇸",
+            "decoded": "Progreso CIRYN-1: <|unk|>🇸🇺🇸"
+          }
+        ]
+      },
+      "special_tokens_atomic": true,
+      "special_tokens_errors": []
+    }
+  },
+  "hardware_snapshot": {
+    "python_version": "3.11.9",
+    "os_platform": "Windows-10-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "torch_version": "2.9.1+cpu",
+    "cuda_available": false,
+    "cpu_physical_cores": 4,
+    "cpu_logical_cores": 8,
+    "torch_num_threads": 4,
+    "ram_total_gb": 15.74,
+    "ram_available_gb": 3.95,
+    "process_rss_mb": 1159.13
+  }
+}
