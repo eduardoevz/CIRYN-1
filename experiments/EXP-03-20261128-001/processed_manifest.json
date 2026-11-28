@@ -1,0 +1,156 @@
+{
+  "version": "v1",
+  "created_at": "2026-11-28T08:28:43.319046+00:00",
+  "scale_factor": 1.0,
+  "summary": {
+    "total_kept_docs": 215984,
+    "es_mb": 563.021,
+    "en_mb": 441.021,
+    "total_mb": 1004.042,
+    "es_share_pct": 56.08,
+    "en_share_pct": 43.92
+  },
+  "sources": [
+    {
+      "id": "fineweb2_es",
+      "language": "es",
+      "license": "ODC-By 1.0",
+      "raw_docs_read": 103384,
+      "kept_docs": 103893,
+      "kept_bytes": 411046131,
+      "kept_mb": 392.004,
+      "rejected_quality": {
+        "dup_lines": 5,
+        "high_symbol": 1,
+        "low_alpha": 1
+      },
+      "rejected_lang": 2522,
+      "rejected_pii": 263,
+      "rejected_exact_dup": 6,
+      "rejected_near_dup": 18,
+      "pii_masked_counts": {
+        "email": 3800,
+        "ip": 309,
+        "card": 103,
+        "phone": 2268
+      },
+      "elapsed_seconds": 267.76
+    },
+    {
+      "id": "wikipedia_es",
+      "language": "es",
+      "license": "CC BY-SA 3.0 + GFDL",
+      "raw_docs_read": 13595,
+      "kept_docs": 16424,
+      "kept_bytes": 179323811,
+      "kept_mb": 171.017,
+      "rejected_quality": {
+        "too_short": 163,
+        "dup_lines": 2,
+        "bad_word_len": 1,
+        "low_alpha": 2
+      },
+      "rejected_lang": 506,
+      "rejected_pii": 13,
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 3,
+      "pii_masked_counts": {
+        "email": 18,
+        "ip": 43,
+        "card": 174,
+        "phone": 42
+      },
+      "elapsed_seconds": 81.74
+    },
+    {
+      "id": "fineweb_edu_en",
+      "language": "en",
+      "license": "ODC-By 1.0",
+      "raw_docs_read": 57298,
+      "kept_docs": 56244,
+      "kept_bytes": 262147180,
+      "kept_mb": 250.003,
+      "rejected_quality": {
+        "low_alpha": 3,
+        "high_symbol": 5,
+        "ocr_slash_noise": 1,
+        "too_short": 2,
+        "bad_word_len": 1
+      },
+      "rejected_lang": 2596,
+      "rejected_pii": 89,
+      "rejected_exact_dup": 3,
+      "rejected_near_dup": 6,
+      "pii_masked_counts": {
+        "email": 1357,
+        "ip": 116,
+        "card": 147,
+        "phone": 1696
+      },
+      "elapsed_seconds": 164.07
+    },
+    {
+      "id": "wikipedia_en",
+      "language": "en",
+      "license": "CC BY-SA 3.0 + GFDL",
+      "raw_docs_read": 18252,
+      "kept_docs": 18911,
+      "kept_bytes": 123748944,
+      "kept_mb": 118.016,
+      "rejected_quality": {
+        "too_short": 517,
+        "dup_lines": 25,
+        "high_symbol": 1,
+        "low_alpha": 9,
+        "ocr_slash_noise": 1
+      },
+      "rejected_lang": 431,
+      "rejected_pii": 1,
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 18,
+      "pii_masked_counts": {
+        "email": 5,
+        "ip": 19,
+        "card": 24,
+        "phone": 23
+      },
+      "elapsed_seconds": 65.33
+    },
+    {
+      "id": "cosmopedia_openstax",
+      "language": "en",
+      "license": "Apache 2.0",
+      "raw_docs_read": 22470,
+      "kept_docs": 20512,
+      "kept_bytes": 76548090,
+      "kept_mb": 73.002,
+      "rejected_quality": {
+        "low_alpha": 10,
+        "bad_word_len": 31,
+        "ocr_slash_noise": 8,
+        "dup_lines": 7
+      },
+      "rejected_lang": 1901,
+      "rejected_pii": 1,
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 0,
+      "pii_masked_counts": {
+        "email": 11,
+        "ip": 8,
+        "card": 12,
+        "phone": 4
+      },
+      "elapsed_seconds": 55.96
+    }
+  ],
+  "files": {
+    "processed_es.jsonl.gz": {
+      "compressed_bytes": 270123314,
+      "sha256": "9b179d831ff8b9a948f2f14e4552073e61c2842370e6e53938174c140d086713"
+    },
+    "processed_en.jsonl.gz": {
+      "compressed_bytes": 211719285,
+      "sha256": "f9427f8e5fbc204262ea56c16538fef6715377243754134e25b7931636630115"
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "version": "v1",
+  "created_at": "2026-11-28T08:46:19.166743+00:00",
+  "seed": 42,
+  "dtype": "uint16",
+  "tokenizer": {
+    "name": "CIRYN-Tok-v1",
+    "version": "1.0.0",
+    "vocab_size": 16384,
+    "eos_id": 2,
+    "tokenizer_dir": "artifacts\\tokenizer\\ciryn_tok_v1"
+  },
+  "anti_contamination": {
+    "decontam_ngram_size": 13,
+    "decontam_index_stride": 6,
+    "indexed_eval_ngrams": 2169376,
+    "dropped_train_exact_overlap": 0,
+    "dropped_train_ngram_overlap": 11734,
+    "verified_remaining_overlap": 0
+  },
+  "total_tokens_all_splits": 250530899,
+  "splits": {
+    "val_es": {
+      "docs": 4992,
+      "eos_tokens": 4992,
+      "tokens": 5055421,
+      "bytes_on_disk": 10110842,
+      "max_token_id": 16382,
+      "sha256": "91266f26f6e35a3d641093000dce4ad14480df201b1abaf48bf0bc83ff3cb6e6",
+      "decode_preview": "Estas fotografías corresponden al segundo día del festival internacional Altavoz 2011 en el cual se presentaron los géneros Hardcore y Metal.\nEternal, Descomuna"
+    },
+    "test_es": {
+      "docs": 4992,
+      "eos_tokens": 4992,
+      "tokens": 5278448,
+      "bytes_on_disk": 10556896,
+      "max_token_id": 16381,
+      "sha256": "3e3ebff34a96c643255aed40773252c135ea7f458e1c89255a8faf89e474ac02",
+      "decode_preview": "El joven periodista esloveno Bostjan Videmsek ha rebautizado como “Catastroika” la amenaza, cada vez más posible, de una intervención del Banco Central Europeo,"
+    },
+    "val_en": {
+      "docs": 3968,
+      "eos_tokens": 3968,
+      "tokens": 5101981,
+      "bytes_on_disk": 10203962,
+      "max_token_id": 16383,
+      "sha256": "cbcc63200913ac54bff8ab95bb4604137225bc40fb05c438c69da7b278f431f3",
+      "decode_preview": "exactly located (exactlyLocated)\nThe actual, minimal location of an\nObject. This is a subrelation of the more general Predicate\nSUMO / BASE-ONTOLOGY\nRelated Wor"
+    },
+    "test_en": {
+      "docs": 3712,
+      "eos_tokens": 3712,
+      "tokens": 5079606,
+      "bytes_on_disk": 10159212,
+      "max_token_id": 16383,
+      "sha256": "18e110589202ca783463924b62b7c98374cfd9bf16fd3e459cccc5e96ad545e2",
+      "decode_preview": "Bolivia: Coca-chewing protest outside US embassy\nIndigenous activists in Bolivia have been holding a mass coca-chewing protest as part of campaign to end an int"
+    },
+    "train": {
+      "docs": 186586,
+      "docs_es": 100816,
+      "docs_en": 85770,
+      "tokens_es": 126188961,
+      "tokens_en": 103826482,
+      "es_token_share_pct": 54.86,
+      "en_token_share_pct": 45.14,
+      "eos_tokens": 186586,
+      "tokens": 230015443,
+      "bytes_on_disk": 460030886,
+      "max_token_id": 16383,
+      "sha256": "ed3df1a9e4ee189b62cd0ebd164aad5f78652210be1e786f8067dd4f0ab48912",
+      "decode_preview": "Sulfite facts for kids\nSulfite is an ion. It is made when sulfurous acid (a solution of sulfur dioxide in water) is deprotonated. Salts containing the sulfite i"
+    }
+  }
+}

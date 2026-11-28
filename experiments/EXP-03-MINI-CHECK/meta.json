@@ -1,0 +1,75 @@
+{
+  "version": "v1",
+  "created_at": "2026-11-28T08:14:49.855501+00:00",
+  "seed": 42,
+  "dtype": "uint16",
+  "tokenizer": {
+    "name": "CIRYN-Tok-v1",
+    "version": "1.0.0",
+    "vocab_size": 16384,
+    "eos_id": 2,
+    "tokenizer_dir": "artifacts\\tokenizer\\ciryn_tok_v1"
+  },
+  "anti_contamination": {
+    "decontam_ngram_size": 13,
+    "decontam_index_stride": 6,
+    "indexed_eval_ngrams": 26729,
+    "dropped_train_exact_overlap": 0,
+    "dropped_train_ngram_overlap": 6,
+    "verified_remaining_overlap": 0
+  },
+  "total_tokens_all_splits": 1459664,
+  "splits": {
+    "val_es": {
+      "docs": 56,
+      "eos_tokens": 56,
+      "tokens": 65468,
+      "bytes_on_disk": 130936,
+      "max_token_id": 16381,
+      "sha256": "517e2d67f187a09e684f583488bc86c31dd075b56a83d181be1cf32014514a44",
+      "decode_preview": "Estas fotografías corresponden al segundo día del festival internacional Altavoz 2011 en el cual se presentaron los géneros Hardcore y Metal.\nEternal, Descomuna"
+    },
+    "test_es": {
+      "docs": 46,
+      "eos_tokens": 46,
+      "tokens": 62218,
+      "bytes_on_disk": 124436,
+      "max_token_id": 16381,
+      "sha256": "9804c63126ea9db3eee47609b0d41a060f259d083e0f327a005d3ecb3d14c841",
+      "decode_preview": "El joven periodista esloveno Bostjan Videmsek ha rebautizado como “Catastroika” la amenaza, cada vez más posible, de una intervención del Banco Central Europeo,"
+    },
+    "val_en": {
+      "docs": 46,
+      "eos_tokens": 46,
+      "tokens": 67574,
+      "bytes_on_disk": 135148,
+      "max_token_id": 16379,
+      "sha256": "85073ca34e3b49c00977c747369b3b5f3f0e7b04f89abe5fbd5fd1ba69a63d7f",
+      "decode_preview": "How do you get HIV?\nHIV can be passed on when infected bodily fluid, such as blood or semen, is passed into an uninfected person. Semen is the liquid which is r"
+    },
+    "test_en": {
+      "docs": 55,
+      "eos_tokens": 55,
+      "tokens": 59322,
+      "bytes_on_disk": 118644,
+      "max_token_id": 16379,
+      "sha256": "77ba392f771a29a7df21b093b4270804989edb14fa86c53826201b2628dd47aa",
+      "decode_preview": "Bolivia: Coca-chewing protest outside US embassy\nIndigenous activists in Bolivia have been holding a mass coca-chewing protest as part of campaign to end an int"
+    },
+    "train": {
+      "docs": 923,
+      "docs_es": 493,
+      "docs_en": 430,
+      "tokens_es": 647616,
+      "tokens_en": 557466,
+      "es_token_share_pct": 53.74,
+      "en_token_share_pct": 46.26,
+      "eos_tokens": 923,
+      "tokens": 1205082,
+      "bytes_on_disk": 2410164,
+      "max_token_id": 16383,
+      "sha256": "24cbcda60366699d61d544ffaf7f09bf6f1d803484c948b693bb872dea7bf09b",
+      "decode_preview": "Rolling Stones, Kate Bush, los Sex Pistols y David Bowie son algunos de los artistas que estaban considerados para participar de las ceremonias de Londres 2012,"
+    }
+  }
+}

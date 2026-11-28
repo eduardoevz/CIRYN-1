@@ -1,0 +1,151 @@
+{
+  "version": "v1",
+  "created_at": "2026-11-28T08:14:47.238044+00:00",
+  "scale_factor": 0.00597609561752988,
+  "summary": {
+    "total_kept_docs": 1132,
+    "es_mb": 3.103,
+    "en_mb": 2.644,
+    "total_mb": 5.748,
+    "es_share_pct": 53.99,
+    "en_share_pct": 46.01
+  },
+  "sources": [
+    {
+      "id": "fineweb2_es",
+      "language": "es",
+      "license": "ODC-By 1.0",
+      "raw_docs_read": 514,
+      "kept_docs": 531,
+      "kept_bytes": 2258105,
+      "kept_mb": 2.153,
+      "rejected_quality": {},
+      "rejected_lang": 7,
+      "rejected_pii": 0,
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 0,
+      "pii_masked_counts": {
+        "email": 10,
+        "ip": 2,
+        "card": 0,
+        "phone": 7
+      },
+      "elapsed_seconds": 1.44
+    },
+    {
+      "id": "wikipedia_es",
+      "language": "es",
+      "license": "CC BY-SA 3.0 + GFDL",
+      "raw_docs_read": 49,
+      "kept_docs": 68,
+      "kept_bytes": 996052,
+      "kept_mb": 0.95,
+      "rejected_quality": {},
+      "rejected_lang": 4,
+      "rejected_pii": 0,
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 0,
+      "pii_masked_counts": {
+        "email": 0,
+        "ip": 0,
+        "card": 0,
+        "phone": 0
+      },
+      "elapsed_seconds": 0.44
+    },
+    {
+      "id": "spanish_pd_books",
+      "language": "es",
+      "license": "Public Domain",
+      "raw_docs_read": 1,
+      "kept_docs": 0,
+      "kept_bytes": 0,
+      "kept_mb": 0.0,
+      "rejected_quality": {},
+      "rejected_lang": 4,
+      "rejected_pii": 0,
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 0,
+      "pii_masked_counts": {
+        "email": 0,
+        "ip": 0,
+        "card": 0,
+        "phone": 0
+      },
+      "elapsed_seconds": 0.1
+    },
+    {
+      "id": "fineweb_edu_en",
+      "language": "en",
+      "license": "ODC-By 1.0",
+      "raw_docs_read": 389,
+      "kept_docs": 369,
+      "kept_bytes": 1568357,
+      "kept_mb": 1.496,
+      "rejected_quality": {},
+      "rejected_lang": 24,
+      "rejected_pii": 1,
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 0,
+      "pii_masked_counts": {
+        "email": 13,
+        "ip": 0,
+        "card": 0,
+        "phone": 10
+      },
+      "elapsed_seconds": 1.06
+    },
+    {
+      "id": "wikipedia_en",
+      "language": "en",
+      "license": "CC BY-SA 3.0 + GFDL",
+      "raw_docs_read": 22,
+      "kept_docs": 44,
+      "kept_bytes": 746523,
+      "kept_mb": 0.712,
+      "rejected_quality": {},
+      "rejected_lang": 0,
+      "rejected_pii": 0,
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 0,
+      "pii_masked_counts": {
+        "email": 0,
+        "ip": 0,
+        "card": 0,
+        "phone": 0
+      },
+      "elapsed_seconds": 0.32
+    },
+    {
+      "id": "cosmopedia_openstax",
+      "language": "en",
+      "license": "Apache 2.0",
+      "raw_docs_read": 130,
+      "kept_docs": 120,
+      "kept_bytes": 457961,
+      "kept_mb": 0.437,
+      "rejected_quality": {},
+      "rejected_lang": 10,
+      "rejected_pii": 0,
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 0,
+      "pii_masked_counts": {
+        "email": 0,
+        "ip": 0,
+        "card": 0,
+        "phone": 0
+      },
+      "elapsed_seconds": 0.34
+    }
+  ],
+  "files": {
+    "processed_es.jsonl.gz": {
+      "compressed_bytes": 1478099,
+      "sha256": "ba2b5a577d0cb5521292ba2849535ccc5eacedd6a1ae1b188f09b330ee4cfaf1"
+    },
+    "processed_en.jsonl.gz": {
+      "compressed_bytes": 1272923,
+      "sha256": "317aa3c9c43b25e566ce79f7b5d947542e81cd11d08c293d899aec5771f85c61"
+    }
+  }
+}

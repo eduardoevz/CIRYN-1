@@ -1,0 +1,106 @@
+{
+  "experiment_id": "EXP-03-20261128-001",
+  "timestamp": "2026-11-28T08:46:19.255611+00:00",
+  "git_commit": "c69265c",
+  "seed": 42,
+  "mini_mode": false,
+  "scale_factor": 1.0,
+  "timings_seconds": {
+    "ingest": 0.62,
+    "process": 10.62,
+    "pack_uint16": 492.89,
+    "total": 504.13
+  },
+  "disk_usage_mb": {
+    "raw_mb": 534.658,
+    "processed_mb": 459.525,
+    "tokenized_mb": 477.853,
+    "total_dataset_mb": 1472.036
+  },
+  "raw_summary": {
+    "total_sources": 5,
+    "total_docs": 245113,
+    "total_utf8_mb": 1213.022,
+    "total_compressed_mb": 534.655
+  },
+  "processed_summary": {
+    "total_kept_docs": 215984,
+    "es_mb": 563.021,
+    "en_mb": 441.021,
+    "total_mb": 1004.042,
+    "es_share_pct": 56.08,
+    "en_share_pct": 43.92
+  },
+  "tokenized_summary": {
+    "total_tokens_all_splits": 250530899,
+    "anti_contamination": {
+      "decontam_ngram_size": 13,
+      "decontam_index_stride": 6,
+      "indexed_eval_ngrams": 2169376,
+      "dropped_train_exact_overlap": 0,
+      "dropped_train_ngram_overlap": 11734,
+      "verified_remaining_overlap": 0
+    },
+    "splits": {
+      "val_es": {
+        "docs": 4992,
+        "eos_tokens": 4992,
+        "tokens": 5055421,
+        "bytes_on_disk": 10110842,
+        "max_token_id": 16382,
+        "sha256": "91266f26f6e35a3d641093000dce4ad14480df201b1abaf48bf0bc83ff3cb6e6"
+      },
+      "test_es": {
+        "docs": 4992,
+        "eos_tokens": 4992,
+        "tokens": 5278448,
+        "bytes_on_disk": 10556896,
+        "max_token_id": 16381,
+        "sha256": "3e3ebff34a96c643255aed40773252c135ea7f458e1c89255a8faf89e474ac02"
+      },
+      "val_en": {
+        "docs": 3968,
+        "eos_tokens": 3968,
+        "tokens": 5101981,
+        "bytes_on_disk": 10203962,
+        "max_token_id": 16383,
+        "sha256": "cbcc63200913ac54bff8ab95bb4604137225bc40fb05c438c69da7b278f431f3"
+      },
+      "test_en": {
+        "docs": 3712,
+        "eos_tokens": 3712,
+        "tokens": 5079606,
+        "bytes_on_disk": 10159212,
+        "max_token_id": 16383,
+        "sha256": "18e110589202ca783463924b62b7c98374cfd9bf16fd3e459cccc5e96ad545e2"
+      },
+      "train": {
+        "docs": 186586,
+        "docs_es": 100816,
+        "docs_en": 85770,
+        "tokens_es": 126188961,
+        "tokens_en": 103826482,
+        "es_token_share_pct": 54.86,
+        "en_token_share_pct": 45.14,
+        "eos_tokens": 186586,
+        "tokens": 230015443,
+        "bytes_on_disk": 460030886,
+        "max_token_id": 16383,
+        "sha256": "ed3df1a9e4ee189b62cd0ebd164aad5f78652210be1e786f8067dd4f0ab48912"
+      }
+    }
+  },
+  "hardware_snapshot": {
+    "python_version": "3.11.9",
+    "os_platform": "Windows-10-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "torch_version": "2.9.1+cpu",
+    "cuda_available": false,
+    "cpu_physical_cores": 4,
+    "cpu_logical_cores": 8,
+    "torch_num_threads": 4,
+    "ram_total_gb": 15.74,
+    "ram_available_gb": 5.03,
+    "process_rss_mb": 431.04
+  }
+}
