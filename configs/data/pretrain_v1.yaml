@@ -1,0 +1,82 @@
+# Configuracion oficial del pipeline de datos pretraining dataset_v1 (Fase 03)
+# Contingencia R3.3 aplicada (INC-008): PleIAs/Spanish-PD-Books excluido por corrupcion OCR severa;
+# cuota ES reasignada a fineweb2_es (392 MB) y wikipedia_es (171 MB) manteniendo 55% ES / 45% EN.
+data_pipeline:
+  version: "v1"
+  tokenizer_dir: "artifacts/tokenizer/ciryn_tok_v1"
+  raw_dir: "data/raw/v1"
+  processed_dir: "data/processed/v1"
+  tokenized_dir: "data/tokenized/v1"
+  shuffle_buckets: 16
+  val_tokens_per_lang: 5000000
+  test_tokens_per_lang: 5000000
+  quality:
+    min_chars: 250
+    max_chunk_chars: 25000
+    max_chunks_per_doc: 8
+    min_alpha_ratio: 0.65
+    max_symbol_ratio: 0.15
+    min_mean_word_len: 3.0
+    max_mean_word_len: 14.0
+    max_dup_line_ratio: 0.30
+    lang_snippet_chars: 300
+    lang_confidence_threshold: 0.80
+    max_pii_matches_per_doc: 5
+  dedup:
+    minhash_num_perm: 64
+    minhash_ngram_size: 5
+    minhash_threshold: 0.80
+    minhash_max_shingles_per_doc: 500
+    decontam_ngram_size: 13
+    decontam_index_stride: 6
+  sources:
+    - id: "fineweb2_es"
+      hf_repo: "HuggingFaceFW/fineweb-2"
+      hf_config: "spa_Latn"
+      split: "train"
+      text_field: "text"
+      category: "web_curada"
+      language: "es"
+      license: "ODC-By 1.0"
+      raw_target_mb: 470.0
+      clean_target_mb: 392.0
+    - id: "wikipedia_es"
+      hf_repo: "wikimedia/wikipedia"
+      hf_config: "20231101.es"
+      split: "train"
+      text_field: "text"
+      category: "conocimiento_general"
+      language: "es"
+      license: "CC BY-SA 3.0 + GFDL"
+      raw_target_mb: 215.0
+      clean_target_mb: 171.0
+    - id: "fineweb_edu_en"
+      hf_repo: "HuggingFaceFW/fineweb-edu"
+      hf_config: "sample-10BT"
+      split: "train"
+      text_field: "text"
+      category: "educativo_web"
+      language: "en"
+      license: "ODC-By 1.0"
+      raw_target_mb: 295.0
+      clean_target_mb: 250.0
+    - id: "wikipedia_en"
+      hf_repo: "wikimedia/wikipedia"
+      hf_config: "20231101.en"
+      split: "train"
+      text_field: "text"
+      category: "conocimiento_general"
+      language: "en"
+      license: "CC BY-SA 3.0 + GFDL"
+      raw_target_mb: 145.0
+      clean_target_mb: 118.0
+    - id: "cosmopedia_openstax"
+      hf_repo: "HuggingFaceTB/cosmopedia"
+      hf_config: "openstax"
+      split: "train"
+      text_field: "text"
+      category: "educativo_libros"
+      language: "en"
+      license: "Apache 2.0"
+      raw_target_mb: 88.0
+      clean_target_mb: 73.0

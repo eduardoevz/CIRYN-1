@@ -19,8 +19,8 @@ credentials*.json
 venv/
 env/
 
-# Datos masivos, corpus y artefactos tokenizados (Regla 11 y 12)
-data/
+# Datos masivos, corpus y artefactos tokenizados (Regla 11 y 12 — anclados a raíz)
+/data/
 *.parquet
 *.arrow
 *.jsonl.gz
@@ -30,7 +30,7 @@ data/
 *.npz
 
 # Checkpoints y pesos de modelos (Regla 12 y 18: respaldo externo, no GitHub)
-checkpoints/
+/checkpoints/
 *.safetensors
 *.pt
 *.pth
@@ -39,7 +39,7 @@ checkpoints/
 *.gguf
 
 # Logs, caches y salidas temporales
-logs/
+/logs/
 *.log
 __pycache__/
 *.py[cod]

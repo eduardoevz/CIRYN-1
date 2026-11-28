@@ -75,10 +75,12 @@ def test_gitignore_allows_frozen_tokenizer_artifacts() -> None:
     for allowed in (
         "artifacts/tokenizer/ciryn_tok_v1/tokenizer.json",
         "artifacts/tokenizer/ciryn_tok_v1/tokenizer_meta.json",
+        "src/ciryn/data/pack.py",
+        "configs/data/pretrain_v1.yaml",
     ):
         result = subprocess.run(
             ["git", "check-ignore", "-q", allowed],
             cwd=REPO_ROOT,
             check=False,
         )
-        assert result.returncode != 0, f"El artefacto oficial {allowed} no debe ser ignorado."
+        assert result.returncode != 0, f"El archivo oficial {allowed} no debe ser ignorado."
