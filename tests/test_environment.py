@@ -1,0 +1,70 @@
+"""Pruebas automatizadas del entorno Windows CPU y protecciones Git (Fase 01)."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import torch
+
+from ciryn.utils import collect_hardware_snapshot, configure_cpu_threads, set_global_seed
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_python_version_is_311() -> None:
+    assert sys.version_info[:2] == (3, 11)
+
+
+def test_pytorch_cpu_fp32_matmul_and_threads() -> None:
+    assert torch.cuda.is_available() is False
+    active = configure_cpu_threads(4)
+    assert active >= 1
+    assert active <= 4
+
+    set_global_seed(42)
+    x = torch.randn(32, 64, dtype=torch.float32)
+    w = torch.randn(64, 32, dtype=torch.float32)
+    out = x @ w
+    assert out.shape == (32, 32)
+    assert out.dtype == torch.float32
+    assert torch.isfinite(out).all()
+
+
+def test_global_seed_is_deterministic() -> None:
+    set_global_seed(1234)
+    t1 = torch.randn(8, 8)
+    set_global_seed(1234)
+    t2 = torch.randn(8, 8)
+    assert torch.equal(t1, t2)
+
+
+def test_hardware_snapshot_reports_valid_metrics() -> None:
+    snap = collect_hardware_snapshot()
+    assert snap.ram_total_gb > 0
+    assert snap.ram_available_gb > 0
+    assert snap.process_rss_mb > 0
+    assert snap.torch_num_threads >= 1
+
+
+@pytest.mark.parametrize(
+    "ignored_path",
+    [
+        ".env",
+        ".venv/Scripts/python.exe",
+        "data/tokenized/train.bin",
+        "checkpoints/step_100/model.safetensors",
+        "checkpoints/step_100/trainer_state.pt",
+        "logs/train.log",
+        "frontend/node_modules/pkg/index.js",
+    ],
+)
+def test_gitignore_blocks_sensitive_and_heavy_paths(ignored_path: str) -> None:
+    result = subprocess.run(
+        ["git", "check-ignore", "-q", ignored_path],
+        cwd=REPO_ROOT,
+        check=False,
+    )
+    assert result.returncode == 0, f"Ruta crítica no ignorada por .gitignore: {ignored_path}"
