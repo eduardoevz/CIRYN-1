@@ -139,6 +139,20 @@ def test_load_training_profiles_and_cross_validation() -> None:
     assert bench.model is not None and bench.training is not None
     assert bench.training.tokens_per_step == 32_768
 
+    pretrain = load_project_config(
+        REPO_ROOT / "configs" / "base.yaml",
+        override_paths=(
+            REPO_ROOT / "configs" / "model" / "small_10m.yaml",
+            REPO_ROOT / "configs" / "train" / "pretrain_small_v1.yaml",
+        ),
+        env={},
+    )
+    assert pretrain.model is not None and pretrain.training is not None
+    assert pretrain.training.seq_len == 512
+    assert pretrain.training.tokens_per_step == 32_768
+    assert pretrain.training.total_planned_tokens == 212_008_960
+    assert pretrain.training.milestone_steps == (1526, 3052, 4578, 6470)
+
     with pytest.raises(ValidationError, match="lr_min"):
         TrainConfig(lr_max=1.0e-4, lr_min=5.0e-4)
 

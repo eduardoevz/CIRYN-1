@@ -15,12 +15,15 @@ from ciryn.training import (
     CIRYNTrainer,
     ExperimentTracker,
     MemmapDataset,
+    SessionLock,
+    StopFlagController,
     TrainingState,
     build_adamw_optimizer,
     compute_cosine_warmup_lr,
     list_step_checkpoints,
     load_training_checkpoint,
     prune_old_checkpoints,
+    read_active_lock,
     resolve_checkpoint_path,
     save_training_checkpoint,
     verify_checkpoint_integrity,
@@ -414,3 +417,148 @@ def test_checkpoint_rotation_keeps_recent_protects_best_and_milestones(tmp_path:
     assert (root / "best").is_dir()
     assert resolve_checkpoint_path(root, "best") == (root / "best")
     assert resolve_checkpoint_path(root, "latest") == (root / "step_00000005")
+
+
+def test_stop_file_graceful_shutdown_and_exact_resume(tmp_path: Path) -> None:
+    model_cfg = _tiny_model_config(vocab_size=256, max_seq_len=32)
+    train_bin = _write_synthetic_bin(
+        tmp_path / "train.bin", num_tokens=2048, vocab_size=256, seed=10
+    )
+    val_es_bin = _write_synthetic_bin(
+        tmp_path / "val_es.bin", num_tokens=512, vocab_size=256, seed=11
+    )
+    val_en_bin = _write_synthetic_bin(
+        tmp_path / "val_en.bin", num_tokens=512, vocab_size=256, seed=12
+    )
+    train_cfg = TrainConfig(
+        seq_len=16,
+        micro_batch_size=2,
+        grad_accum_steps=2,
+        max_steps=5,
+        warmup_steps=2,
+        log_interval=1,
+        eval_interval=5,
+        eval_batches=2,
+        checkpoint_interval=100,
+        keep_last_k=3,
+        diagnostic_max_new_tokens=0,
+    )
+    hw_cfg = HardwareConfig(num_threads=2, max_ram_gb=4.0)
+
+    # Referencia continua de 5 pasos
+    set_global_seed(303)
+    model_ref = CIRYNTransformer(model_cfg)
+    with (
+        MemmapDataset(train_bin, seq_len=16) as tr_ds,
+        MemmapDataset(val_es_bin, seq_len=16) as es_ds,
+        MemmapDataset(val_en_bin, seq_len=16) as en_ds,
+    ):
+        ref_trainer = CIRYNTrainer(
+            model=model_ref,
+            train_cfg=train_cfg,
+            hw_cfg=hw_cfg,
+            train_ds=tr_ds,
+            val_es_ds=es_ds,
+            val_en_ds=en_ds,
+            checkpoint_root=tmp_path / "ref_ckpt",
+            tracker=ExperimentTracker(tmp_path / "exp", "STOP_REF"),
+            config_resolved={"mode": "ref"},
+            seed=303,
+        )
+        summary_ref = ref_trainer.train(install_signal_handlers=False)
+
+    # Corrida interrumpida por archivo bandera tras paso 2
+    ckpt_root = tmp_path / "flag_ckpt"
+    stop_flag = ckpt_root / "STOP_REQUESTED.flag"
+    set_global_seed(303)
+    model_p1 = CIRYNTransformer(model_cfg)
+    with (
+        MemmapDataset(train_bin, seq_len=16) as tr_ds,
+        MemmapDataset(val_es_bin, seq_len=16) as es_ds,
+        MemmapDataset(val_en_bin, seq_len=16) as en_ds,
+    ):
+        p1_tracker = ExperimentTracker(tmp_path / "exp", "STOP_FLAG")
+        orig_log = p1_tracker.log_metric
+
+        def _trigger_stop_at_step2(record: dict[str, object]) -> None:
+            orig_log(record)
+            if record.get("event") == "train_step" and record.get("step") == 2:
+                StopFlagController(stop_flag).request_stop(reason="test_trigger")
+
+        p1_tracker.log_metric = _trigger_stop_at_step2  # type: ignore[method-assign]
+        t1 = CIRYNTrainer(
+            model=model_p1,
+            train_cfg=train_cfg,
+            hw_cfg=hw_cfg,
+            train_ds=tr_ds,
+            val_es_ds=es_ds,
+            val_en_ds=en_ds,
+            checkpoint_root=ckpt_root,
+            tracker=p1_tracker,
+            config_resolved={"mode": "flag"},
+            seed=303,
+            stop_file=stop_flag,
+        )
+        summary_p1 = t1.train(install_signal_handlers=False)
+
+    assert summary_p1["stop_reason"] == "stop_file_requested"
+    assert summary_p1["global_step"] == 2
+    assert not stop_flag.exists()
+
+    latest = resolve_checkpoint_path(ckpt_root, "latest")
+    assert latest.name == "step_00000002"
+    verify_checkpoint_integrity(latest)
+
+    # Reanudación hasta paso 5 y verificación bit-a-bit contra referencia continua
+    set_global_seed(888)
+    model_p2 = CIRYNTransformer(model_cfg)
+    with (
+        MemmapDataset(train_bin, seq_len=16) as tr_ds,
+        MemmapDataset(val_es_bin, seq_len=16) as es_ds,
+        MemmapDataset(val_en_bin, seq_len=16) as en_ds,
+    ):
+        t2 = CIRYNTrainer(
+            model=model_p2,
+            train_cfg=train_cfg,
+            hw_cfg=hw_cfg,
+            train_ds=tr_ds,
+            val_es_ds=es_ds,
+            val_en_ds=en_ds,
+            checkpoint_root=ckpt_root,
+            tracker=ExperimentTracker(tmp_path / "exp", "STOP_FLAG"),
+            config_resolved={"mode": "flag"},
+            seed=888,
+            stop_file=stop_flag,
+        )
+        t2.resume_from(latest, verify_checksums=True)
+        summary_p2 = t2.train(install_signal_handlers=False)
+
+    assert summary_p2["global_step"] == 5
+    assert math.isclose(
+        summary_p2["last_train_loss"], summary_ref["last_train_loss"], abs_tol=1e-6
+    )
+    for (_, p_ref), (_, p_res) in zip(
+        model_ref.named_parameters(), model_p2.named_parameters(), strict=True
+    ):
+        assert torch.allclose(p_ref, p_res, atol=1e-6, rtol=1e-6)
+
+
+def test_session_lock_blocks_active_pid_and_recovers_stale_lock(tmp_path: Path) -> None:
+    ckpt_root = tmp_path / "lock_test"
+    lock_file = ckpt_root / "TRAINING_ACTIVE.lock"
+
+    # Lock huérfano con PID inexistente se limpia automáticamente
+    ckpt_root.mkdir(parents=True, exist_ok=True)
+    lock_file.write_text('{"pid": 99999999, "experiment_id": "STALE"}', encoding="utf-8")
+    assert read_active_lock(ckpt_root) is None
+    assert not lock_file.exists()
+
+    # Lock activo del proceso actual
+    with SessionLock(ckpt_root, experiment_id="EXP-LIVE", max_session_minutes=180.0, threads=4):
+        active = read_active_lock(ckpt_root)
+        assert active is not None
+        assert active.experiment_id == "EXP-LIVE"
+        assert active.threads == 4
+
+    assert read_active_lock(ckpt_root) is None
+    assert not lock_file.exists()
