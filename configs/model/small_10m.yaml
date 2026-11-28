@@ -1,0 +1,15 @@
+# Perfil CIRYN-1-Small (10,621,184 parametros) - Perfil objetivo CPU local (Alpha/Beta)
+model:
+  name: "CIRYN-1-Small"
+  vocab_size: 16384
+  n_layers: 8
+  d_model: 256
+  n_heads: 4
+  n_kv_heads: 4
+  d_ff: 704
+  max_seq_len: 512
+  rope_theta: 10000.0
+  rms_norm_eps: 1.0e-6
+  tie_word_embeddings: true
+  bias: false
+  dropout: 0.0
