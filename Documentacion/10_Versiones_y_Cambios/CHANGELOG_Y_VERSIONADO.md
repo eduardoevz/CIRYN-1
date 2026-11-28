@@ -37,6 +37,13 @@ Toda versión publicada del modelo debe enlazar explícitamente a:
 
 ## 2. Historial de Cambios (Changelog)
 
+### `[0.4.0-model]` — 2026-11-28 (Fase 04: Arquitectura del Modelo `CIRYNTransformer`)
+- **Estado:** Implementado desde cero en PyTorch puro, verificado matemáticamente (`40/40` tests `pytest`, `ruff`, `mypy`), perfilado en CPU real (`EXP-04-20261128-001`) y sincronizado en GitHub.
+- **Añadido:**
+  - Perfiles GQA de escalamiento `configs/model/plus_19m.yaml` (`18,880,896` params) y `configs/model/exp_42m.yaml` (`42,217,984` params).
+  - Paquete modular `src/ciryn/model/` (`norm.py`, `rope.py`, `attention.py`, `ffn.py`, `transformer.py`) con RoPE, Pre-RMSNorm, SwiGLU, SDPA nativo MHA/GQA + 3 regímenes causales KV-cache, Weight Tying, inicialización escalada y serialización atómica `.safetensors`.
+  - Suite matemática `tests/test_model.py`, micro-benchmark `scripts/benchmark_model.py` (`Small B=2 th=4`: `1,979.5 tok/s`, `151.06 GF/s`, `744.9 MB` RSS) y Documento Obligatorio #5 (`ARQUITECTURA_MODELO_CIRYN_1.md`).
+
 ### `[0.3.0-data]` — 2026-11-28 (Fase 03: Pipeline Auditable de Datos `dataset_v1`)
 - **Estado:** Construido, descontaminado, verificado (`29/29` tests `pytest`, `ruff`, `mypy`), manifiestos respaldados en Google Drive (`CIRYN-1-Backups/02_Dataset_Manifests/`) y sincronizado en GitHub.
 - **Añadido:**

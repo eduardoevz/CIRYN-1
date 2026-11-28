@@ -12,6 +12,7 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-02-20261128-001`** | 2026-11-28 | 02 | `073f3ac` | Tokenizador BPE vs Unigram | `CIRYN-Tok-v1` (Byte-Level BPE `16,384`) | Muestra 60.03 MB (54.98% ES / 45.02% EN) + 4.05 MB eval | `10.15 s` BPE (`183.53 s` Unigram) | BPE: fert ES=`1.5304`, EN=`1.5983`, ratio=`0.9575`, `0 UNK`, RT=`100.0%` | **Exitoso y congelado** |
 | **`EXP-03-MINI-CHECK`** | 2026-11-28 | 03 | `c69265c` | Piloto Pipeline Datos | `dataset_v1_mini` (`uint16`) | 6 fuentes piloto (`5.75 MB` limpios) | `44.68 s` | `1.46M` tokens; detectó corrupción OCR en `Spanish-PD-Books` (`INC-008`) | **Exitoso (piloto)** |
 | **`EXP-03-20261128-001`** | 2026-11-28 | 03 | `c69265c` | Pipeline Oficial `dataset_v1` | `data/tokenized/v1/*.bin` (`uint16`) | 5 fuentes limpias ES/EN (`1,004.04 MB` limpios) | `1,244.2 s` (~20.7 min total) | **`250.53M`** tokens (`train=230.02M`, `54.86% ES / 45.14% EN`, `0` overlap, `1.44 GB` disco) | **Exitoso y verificado** |
+| **`EXP-04-20261128-001`** | 2026-11-28 | 04 | `c02a679` | Micro-Benchmark CPU `CIRYNTransformer` | `CIRYN-1-Micro` (7.41M) y `Small` (10.62M) | Tensores sintéticos `T=256/512` (`10` pasos) | `50 s` totales | `Small B=2 th=4`: **`1,979.5 tok/s`** (`151.06 GF/s`, **`744.9 MB` RSS**); `Micro B=4`: `2,680.3 tok/s` | **Exitoso y medido** |
 
 ---
 
@@ -52,3 +53,22 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 - **Anti-contaminación:** `11,734` docs eliminados de `train` por solapamiento 13-gramas con `val`/`test`; `verified_remaining_overlap = 0`.
 - **Respaldo de manifiestos:** `experiments/EXP-03-20261128-001/*` y Google Drive `CIRYN-1-Backups/02_Dataset_Manifests/`.
 - **Observaciones:** Incidencias `INC-008` (OCR roto en `Spanish-PD-Books`, excluida por Contingencia R3.3) e `INC-009` (`\u2028`/`\u2029` en `.splitlines()`, corregida con `newline="\n"` y reutilización verificada de `processed/v1`).
+
+---
+
+## Ficha Detallada: `EXP-04-20261128-001` (Micro-Benchmark CPU `CIRYNTransformer`)
+
+- **Identificador:** `EXP-04-20261128-001`
+- **Fecha (UTC):** `2026-11-28T17:38:48Z`
+- **Versión del código (Git):** `c02a679` (+ implementación Fase 04)
+- **Configuraciones evaluadas:** `configs/model/micro_7m.yaml` (`7,407,872` params) y `configs/model/small_10m.yaml` (`10,621,184` params)
+- **Semilla aleatoria:** `42`
+- **Hardware real:** Intel Core i5-1135G7 (4C/8T, `torch 2.9.1+cpu`, AVX-512, FP32), `15.74 GB` RAM visibles (`5.07 GB` libres)
+- **Métricas medidas (`forward + backward`, sin `AdamW` ni E/S):**
+  - `CIRYN-1-Micro (B=4, T=256, 4 hilos)`: `382.04 ms/paso`, **`2,680.34 tok/s`**, `127.57 GFLOP/s`, `467.83 MB` RSS, loss inicial `9.7721`.
+  - `CIRYN-1-Small (B=2, T=512, 3 hilos)`: `643.64 ms/paso`, `1,590.95 tok/s`, `121.41 GFLOP/s`, `682.88 MB` RSS.
+  - **`CIRYN-1-Small (B=2, T=512, 4 hilos)` (Óptimo):** `517.30 ms/paso`, **`1,979.51 tok/s`**, **`151.06 GFLOP/s`**, **`744.88 MB` RSS**, loss inicial `9.7530`.
+  - `CIRYN-1-Small (B=4, T=512, 3 hilos)`: `1,255.76 ms/paso`, `1,630.89 tok/s`, `124.45 GFLOP/s`, `1,079.48 MB` RSS.
+  - `CIRYN-1-Small (B=4, T=512, 4 hilos)`: `1,263.12 ms/paso`, `1,621.38 tok/s`, `123.73 GFLOP/s`, `1,088.18 MB` RSS.
+- **Artefactos:** `experiments/EXP-04-20261128-001/summary.json`.
+- **Observaciones:** `B=2, T=512, 4 hilos` ofrece +22% throughput y -343 MB RAM frente a `B=4` por mejor localidad de caché L2/L3; se usará como base en la calibración completa con `AdamW` de Fase 05.
