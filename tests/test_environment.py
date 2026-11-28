@@ -77,6 +77,8 @@ def test_gitignore_allows_frozen_tokenizer_artifacts() -> None:
         "artifacts/tokenizer/ciryn_tok_v1/tokenizer_meta.json",
         "src/ciryn/data/pack.py",
         "configs/data/pretrain_v1.yaml",
+        "src/ciryn/training/trainer.py",
+        "configs/train/smoke_micro.yaml",
     ):
         result = subprocess.run(
             ["git", "check-ignore", "-q", allowed],

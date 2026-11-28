@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from ciryn.config import ModelConfig, load_env_file, load_project_config
+from ciryn.config import ModelConfig, TrainConfig, load_env_file, load_project_config
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -113,3 +113,41 @@ def test_config_is_frozen_immutable() -> None:
     cfg = load_project_config(REPO_ROOT / "configs" / "base.yaml", env={})
     with pytest.raises(ValidationError):
         cfg.hardware.num_threads = 8  # type: ignore[misc]
+
+
+def test_load_training_profiles_and_cross_validation() -> None:
+    smoke = load_project_config(
+        REPO_ROOT / "configs" / "base.yaml",
+        override_paths=(
+            REPO_ROOT / "configs" / "model" / "micro_7m.yaml",
+            REPO_ROOT / "configs" / "train" / "smoke_micro.yaml",
+        ),
+        env={},
+    )
+    assert smoke.model is not None and smoke.training is not None
+    assert smoke.training.tokens_per_step == 8_192
+    assert smoke.training.total_planned_tokens == 5_005_312
+
+    bench = load_project_config(
+        REPO_ROOT / "configs" / "base.yaml",
+        override_paths=(
+            REPO_ROOT / "configs" / "model" / "small_10m.yaml",
+            REPO_ROOT / "configs" / "train" / "bench_small.yaml",
+        ),
+        env={},
+    )
+    assert bench.model is not None and bench.training is not None
+    assert bench.training.tokens_per_step == 32_768
+
+    with pytest.raises(ValidationError, match="lr_min"):
+        TrainConfig(lr_max=1.0e-4, lr_min=5.0e-4)
+
+    with pytest.raises(ValidationError, match="training.seq_len"):
+        load_project_config(
+            REPO_ROOT / "configs" / "base.yaml",
+            override_paths=(
+                REPO_ROOT / "configs" / "model" / "micro_7m.yaml",
+                REPO_ROOT / "configs" / "train" / "bench_small.yaml",
+            ),
+            env={},
+        )
