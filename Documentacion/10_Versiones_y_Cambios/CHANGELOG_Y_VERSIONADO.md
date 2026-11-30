@@ -37,6 +37,14 @@ Toda versión publicada del modelo debe enlazar explícitamente a:
 
 ## 2. Historial de Cambios (Changelog)
 
+### `[0.6.0-pretrain]` — 2026-11-30 (Fase 06: Pretraining Formal 212M Tokens — `CIRYN-1-small-v0.5.0-pretrain`)
+- **Estado:** Pretraining completado al 100% (`6,470 / 6,470` pasos = **`212,008,960` tokens** Chinchilla $20N$), verificado por SHA-256 y carga limpia `eval()`, `51/51` tests `pytest` + `ruff` + `mypy` verdes, respaldado en Google Drive (`03_Checkpoints_Pretraining/EXP-06-PRETRAIN-SMALL-001/`) y sincronizado en GitHub.
+- **Añadido:**
+  - Configuración congelada `configs/train/pretrain_small_v1.yaml` (`CIRYN-1-Small`, `B=2, T=512, grad_accum=32`, hitos `[1526, 3052, 4578, 6470]`).
+  - Control seguro de sesiones en Windows (`src/ciryn/training/session_control.py`, `scripts/phase06_control.py`, `.gitattributes` y lanzadores de 1 clic en `control_entrenamiento/`).
+  - Modelo base preentrenado **`CIRYN-1-small-v0.5.0-pretrain`** (`checkpoints/releases/CIRYN-1-small-v0.5.0-pretrain/model.safetensors`, `40.5 MB`, SHA-256 `405bc775...`, gitignored + respaldado en Drive ID `18ecs5OvW1quC7exvHf8aXbu8u5lz52iS`): **`val_es = 3.8136` (PPL `45.32`)**, **`val_en = 3.9904` (PPL `54.08`)**, **`val_mean = 3.9020` (PPL `49.50`)** en **`31.59 h`** netas (12 sesiones, pico `1,106.8 MB` RSS, `0` NaN).
+  - Registros `experiments/EXP-06-PRETRAIN-SMALL-001/`, `REGISTRO_INCIDENCIAS_FASE_06.md` (`INC-011`, `INC-012`) e `INFORME_CIERRE_FASE_06.md`.
+
 ### `[0.5.0-train]` — 2026-11-28 (Fase 05: Motor de Entrenamiento, Humo 5M y Calibración Real CPU)
 - **Estado:** Implementado, verificado (`49/49` tests `pytest`, `ruff`, `mypy`), calibrado en bucle completo con `AdamW` (`EXP-05-BENCH-SMALL`), probado en entrenamiento real de `5.005M` tokens con reanudación en vivo (`EXP-05-HUMO-MICRO`), respaldo de verificación en Google Drive (`06_Experiment_Archives/EXP-05-HUMO-MICRO/`) y sincronizado en GitHub.
 - **Añadido:**

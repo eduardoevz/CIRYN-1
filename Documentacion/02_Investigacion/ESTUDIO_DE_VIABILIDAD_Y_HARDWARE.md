@@ -122,6 +122,9 @@ Mediciones ejecutadas en esta misma laptop (`Intel Core i5-1135G7`, `torch 2.9.1
   - **Óptimo Chinchilla / Beta (212M tokens):** **`~40.5 – 46.0 horas`** acumuladas (10–12 sesiones de ~4 h; la cota superior incorpora un margen conservador de 10–15% para variaciones de carga de fondo en Windows).
   - **Fallback silencioso (`3 hilos`):** Disponible con ~14% menos velocidad (`~22.3 h` a 100M / `~47.2 h` a 212M) si se requiere reducir temperatura o ruido del ventilador.
 
+#### D. Validación final en pretraining real de 212M tokens (Fase 06 — `EXP-06-PRETRAIN-SMALL-001`) **[HECHO MEDIDO]**
+- El ciclo completo de **`212,008,960` tokens (`6,470` pasos)** en **`CIRYN-1-Small`** se completó exitosamente en esta laptop en **`31.59 horas`** de cómputo neto repartidas en **12 sesiones** (`11` reanudaciones exactas), con velocidad sostenida media de **`1,864.1 tok/s`** (~22% mejor que el escenario conservador de `40.5 h`), pico máximo histórico de RAM **`1,106.8 MB`** y `851.4 MB` totales en `checkpoints/`. Queda empíricamente demostrada la viabilidad completa del proyecto en hardware local.
+
 ---
 
 ## 4. Veredicto de Viabilidad y Estrategia de Escalamiento Futuro

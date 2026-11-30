@@ -15,6 +15,7 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-04-20261128-001`** | 2026-11-28 | 04 | `c02a679` | Micro-Benchmark CPU `CIRYNTransformer` | `CIRYN-1-Micro` (7.41M) y `Small` (10.62M) | Tensores sintéticos `T=256/512` (`10` pasos) | `50 s` totales | `Small B=2 th=4`: **`1,979.5 tok/s`** (`151.06 GF/s`, **`744.9 MB` RSS**); `Micro B=4`: `2,680.3 tok/s` | **Exitoso y medido** |
 | **`EXP-05-BENCH-SMALL`** | 2026-11-28 | 05 | `cbab56b` | Calibración Bucle Completo (`AdamW` + E/S) | `CIRYN-1-Micro` y `Small` (10.62M) | `dataset_v1/train.bin` (`memmap uint16`) | `336 s` (~5.6 min) | `Small B=2 accum=32 th=4`: **`1,525.2 tok/s`** (`116.4 GF/s`, **`977.3 MB` RSS**); ckpt `121.6 MB` (`0.30 s` save / `0.44 s` load); 212M=`~40.5 h` | **Exitoso y calibrado** |
 | **`EXP-05-HUMO-MICRO`** | 2026-11-28 | 05 | `cbab56b` | Primer Entrenamiento Humo (2 sesiones reanudadas) | `CIRYN-1-Micro` (7.41M, `T=256`) | `dataset_v1` (`5,005,312` tokens, `611` pasos) | `1,933.2 s` (~32.2 min neto; ~33.7 min reloj) | `val_es`: `9.751 -> 5.794` (PPL `17,177 -> 328.4`); `val_en`: `9.763 -> 6.060` (PPL `17,378 -> 428.6`); **`2,589.1 tok/s`**, `915.2 MB` RSS, `0` NaN | **Exitoso, reanudado y respaldado** |
+| **`EXP-06-PRETRAIN-SMALL-001`** | 2026-11-28 a 2026-11-30 | 06 | `1398884` | Pretraining Formal Base Chinchilla $20N$ (12 sesiones) | **`CIRYN-1-Small` (`10.62M`, `T=512`)** → `CIRYN-1-small-v0.5.0-pretrain` | `dataset_v1` (**`212,008,960` tokens**, `6,470` pasos) | **`31.59 h`** netas (`113,731.1 s`) en 12 sesiones | `val_es`: **`9.755 -> 3.814` (PPL `45.32`)**; `val_en`: **`9.757 -> 3.990` (PPL `54.08`)**; `mean`: **`3.902` (PPL `49.50`)**; **`1,864.1 tok/s`**, pico `1,106.8 MB` RSS, `34/34` evals monótonas | **Exitoso 100%, verificado y respaldado** |
 
 ---
 
@@ -115,3 +116,28 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
   - `val_mean`: `9.7571` (`PPL 17,277.3`) → **`5.9274`** (**`PPL 375.2`**); `0` NaN/Inf.
 - **Checkpoints y respaldo:** `checkpoints/EXP-05-HUMO-MICRO/` (`best/`, `step_00000450`, `step_00000600`, `step_00000611`; pasos `150` y `300` rotados limpiamente). Peso `best/model.safetensors` (`ee68d273...`) + `checksums.json` + `summary.json` respaldados como prueba verificada en Google Drive `CIRYN-1-Backups/06_Experiment_Archives/EXP-05-HUMO-MICRO/` (`ID: 1BetcjSlr_ssnpdYFjbG24R2H5j3JbBvt`).
 - **Observaciones:** Demostró parada segura (`--max-session-steps 150`), reanudación exacta en vivo con verificación SHA-256 (`--resume latest`), rotación de checkpoints y estabilidad térmica durante >33 min continuos. Muestras greedy finales muestran vocabulario y separación ES/EN con repetición esperada a 5M tokens (Regla 16).
+
+---
+
+## Ficha Detallada: `EXP-06-PRETRAIN-SMALL-001` (Pretraining Formal 212M Tokens — `CIRYN-1-Small`)
+
+- **Identificador:** `EXP-06-PRETRAIN-SMALL-001`
+- **Periodo de ejecución (UTC):** `2026-11-28T19:15:26Z` → `2026-11-30T15:29:01Z` (**12 sesiones** operadas por el usuario mediante lanzadores `.bat`, **11 reanudaciones exactas** `--resume latest`, **5 paradas seguras** vía `STOP_REQUESTED.flag`).
+- **Versión del código (Git):** `1398884dfcf1af258b29401a9b03dffe25a7466f`
+- **Configuración congelada:** `configs/base.yaml` + `configs/model/small_10m.yaml` + `configs/train/pretrain_small_v1.yaml`
+- **Semilla aleatoria:** `42`
+- **Arquitectura / Parámetros:** `CIRYN-1-Small` (`10,621,184` únicos: `10,616,832` con decay en 57 tensores + `4,352` sin decay en 17 tensores `RMSNorm`, `T=512`, RoPE, SwiGLU, Weight Tying)
+- **Tokenizador y Dataset:** `CIRYN-Tok-v1` (`v1.0.0`, `V=16,384`, SHA-256 `7ae9dbf6...`) + `dataset_v1` (`train.bin`, `val_es.bin`, `val_en.bin`)
+- **Hiperparámetros:** `B=2`, `T=512`, `grad_accum=32` (`32,768` tok/paso), `max_steps=6,470` (**`212,008,960` tokens**, óptimo Chinchilla $20N$), `lr_max=6e-4`, `lr_min=6e-5`, `warmup_steps=320`, `weight_decay=0.1`, `betas=(0.9, 0.95)`, `grad_clip=1.0`, `eval_interval=200`, `checkpoint_interval=100`, `keep_last_k=3`, `milestone_steps=[1526, 3052, 4578, 6470]`.
+- **Hardware y eficiencia real medida:** Intel Core i5-1135G7 (`4` hilos en 11 sesiones, `3` hilos en 1 sesión breve), **`113,731.13 s` (`31.59 h`)** de cómputo neto acumulado, **`1,864.12 tok/s`** promedio acumulado (rango `1,290.2 – 2,193.6 tok/s`), pico máximo histórico de RAM RSS en todas las sesiones **`1,106.77 MB`** (`851.8 MB` en la sesión final), `grad_norm` promedio **`0.701`** (mín `0.486`, máx `3.349` en arranque), **`0` NaN/Inf**, **`0` fallos**.
+- **Evolución verificada de validación (`val_es` / `val_en`, 34/34 evaluaciones estrictamente monótonas):**
+  - Paso `0` (`0.00M`): `val_es = 9.7549` (`PPL 17,238.1`) | `val_en = 9.7569` (`PPL 17,273.4`) | `mean = 9.7559`
+  - Paso `1,600` (`52.43M`, ~Hito 50M): `val_es = 4.3039` (`PPL 73.98`) | `val_en = 4.5523` (`PPL 94.85`) | `mean = 4.4281`
+  - Paso `3,000` (`98.30M`, ~Hito 100M Alpha): `val_es = 4.0225` (`PPL 55.84`) | `val_en = 4.2367` (`PPL 69.18`) | `mean = 4.1296`
+  - Paso `4,600` (`150.73M`, ~Hito 150M): `val_es = 3.8849` (`PPL 48.66`) | `val_en = 4.0686` (`PPL 58.48`) | `mean = 3.9768`
+  - **Paso `6,470` (`212.01M`, Hito Final / `best/`):** **`val_es = 3.8136` (`PPL 45.32`, mejora 380×)** | **`val_en = 3.9904` (`PPL 54.08`, mejora 319×)** | **`mean = 3.9020` (`PPL 49.50`)** | `train_loss` final = **`3.7566`**.
+- **Artefacto exportado y respaldo externo (Reglas 17 y 18):**
+  - Release limpio local (gitignored): `checkpoints/releases/CIRYN-1-small-v0.5.0-pretrain/model.safetensors` (`40.5 MB`, SHA-256 `405bc7759795b67d5e7b48f693a3d01beeab588c422ca68396e261ec15236ff4`, verificado bit-a-bit idéntico a `best/` y `step_00006470/`).
+  - Manifiesto ligero en Git: `experiments/EXP-06-PRETRAIN-SMALL-001/release_manifest_CIRYN-1-small-v0.5.0-pretrain.json`, `summary.json`, `metrics.jsonl`, `config_resolved.json`, `git_commit.txt`, `hardware_snapshot.json`.
+  - Respaldo verificado en Google Drive: `CIRYN-1-Backups/03_Checkpoints_Pretraining/EXP-06-PRETRAIN-SMALL-001/` (`ID: 1ZlzGuu3so9ZDB-1tigrFrH9u-eWUcNPC`) conteniendo `CIRYN-1-small-v0.5.0-pretrain/` (`ID: 1yIKFOr6ekCe2SGAn3-yjLQavjLA3-7q4`, `model.safetensors` ID `18ecs5OvW1quC7exvHf8aXbu8u5lz52iS`), hitos `50M_step_00001526` (`1ZDdTdoWE9cQLWdy232JuttrE9nrhM0u7`), `100M_step_00003052` (`1mW8f_brj6nUxlIpdb-xES-pGzoVNAUnC`), `150M_step_00004578` (`1NOLDFmleWrEJZS2ksjptKumGF8Uy0KIE`), `summary.json` y `metrics.jsonl`.
+- **Observaciones (Regla 16):** Modelo base preentrenado listo para evaluación formal sobre `test_es` y `test_en` (Fase 07). Las muestras diagnósticas greedy muestran sintaxis fluida en español con repetición cíclica propia de decodificación greedy pura sin penalización de repetición ni ajuste conversacional SFT (esperado antes de Fases 08–09).
