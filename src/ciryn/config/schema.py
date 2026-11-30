@@ -345,6 +345,33 @@ class TrainConfig(BaseModel):
         return self
 
 
+class EvalConfig(BaseModel):
+    """Configuración reproducible de evaluación del modelo base (Fase 07)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    tokenized_dir: Path = Field(default=Path("data/tokenized/v1"))
+    tokenizer_dir: Path = Field(default=Path("artifacts/tokenizer/ciryn_tok_v1"))
+    seq_len: int = Field(default=512, ge=16, le=32768)
+    batch_size: int = Field(default=2, ge=1, le=256)
+    eval_blocks_per_lang: int = Field(default=512, ge=1, le=100_000)
+
+    # Decodificación de la suite cualitativa de 20 prompts
+    max_new_tokens: int = Field(default=64, ge=8, le=512)
+    sampling_temperature: float = Field(default=0.8, gt=0.0, le=2.0)
+    sampling_top_k: int = Field(default=40, ge=0, le=16384)
+    sampling_top_p: float = Field(default=0.9, gt=0.0, le=1.0)
+    sampling_repetition_penalty: float = Field(default=1.15, ge=1.0, le=3.0)
+    prompts_es: tuple[str, ...] = Field(min_length=1)
+    prompts_en: tuple[str, ...] = Field(min_length=1)
+
+    # Benchmarks técnicos de inferencia CPU
+    prefill_lengths: tuple[int, ...] = Field(default=(32, 128, 256), min_length=1)
+    bench_gen_tokens: int = Field(default=64, ge=8, le=256)
+    stability_runs: int = Field(default=100, ge=1, le=1000)
+    stability_gen_tokens: int = Field(default=32, ge=4, le=256)
+
+
 class ProjectConfig(BaseModel):
     """Configuración integral resuelta e inmutable de CIRYN-1."""
 
@@ -358,6 +385,7 @@ class ProjectConfig(BaseModel):
     tokenizer: TokenizerConfig | None = None
     data_pipeline: DataPipelineConfig | None = None
     training: TrainConfig | None = None
+    evaluation: EvalConfig | None = None
 
     @model_validator(mode="after")
     def validate_cross_sections(self) -> ProjectConfig:
@@ -369,6 +397,15 @@ class ProjectConfig(BaseModel):
         ):
             raise ValueError(
                 f"training.seq_len ({self.training.seq_len}) no puede exceder "
+                f"model.max_seq_len ({self.model.max_seq_len})."
+            )
+        if (
+            self.model is not None
+            and self.evaluation is not None
+            and self.evaluation.seq_len > self.model.max_seq_len
+        ):
+            raise ValueError(
+                f"evaluation.seq_len ({self.evaluation.seq_len}) no puede exceder "
                 f"model.max_seq_len ({self.model.max_seq_len})."
             )
         return self

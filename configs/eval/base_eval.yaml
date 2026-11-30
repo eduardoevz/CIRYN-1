@@ -1,0 +1,39 @@
+# Configuracion reproducible de evaluacion del modelo base - Fase 07 (EXP-07-EVAL-BASE-001)
+evaluation:
+  tokenized_dir: "data/tokenized/v1"
+  tokenizer_dir: "artifacts/tokenizer/ciryn_tok_v1"
+  seq_len: 512
+  batch_size: 2
+  # 512 bloques no solapados equiespaciados por idioma = 262,144 tokens ES + 262,144 tokens EN
+  eval_blocks_per_lang: 512
+  max_new_tokens: 64
+  sampling_temperature: 0.8
+  sampling_top_k: 40
+  sampling_top_p: 0.9
+  sampling_repetition_penalty: 1.15
+  prefill_lengths: [32, 128, 256]
+  bench_gen_tokens: 64
+  stability_runs: 100
+  stability_gen_tokens: 32
+  prompts_es:
+    - "La fotosíntesis es un proceso biológico mediante el cual las plantas"
+    - "El sistema solar está formado por el Sol y los planetas que"
+    - "La Revolución Industrial transformó profundamente la economía europea porque"
+    - "En programación informática, un algoritmo eficiente permite resolver problemas"
+    - "El agua es una molécula compuesta por hidrógeno y oxígeno que"
+    - "La historia de América Latina durante el siglo XIX estuvo marcada por"
+    - "Los océanos cubren la mayor parte de la superficie terrestre y"
+    - "Una red neuronal artificial aprende patrones a partir de datos cuando"
+    - "La medicina moderna ha logrado aumentar la esperanza de vida gracias a"
+    - "En una pequeña ciudad costera, al caer la tarde, los pescadores"
+  prompts_en:
+    - "Photosynthesis is a biological process through which green plants"
+    - "The solar system consists of the Sun and the celestial bodies that"
+    - "The Industrial Revolution profoundly transformed the European economy because"
+    - "In computer programming, an efficient algorithm makes it possible to"
+    - "Water is a chemical molecule composed of hydrogen and oxygen that"
+    - "The history of scientific discovery in the twentieth century was shaped by"
+    - "Oceans cover most of the Earth's surface and play a vital role in"
+    - "An artificial neural network learns statistical patterns from data when"
+    - "Modern medicine has significantly increased human life expectancy through"
+    - "In a quiet coastal village at sunset, the local fishermen"
