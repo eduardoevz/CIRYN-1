@@ -83,6 +83,8 @@ def test_gitignore_allows_frozen_tokenizer_artifacts() -> None:
         "control_entrenamiento/INICIAR_ENTRENAMIENTO_FASE06.bat",
         "control_entrenamiento/DETENER_ENTRENAMIENTO_FASE06.bat",
         "control_entrenamiento/VER_PROGRESO_FASE06.bat",
+        "configs/eval/base_eval.yaml",
+        "src/ciryn/evaluation/perplexity.py",
     ):
         result = subprocess.run(
             ["git", "check-ignore", "-q", allowed],

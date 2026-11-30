@@ -153,6 +153,19 @@ def test_load_training_profiles_and_cross_validation() -> None:
     assert pretrain.training.total_planned_tokens == 212_008_960
     assert pretrain.training.milestone_steps == (1526, 3052, 4578, 6470)
 
+    ev_cfg = load_project_config(
+        REPO_ROOT / "configs" / "base.yaml",
+        override_paths=(
+            REPO_ROOT / "configs" / "model" / "small_10m.yaml",
+            REPO_ROOT / "configs" / "eval" / "base_eval.yaml",
+        ),
+        env={},
+    )
+    assert ev_cfg.evaluation is not None
+    assert len(ev_cfg.evaluation.prompts_es) == 10
+    assert len(ev_cfg.evaluation.prompts_en) == 10
+    assert ev_cfg.evaluation.eval_blocks_per_lang == 512
+
     with pytest.raises(ValidationError, match="lr_min"):
         TrainConfig(lr_max=1.0e-4, lr_min=5.0e-4)
 
