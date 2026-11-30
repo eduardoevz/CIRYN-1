@@ -37,6 +37,15 @@ Toda versión publicada del modelo debe enlazar explícitamente a:
 
 ## 2. Historial de Cambios (Changelog)
 
+### `[0.5.0-alpha]` — 2026-11-30 (Fase 07: Evaluación Formal del Modelo Base y Certificación `CIRYN-1 Alpha`)
+- **Estado:** Puerta oficial **CIRYN-1 Alpha APROBADA (`4/4` criterios §30.1)** con dictamen **`GO` para Fase 08 (SFT)**; `57/57` tests `pytest`, `ruff` y `mypy` verdes; release **`CIRYN-1-small-v0.5.0-alpha`** respaldado en Google Drive (`05_Releases_Safetensors/`) y sincronizado en GitHub.
+- **Añadido:**
+  - Esquema `EvalConfig` en `src/ciryn/config/schema.py` y perfil `configs/eval/base_eval.yaml` (20 prompts bilingües fijos + parámetros técnicos).
+  - Paquete modular `src/ciryn/evaluation/` (`perplexity.py`, `generation_metrics.py`, `tech_bench.py`), CLI `scripts/evaluate_base.py` y suite matemática `tests/test_evaluation.py`.
+  - Evaluación oficial `EXP-07-EVAL-BASE-001` sobre `test_es.bin` y `test_en.bin` nunca vistos: progresión `0M → 50M → 100M → 150M → 212M` cerrando en **`test_es PPL = 47.43` (`362.8×`)**, **`test_en PPL = 53.58` (`322.4×`)**, ratio `0.8853`, `100%` fidelidad de idioma, `rep-2 = 3.10%` en muestreo controlado, **`143.8 tok/s`** con KV-cache (`2.69×`), **`448.8 MB` RSS** y **`100/100`** generaciones seguidas sin fugas.
+  - Release certificado **`CIRYN-1-small-v0.5.0-alpha`** (`40.52 MB`, SHA-256 `2fbc89cf...`, gitignored + Google Drive `1h-aQ3MYiiknWcbo30LbC-bDzLBejZYNE`).
+  - Documentos obligatorios #11 (`PROTOCOLO_EVALUACION.md`), #18 (`MODEL_CARD_CIRYN_1.md` borrador Alpha), `REPORTE_EVALUACION_BASE.md` (con las 20 muestras sin editar), actualización de #14, #19, `AGENTS.md` e `INFORME_CIERRE_FASE_07.md`.
+
 ### `[0.6.0-pretrain]` — 2026-11-30 (Fase 06: Pretraining Formal 212M Tokens — `CIRYN-1-small-v0.5.0-pretrain`)
 - **Estado:** Pretraining completado al 100% (`6,470 / 6,470` pasos = **`212,008,960` tokens** Chinchilla $20N$), verificado por SHA-256 y carga limpia `eval()`, `51/51` tests `pytest` + `ruff` + `mypy` verdes, respaldado en Google Drive (`03_Checkpoints_Pretraining/EXP-06-PRETRAIN-SMALL-001/`) y sincronizado en GitHub.
 - **Añadido:**
