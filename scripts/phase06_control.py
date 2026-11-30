@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -366,9 +367,13 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def _gdrive_executable() -> str:
+    return shutil.which("gdrive") or shutil.which("gdrive.cmd") or "gdrive"
+
+
 def _gdrive_mkdir(name: str, parent_id: str) -> str:
     res = subprocess.run(
-        ["gdrive", "mutate", "mkdir", name, "--parent", parent_id],
+        [_gdrive_executable(), "mutate", "mkdir", name, "--parent", parent_id],
         capture_output=True,
         text=True,
         check=True,
@@ -409,7 +414,7 @@ def cmd_backup_milestone(args: argparse.Namespace) -> int:
 
     for fpath in files_to_upload:
         subprocess.run(
-            ["gdrive", "mutate", "upload", str(fpath), "--parent", drive_folder_id],
+            [_gdrive_executable(), "mutate", "upload", str(fpath), "--parent", drive_folder_id],
             check=True,
         )
     print(f"[OK] Respaldo verificado en Google Drive (carpeta ID: {drive_folder_id}).")
