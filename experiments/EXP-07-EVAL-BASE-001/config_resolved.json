@@ -1,0 +1,94 @@
+{
+  "project": {
+    "name": "CIRYN-1",
+    "version": "0.1.0-env",
+    "seed": 42,
+    "languages": [
+      "es",
+      "en"
+    ]
+  },
+  "paths": {
+    "data_dir": "C:\\Projects\\CIRYN-1\\data",
+    "checkpoint_dir": "C:\\Projects\\CIRYN-1\\checkpoints",
+    "experiments_dir": "C:\\Projects\\CIRYN-1\\experiments",
+    "logs_dir": "C:\\Projects\\CIRYN-1\\logs"
+  },
+  "hardware": {
+    "device": "cpu",
+    "dtype": "float32",
+    "num_threads": 4,
+    "max_ram_gb": 3.0
+  },
+  "backup": {
+    "provider": "gdrive",
+    "folder_name": "CIRYN-1-Backups"
+  },
+  "model": {
+    "name": "CIRYN-1-Small",
+    "vocab_size": 16384,
+    "n_layers": 8,
+    "d_model": 256,
+    "n_heads": 4,
+    "n_kv_heads": 4,
+    "d_ff": 704,
+    "max_seq_len": 512,
+    "rope_theta": 10000.0,
+    "rms_norm_eps": 1e-06,
+    "tie_word_embeddings": true,
+    "bias": false,
+    "dropout": 0.0
+  },
+  "tokenizer": null,
+  "data_pipeline": null,
+  "training": null,
+  "evaluation": {
+    "tokenized_dir": "data\\tokenized\\v1",
+    "tokenizer_dir": "artifacts\\tokenizer\\ciryn_tok_v1",
+    "seq_len": 512,
+    "batch_size": 2,
+    "eval_blocks_per_lang": 512,
+    "max_new_tokens": 64,
+    "sampling_temperature": 0.8,
+    "sampling_top_k": 40,
+    "sampling_top_p": 0.9,
+    "sampling_repetition_penalty": 1.15,
+    "prompts_es": [
+      "La fotosíntesis es un proceso biológico mediante el cual las plantas",
+      "El sistema solar está formado por el Sol y los planetas que",
+      "La Revolución Industrial transformó profundamente la economía europea porque",
+      "En programación informática, un algoritmo eficiente permite resolver problemas",
+      "El agua es una molécula compuesta por hidrógeno y oxígeno que",
+      "La historia de América Latina durante el siglo XIX estuvo marcada por",
+      "Los océanos cubren la mayor parte de la superficie terrestre y",
+      "Una red neuronal artificial aprende patrones a partir de datos cuando",
+      "La medicina moderna ha logrado aumentar la esperanza de vida gracias a",
+      "En una pequeña ciudad costera, al caer la tarde, los pescadores"
+    ],
+    "prompts_en": [
+      "Photosynthesis is a biological process through which green plants",
+      "The solar system consists of the Sun and the celestial bodies that",
+      "The Industrial Revolution profoundly transformed the European economy because",
+      "In computer programming, an efficient algorithm makes it possible to",
+      "Water is a chemical molecule composed of hydrogen and oxygen that",
+      "The history of scientific discovery in the twentieth century was shaped by",
+      "Oceans cover most of the Earth's surface and play a vital role in",
+      "An artificial neural network learns statistical patterns from data when",
+      "Modern medicine has significantly increased human life expectancy through",
+      "In a quiet coastal village at sunset, the local fishermen"
+    ],
+    "prefill_lengths": [
+      32,
+      128,
+      256
+    ],
+    "bench_gen_tokens": 64,
+    "stability_runs": 100,
+    "stability_gen_tokens": 32
+  },
+  "effective_runtime": {
+    "experiment_id": "EXP-07-EVAL-BASE-001",
+    "active_threads": 4,
+    "seed": 42
+  }
+}
