@@ -37,6 +37,16 @@ Toda versión publicada del modelo debe enlazar explícitamente a:
 
 ## 2. Historial de Cambios (Changelog)
 
+### `[1.1.0-dev.13]` — 2026-12-01 (Fase 13: Enfriamiento Educativo *Mid-Training Annealing* — Puerta `KEEP_V0_5_0_ALPHA`)
+- **Estado:** Fase 13 completada y auditada (`81/81` `pytest`, `0` `ruff`/`mypy`, `3/3` sesiones `.bat` hasta `1,220/1,220` pasos = `39.98M` tokens en `6.40 h`, `0` NaN, pico `1,022.6 MB` RSS). **Puerta estricta de promoción `ADR-007` ejecutada con veredicto `KEEP_V0_5_0_ALPHA`**: `v0.5.0-alpha` y `v1.0.0-beta` preservados 100 % intactos sin regresiones, y `v0.7.0-anneal` archivado con respaldo físico SHA-256 verificado en Google Drive (`03_Checkpoints_Pretraining/EXP-13-ANNEAL-SMALL-001/`).
+- **Añadido y verificado (`ADR-007`):**
+  - Selección nativa de shards Parquet (`shard_num`, `shard_index`) y salto exacto `itertools.islice` en `src/ciryn/config/schema.py` y `src/ciryn/data/ingest.py` (resolución de `INC-019` ante truncamiento de `datasets==4.8.5` `skip(N)`).
+  - Inicialización inmutable desde release `.safetensors` verificado por SHA-256 (`--init-from-release`) y directorio de validación congelado separado (`eval_tokenized_dir`) en `scripts/train.py`.
+  - Corpus educativo fresco `anneal_v1` (`EXP-13-ANNEAL-DATA-001`, `configs/data/anneal_v1.yaml`, `scripts/build_anneal_dataset.py`): **`43,765,666` tokens** (`55.91% ES / 44.09% EN`), `0` duplicados exactos vs `dataset_v1`, `246` descartes por 13-gramas y **`0` solapamiento restante**.
+  - Controlador y lanzadores `.bat` de 1 clic para sesiones seguras (`scripts/phase13_control.py`, `control_entrenamiento/*FASE13.bat`), config `configs/train/anneal_small_v1.yaml` y evaluador comparativo `scripts/evaluate_anneal.py`.
+  - Evaluación oficial `EXP-13-ANNEAL-EVAL-001` (`512` bloques `test_es`/`test_en` + `20` prompts): `v0.5.0-alpha` (`47.43 / 53.58` PPL, `rep-2 7.64%`) superó a `v0.7.0-anneal` (`48.71 / 53.88` PPL, `rep-2 12.86%`, SHA-256 `50a329fd...`, Drive `ID: 15b-qvHYjITER7jt6tYUUqlxqw6YtJyjh`) por *re-heating* con `AdamW` frío + desplazamiento hacia plantillas de Wikipedia ES en `10.62M` parámetros → **`v0.5.0-alpha` mantenido como base de Fase 14**.
+  - Documentación cerrada: `REGISTRO_INCIDENCIAS_FASE_13.md` (`INC-019`), actualización de `ADRS_EXTENSION_V1_1.md`, Docs #7, #14, #19, #20, `AGENTS.md` e `INFORME_CIERRE_FASE_13.md`.
+
 ### `[1.1.0-dev.12]` — 2026-12-01 (Fase 12: Optimización de Decodificación `min_p` y Caché KV de Sistema)
 - **Estado:** Fase 12 completada y verificada (`79/79` `pytest`, `0` `ruff`/`mypy`, `6/6` frontend `node --test`, `0` `tsc`/`eslint`, `next build` `19.6 kB` / `122 kB`, E2E en vivo `576.83 MB` RAM combinada); pesos `CIRYN-1-small-v1.0.0-beta` preservados 100 % intactos.
 - **Añadido y calibrado (`ADR-006`):**

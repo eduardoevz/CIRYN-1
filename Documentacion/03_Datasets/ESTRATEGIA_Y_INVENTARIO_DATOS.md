@@ -76,3 +76,18 @@ Construidos de forma auditable con `scripts/prepare_sft_data.py` (`EXP-08-SFT-DA
 | **Común (`v1` y `v1_stage2` byte-idénticos)** | `val_es.jsonl` | `300` | `100% ES` | Held-out (`284` ext + `16` curados) | `4be0fd3e1da54fe5` |
 | **Común (`v1` y `v1_stage2` byte-idénticos)** | `val_en.jsonl` | `300` | `100% EN` | Held-out (`284` ext + `16` curados) | `f9952382399c331e` |
 | **Común (`v1` y `v1_stage2` byte-idénticos)** | `test.jsonl` | `400` | `50% ES / 50% EN` | Held-out reservado (`0` usado en train) | `9eb6a6e9dae9fef1` |
+
+---
+
+## 5. Corpus Educativo Fresco de Enfriamiento — `anneal_v1` (Fase 13, 2026-12-01)
+
+Construido con `scripts/build_anneal_dataset.py` (`EXP-13-ANNEAL-DATA-001`, config `configs/data/anneal_v1.yaml`, `seed = 1342`) utilizando **selección nativa de shards Parquet impares (`shard_num = 2, shard_index = 1`)** para garantizar disjunción del 100 % respecto al shard `0` leído en `dataset_v1` (resolución de `INC-019`), filtros de calidad más estrictos (`min_chars = 450`, `min_alpha_ratio = 0.72`, `max_symbol_ratio = 0.08`, `lang_confidence_threshold = 0.88`, `max_pii_matches_per_doc = 3`), MinHash LSH (`0.80`) y descontaminación triple frente a `data/processed/v1/` (`215,984` hashes SHA-256), `data/tokenized/v1/{val_es,val_en,test_es,test_en}.bin` (`2,169,006` 13-gramas) y `configs/eval/chat_eval_v1.yaml` (`105` snippets):
+
+| # | ID Fuente | Origen (Hugging Face) | Licencia | Idioma | Docs limpios | Volumen limpio |
+| :-: | :--- | :--- | :--- | :---: | :---: | :---: |
+| 1 | `wikipedia_es_anneal` | `wikimedia/wikipedia` (`20231101.es`, impares) | **CC BY-SA 4.0 + GFDL** | ES | `18,927` | `58.001 MB` |
+| 2 | `fineweb2_es_anneal` | `HuggingFaceFW/fineweb-2` (`spa_Latn`, impares) | **ODC-By 1.0** | ES | `9,954` | `32.001 MB` |
+| 3 | `wikipedia_en_anneal` | `wikimedia/wikipedia` (`20231101.en`, impares) | **CC BY-SA 4.0 + GFDL** | EN | `7,620` | `24.003 MB` |
+| 4 | `cosmopedia_openstax_anneal` | `HuggingFaceTB/cosmopedia` (`openstax`, impares) | **Apache 2.0** | EN | `7,195` | `24.001 MB` |
+| 5 | `fineweb_edu_en_anneal` | `HuggingFaceFW/fineweb-edu` (`sample-10BT`, impares) | **ODC-By 1.0** | EN | `5,623` | `24.006 MB` |
+| **Total** | **`anneal_v1/train.bin`** (`uint16`) | `49,073` docs tras descontaminación (`246` descartados por 13-gramas; `0` dup exactos vs `v1`; **`0` solapamiento restante**) | Verificable | **`55.91% ES / 44.09% EN`** | **`49,073`** | **`43,765,666` tokens** (`83.48 MB` `uint16`, SHA-256 `ae096c3965584f98...`, `294.2 MB` disco total) |

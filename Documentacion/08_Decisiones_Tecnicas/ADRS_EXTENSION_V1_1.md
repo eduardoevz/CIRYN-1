@@ -3,7 +3,7 @@
 
 Este documento registra las decisiones arquitectónicas propuestas para las **Fases 12 a 15 (`CIRYN-1 v1.1.0-beta`)** conforme a la **Regla 6**, la **Regla 7** y la **Regla 20**.
 
-- **Estado general:** **APROBADO por la dirección humana (2026-12-01)** — Bloque completo `ADR-006` a `ADR-009` aprobado para las Fases 12 a 15 (`CIRYN-1 v1.1.0-beta`), con Fase 12 en ejecución.
+- **Estado general:** **APROBADO por la dirección humana (2026-12-01)** — Bloque completo `ADR-006` a `ADR-009` aprobado para las Fases 12 a 15 (`CIRYN-1 v1.1.0-beta`). Fases 12 y 13 cerradas; siguiente pendiente de autorización: **Fase 14 (`ADR-008`)**.
 
 ---
 
@@ -20,7 +20,7 @@ Este documento registra las decisiones arquitectónicas propuestas para las **Fa
 ---
 
 ## ADR-007: Fase de Enfriamiento Educativo (*Mid-Training Annealing*) de `~40M` Tokens en CPU (Fase 13)
-- **Estado:** Aprobada (2026-12-01 — pendiente de inicio de su fase correspondiente)
+- **Estado:** Aprobada y ejecutada (Fase 13 — 2026-12-01; puerta estricta ejecutada en `EXP-13-ANNEAL-EVAL-001` → veredicto **`KEEP_V0_5_0_ALPHA`**, `v0.7.0-anneal` archivado y respaldado en Drive, `v0.5.0-alpha` conservado como base de Fase 14)
 - **Contexto:** El modelo base `CIRYN-1-small-v0.5.0-alpha` se entrenó con `212M` tokens de mezcla web general (`FineWeb-2`, `FineWeb-Edu`, `Wikipedia`, `Cosmopedia`). En la literatura de modelos pequeños (*MiniCPM*, *SmolLM*, *Phi*), una etapa corta de enfriamiento (*annealing*) al final del pretraining sobre datos educativos ultra-limpios con tasa de aprendizaje decreciente hasta un mínimo bajo produce mejoras desproporcionadas en perplejidad y coherencia sin cambiar el tamaño del modelo.
 - **Alternativas evaluadas:**
   1. Saltar el *annealing* e ir directo a SFT v2 sobre `v0.5.0-alpha`: más rápido, pero el modelo base mantiene ruido léxico de la web general.
