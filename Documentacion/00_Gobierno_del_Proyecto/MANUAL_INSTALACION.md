@@ -107,3 +107,34 @@ Endpoints locales disponibles una vez iniciado el servidor:
 - `GET http://127.0.0.1:8000/health`
 - `GET http://127.0.0.1:8000/model/info`
 - `POST http://127.0.0.1:8000/v1/chat` (`"stream": false` JSON o `"stream": true` SSE)
+
+---
+
+## 7. Instalación y Ejecución de la Aplicación Web Local (`frontend/` — Fase 10)
+
+Requiere Node.js `>= 20 LTS` (verificado `v24.19.0`) y `npm` (`11.17.0`). Todos los datos del chat permanecen localmente en `localStorage` del navegador.
+
+```powershell
+# 1. Instalar dependencias del frontend y compilar el build ligero de producción (recomendado R10.1)
+cd C:\Projects\CIRYN-1\frontend
+npm install
+npm run build
+
+# 2. (Opción recomendada) Levantar API FastAPI + CIRYN-1 Studio en un solo comando:
+cd C:\Projects\CIRYN-1
+uv run python scripts/start_ciryn_local.py
+# Abrir en el navegador: http://127.0.0.1:3000
+
+# 3. (Alternativa en dos terminales separadas)
+# Terminal 1: uv run ciryn-api
+# Terminal 2: cd C:\Projects\CIRYN-1\frontend; npm run start
+```
+
+Comandos de verificación del frontend:
+```powershell
+cd C:\Projects\CIRYN-1\frontend
+npm run test
+npm run typecheck
+npm run lint
+npm run build
+```

@@ -37,6 +37,15 @@ Toda versión publicada del modelo debe enlazar explícitamente a:
 
 ## 2. Historial de Cambios (Changelog)
 
+### `[0.10.0-app]` — 2026-12-01 (Fase 10: Aplicación Conversacional Local — CIRYN-1 Studio Next.js)
+- **Estado:** Fase 10 completada, compilada y verificada E2E en vivo (`npm run test` `6/6`, `tsc --noEmit` `0`, `npm run lint` `0`, `next build` `19.5 kB` / `122 kB` First Load JS, `77/77` Python `pytest`, RAM combinada FastAPI + `next start` = **`570.7 MB`**).
+- **Añadido:**
+  - Sistema de diseño semántico estilo Google Stitch `frontend/DESIGN.md` (*Architectural Dark Studio* `#0E1116` + acento único Teal `#2FB3A4` con conmutador a tema Claro `#F7F7F5`, `Geist` + `Geist Mono`, `@phosphor-icons/react`).
+  - Aplicación aislada `frontend/` en Next.js `15.5` App Router + React `19` + TypeScript `strict: true` + Tailwind CSS v4: `src/lib/types.ts`, `src/lib/cirynApi.ts` (streaming SSE + `AbortController` + manejo tipado de `429`/`503`/offline), `src/lib/storage.ts` (`localStorage` versionado con CRUD, recuperación ante corrupción y exportación Markdown/JSON), y componentes `Sidebar.tsx`, `ChatWorkspace.tsx`, `InspectorPanel.tsx`, `CirynApp.tsx`.
+  - Pruebas unitarias nativas `frontend/tests/cirynApi.test.ts` y `frontend/tests/storage.test.ts` (`6/6`), lanzador local unificado `scripts/start_ciryn_local.py`.
+  - Corrección de `INC-018` en `src/ciryn/api/app.py` (`anyio.CancelScope(shield=True)` garantizando la liberación inmediata del candado CPU tras cancelar un stream SSE con `AbortController`).
+  - Documento Obligatorio #13 (`ARQUITECTURA_APLICACION.md`), `REGISTRO_INCIDENCIAS_FASE_10.md`, actualización de #14, #16, `AGENTS.md` e `INFORME_CIERRE_FASE_10.md`.
+
 ### `[0.9.0-infer]` — 2026-12-01 (Fase 09: Motor de Inferencia Local, CLI `ciryn-chat` y API FastAPI SSE)
 - **Estado:** Fase 09 completada y verificada (`77/77` tests `pytest`, `ruff` y `mypy` 0 errores en 50 archivos, `EXP-09-INFER-BENCH-001` con `100/100` generaciones sin fugas, verificación en vivo CLI + API en `127.0.0.1:8000`).
 - **Añadido:**
