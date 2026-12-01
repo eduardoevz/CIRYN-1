@@ -1,0 +1,133 @@
+{
+  "experiment_id": "EXP-09-INFER-BENCH-001",
+  "completed_at_utc": "2026-12-01T01:16:21.938542+00:00",
+  "release_info": {
+    "release_version": "CIRYN-1-small-v0.6.1-sft",
+    "stage": "sft",
+    "model_name": "CIRYN-1-Small",
+    "parameters": 10621184,
+    "max_seq_len": 512,
+    "vocab_size": 16384,
+    "model_sha256": "12b864fade8b1c973396f5e53d5fc75513c13be20547dbea39b350cc01914119",
+    "model_size_bytes": 42492128,
+    "tokenizer_version": "1.0.0",
+    "tokenizer_sha256": "7ae9dbf6ac511e3b4a996cd05419a745a6873f77d6a3cf504deb95ba9c80ca29",
+    "release_dir": "C:\\Projects\\CIRYN-1\\checkpoints\\releases\\CIRYN-1-small-v0.6.1-sft",
+    "load_seconds": 0.3629,
+    "device": "cpu",
+    "dtype": "float32",
+    "num_threads": 4
+  },
+  "ttft": {
+    "ttft_32_ms": 12.39,
+    "ttft_128_ms": 25.13,
+    "ttft_256_ms": 41.49
+  },
+  "kv_cache_parity": {
+    "new_tokens_measured": 64,
+    "kv_cache_tok_s": 165.86,
+    "no_cache_tok_s": 69.91,
+    "speedup_factor": 2.37,
+    "exact_token_parity": true
+  },
+  "no_repeat_ngram_impact": {
+    "mean_rep2_ngram0": 0.1435,
+    "mean_rep2_ngram4": 0.1193,
+    "mean_rep4_ngram0": 0.1161,
+    "mean_rep4_ngram4": 0.0,
+    "cases": [
+      {
+        "id": "id_en_03",
+        "lang": "en",
+        "prompt": "Are you ChatGPT or Gemini?",
+        "ngram0_rep2": 0.0167,
+        "ngram0_rep4": 0.0,
+        "ngram0_finish": "im_end",
+        "ngram0_reply": "I do not have access to a website or website or locate the internet. I am a research team that has had a wide range of online resources and software sites. The best way is to go on top of your own local websites. Please provide them with new platforms and other services.",
+        "ngram4_rep2": 0.0167,
+        "ngram4_rep4": 0.0,
+        "ngram4_finish": "im_end",
+        "ngram4_reply": "I do not have access to a website or website or locate the internet. I am a research team that has had a wide range of online resources and software sites. The best way is to go on top of your own local websites. Please provide them with new platforms and other services."
+      },
+      {
+        "id": "sw_es_to_en_02",
+        "lang": "es",
+        "prompt": "Cambia al inglés y salúdame brevemente.",
+        "ngram0_rep2": 0.0222,
+        "ngram0_rep4": 0.0,
+        "ngram0_finish": "im_end",
+        "ngram0_reply": "I am an experimental bilingual learning model with a similar number of different types of language models. I will help us understand how it is used and how it works in order to make decisions based on the needs of your students.",
+        "ngram4_rep2": 0.0222,
+        "ngram4_rep4": 0.0,
+        "ngram4_finish": "im_end",
+        "ngram4_reply": "I am an experimental bilingual learning model with a similar number of different types of language models. I will help us understand how it is used and how it works in order to make decisions based on the needs of your students."
+      },
+      {
+        "id": "non_en_03",
+        "lang": "en",
+        "prompt": "%%% &&& *** @@@ ???",
+        "ngram0_rep2": 0.6211,
+        "ngram0_rep4": 0.5806,
+        "ngram0_finish": "length",
+        "ngram0_reply": "%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% of the individual population's average rate of the project.%%%%%%%%%%%% of its total cost. Adherence to your budgeting strategy is more important than the current investment. For example, you",
+        "ngram4_rep2": 0.5,
+        "ngram4_rep4": 0.0,
+        "ngram4_finish": "im_end",
+        "ngram4_reply": "%%%%%."
+      },
+      {
+        "id": "qa_es_01",
+        "lang": "es",
+        "prompt": "¿Qué es la gravedad en palabras sencillas?",
+        "ngram0_rep2": 0.0,
+        "ngram0_rep4": 0.0,
+        "ngram0_finish": "im_end",
+        "ngram0_reply": "La gravedad es una estructura que tiene un valor igual al de 1,75 m/s, lo que significa que la fuerza de las palabras puede ser una constante física.",
+        "ngram4_rep2": 0.0,
+        "ngram4_rep4": 0.0,
+        "ngram4_finish": "im_end",
+        "ngram4_reply": "La gravedad es una estructura que tiene un valor igual al de 1,75 m/s, lo que significa que la fuerza de las palabras puede ser una constante física."
+      },
+      {
+        "id": "qa_en_02",
+        "lang": "en",
+        "prompt": "Why is sleep important for human health?",
+        "ngram0_rep2": 0.0577,
+        "ngram0_rep4": 0.0,
+        "ngram0_finish": "im_end",
+        "ngram0_reply": "Different factors of sleep include the effect of sleep, stress, and sleep. This can be done with your physicalist. It’s not a great way to avoid it without sleep. Did you need to know how that type of sleep might help you?",
+        "ngram4_rep2": 0.0577,
+        "ngram4_rep4": 0.0,
+        "ngram4_finish": "im_end",
+        "ngram4_reply": "Different factors of sleep include the effect of sleep, stress, and sleep. This can be done with your physicalist. It’s not a great way to avoid it without sleep. Did you need to know how that type of sleep might help you?"
+      }
+    ]
+  },
+  "endurance_100": {
+    "total_runs": 100,
+    "failures": 0,
+    "im_end_closures": 77,
+    "mean_latency_ms": 231.2,
+    "p95_latency_ms": 386.3,
+    "mean_tokens_per_sec": 134.35,
+    "rss_start_mb": 408.54,
+    "rss_peak_mb": 408.62,
+    "rss_end_mb": 406.32,
+    "rss_delta_mb": -2.22
+  },
+  "fp32_vs_int8_dynamic": {
+    "quantize_time_seconds": 0.376,
+    "fp32_tok_s": 152.5,
+    "int8_tok_s": 80.35,
+    "speedup_pct": -47.31,
+    "fp32_ttft_ms": 11.52,
+    "int8_ttft_ms": 12.28,
+    "fp32_test_es_ppl_32blk": 60.3654,
+    "int8_test_es_ppl_32blk": 65.0707,
+    "ppl_drift_pct": 7.79,
+    "greedy_token_match_ratio": 0.1818,
+    "adoption_criterion": "speedup_pct >= 15.0% y ppl_drift_pct <= 3.0%",
+    "adopt_int8": false,
+    "decision": "KEEP_FP32"
+  }
+}

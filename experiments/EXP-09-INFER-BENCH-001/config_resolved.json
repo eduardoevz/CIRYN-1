@@ -1,0 +1,57 @@
+{
+  "project": {
+    "name": "CIRYN-1",
+    "version": "0.1.0-env",
+    "seed": 42,
+    "languages": [
+      "es",
+      "en"
+    ]
+  },
+  "paths": {
+    "data_dir": "C:\\Projects\\CIRYN-1\\data",
+    "checkpoint_dir": "C:\\Projects\\CIRYN-1\\checkpoints",
+    "experiments_dir": "C:\\Projects\\CIRYN-1\\experiments",
+    "logs_dir": "C:\\Projects\\CIRYN-1\\logs"
+  },
+  "hardware": {
+    "device": "cpu",
+    "dtype": "float32",
+    "num_threads": 4,
+    "max_ram_gb": 3.0
+  },
+  "backup": {
+    "provider": "gdrive",
+    "folder_name": "CIRYN-1-Backups"
+  },
+  "model": null,
+  "tokenizer": null,
+  "data_pipeline": null,
+  "training": null,
+  "evaluation": null,
+  "sft": null,
+  "inference": {
+    "release_dir": "checkpoints\\releases\\CIRYN-1-small-v0.6.1-sft",
+    "tokenizer_dir": "artifacts\\tokenizer\\ciryn_tok_v1",
+    "verify_checksums": true,
+    "default_language": "es",
+    "system_prompt_es": "Eres CIRYN-1, un modelo de lenguaje experimental bilingüe desarrollado por CIRYN. Respondes de forma clara, breve y honesta en español o inglés.",
+    "system_prompt_en": "You are CIRYN-1, an experimental bilingual language model developed by CIRYN. You answer clearly, concisely, and honestly in English or Spanish.",
+    "max_new_tokens": 128,
+    "temperature": 0.7,
+    "top_k": 40,
+    "top_p": 0.9,
+    "repetition_penalty": 1.15,
+    "no_repeat_ngram_size": 4,
+    "use_cache": true,
+    "host": "127.0.0.1",
+    "port": 8000,
+    "cors_origins": [
+      "http://localhost:3000",
+      "http://127.0.0.1:3000"
+    ],
+    "max_concurrent_generations": 1,
+    "max_messages_per_request": 32,
+    "max_message_chars": 2000
+  }
+}
