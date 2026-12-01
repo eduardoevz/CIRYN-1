@@ -371,8 +371,12 @@ def create_app(
                         }
             finally:
                 cancel_event.set()
-                await anyio.to_thread.run_sync(worker_thread.join, 5.0)
-                runtime.lock.release()
+                try:
+                    with anyio.CancelScope(shield=True):
+                        await anyio.to_thread.run_sync(worker_thread.join, 5.0)
+                finally:
+                    if runtime.lock.locked():
+                        runtime.lock.release()
 
         return EventSourceResponse(
             event_stream(),
