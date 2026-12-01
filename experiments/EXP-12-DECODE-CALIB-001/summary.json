@@ -1,0 +1,795 @@
+{
+  "experiment_id": "EXP-12-DECODE-CALIB-001",
+  "completed_at_utc": "2026-12-01T10:10:16.349881+00:00",
+  "elapsed_seconds": 121.93,
+  "process_rss_mb": 403.96,
+  "release_info": {
+    "release_version": "CIRYN-1-small-v1.0.0-beta",
+    "stage": "beta",
+    "model_name": "CIRYN-1-Small",
+    "parameters": 10621184,
+    "max_seq_len": 512,
+    "vocab_size": 16384,
+    "model_sha256": "4098affbec386f84f5b843f8561b480611e257a26da048666b71a2fb519d9869",
+    "model_size_bytes": 42492304,
+    "tokenizer_version": "1.0.0",
+    "tokenizer_sha256": "7ae9dbf6ac511e3b4a996cd05419a745a6873f77d6a3cf504deb95ba9c80ca29",
+    "release_dir": "C:\\Projects\\CIRYN-1\\checkpoints\\releases\\CIRYN-1-small-v1.0.0-beta",
+    "load_seconds": 0.3733,
+    "device": "cpu",
+    "dtype": "float32",
+    "num_threads": 4
+  },
+  "prefix_kv_cache_benchmark": {
+    "total_turns": 60,
+    "warmed_prefix_tokens": {
+      "es": 47,
+      "en": 45
+    },
+    "warm_startup_ms": 31.69,
+    "exact_token_parity_count": 60,
+    "exact_token_parity_all": true,
+    "ttft_mean_no_prefix_ms": 18.24,
+    "ttft_p95_no_prefix_ms": 22.45,
+    "ttft_mean_with_prefix_ms": 13.14,
+    "ttft_p95_with_prefix_ms": 16.02,
+    "ttft_reduction_pct": 27.98
+  },
+  "profiles": [
+    {
+      "profile": {
+        "name": "baseline_v1_0",
+        "temperature": 0.7,
+        "top_k": 40,
+        "top_p": 0.9,
+        "min_p": 0.0,
+        "repetition_penalty": 1.15,
+        "no_repeat_ngram_size": 4
+      },
+      "chat_eval_80": {
+        "count": 80,
+        "im_end_closure_rate": 0.925,
+        "language_match_rate": 0.8875,
+        "keyword_hit_rate": 0.3,
+        "mean_generated_tokens": 32.83,
+        "mean_rep_2": 0.0296,
+        "mean_rep_3": 0.0105,
+        "mean_rep_4": 0.0,
+        "mean_distinct_1": 0.8895,
+        "mean_distinct_2": 0.9704,
+        "mean_ttft_ms": 17.0,
+        "mean_tokens_per_sec": 109.32,
+        "anomalous_words_count": 28,
+        "total_words_count": 1738,
+        "anomalous_word_rate": 0.0161
+      },
+      "control_10": {
+        "anomalous_words_count": 4,
+        "total_words_count": 255,
+        "anomalous_word_rate": 0.0157,
+        "samples": [
+          {
+            "id": "ctrl_es_01",
+            "language": "es",
+            "prompt": "¿Cuál es la capital de Francia?",
+            "reply": "La capital de Inglaterra es París.",
+            "finish_reason": "im_end",
+            "generated_tokens": 8,
+            "ttft_ms": 16.36,
+            "tokens_per_sec": 74.42,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_es_02",
+            "language": "es",
+            "prompt": "¿Quién creó el modelo CIRYN-1?",
+            "reply": "El modelo CIRYN-1 es una organización creado por CIRYCN para un programa de televisión que tiene como objetivo construir un sistema de orden local y de código abierto en lugar de crear un sistema de código fuente.",
+            "finish_reason": "im_end",
+            "generated_tokens": 47,
+            "ttft_ms": 21.69,
+            "tokens_per_sec": 85.07,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_es_03",
+            "language": "es",
+            "prompt": "Explica en dos frases qué es el agua.",
+            "reply": "El agua se produce cuando la luz solar se utiliza para producir agua.",
+            "finish_reason": "im_end",
+            "generated_tokens": 15,
+            "ttft_ms": 23.21,
+            "tokens_per_sec": 95.57,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_es_04",
+            "language": "es",
+            "prompt": "¿Por qué es importante dormir bien?",
+            "reply": "No, soy CIRYN-1. Soy una persona con más frecuencia que mi novia y tiene más tiempo para comenzar su carrera deportiva.",
+            "finish_reason": "im_end",
+            "generated_tokens": 32,
+            "ttft_ms": 12.98,
+            "tokens_per_sec": 112.33,
+            "anomalous_words": 1
+          },
+          {
+            "id": "ctrl_es_05",
+            "language": "es",
+            "prompt": "Dame dos consejos breves para estudiar mejor.",
+            "reply": "1. Pensar las tareas más complejas.\n2. Asegúrate de seguir los siguientes pasos:\n1. Mejora la capacidad de resolver problemas de aprendizaje.\n3. Escribe tu idea de que te sea posible ayudar a entender mejor sobre los procesos de aprendizaje.\n4. Toma el tiempo y dime cómo hacerlo.\n5. Practica la respuesta correcta y creativa.\n6. Hazlo al igual que puedo decir con personas que se encuentran en su",
+            "finish_reason": "length",
+            "generated_tokens": 96,
+            "ttft_ms": 13.72,
+            "tokens_per_sec": 97.38,
+            "anomalous_words": 3
+          },
+          {
+            "id": "ctrl_en_01",
+            "language": "en",
+            "prompt": "What is the capital of France?",
+            "reply": "The capital of France is Paris.",
+            "finish_reason": "im_end",
+            "generated_tokens": 8,
+            "ttft_ms": 20.04,
+            "tokens_per_sec": 88.53,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_02",
+            "language": "en",
+            "prompt": "Who developed CIRYN-1?",
+            "reply": "I do not have access to the CLU data but can be used for optimization, modeling, training, training, and testing. I aim to provide a specific model of CLU (I) data.",
+            "finish_reason": "im_end",
+            "generated_tokens": 46,
+            "ttft_ms": 16.44,
+            "tokens_per_sec": 111.56,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_03",
+            "language": "en",
+            "prompt": "Explain in two sentences what water is.",
+            "reply": "A water is a water that is not natural, but also the water that has been used to absorb water.",
+            "finish_reason": "im_end",
+            "generated_tokens": 23,
+            "ttft_ms": 14.42,
+            "tokens_per_sec": 119.68,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_04",
+            "language": "en",
+            "prompt": "Why is sleep important?",
+            "reply": "Sleep also increases your sleep and helps to get a healthy day. However, sleep can lead to higher stress. When the body’s energy will start to feel cold, it is best to find out what you need. Your body’s energy is the way your body’s energy may be able to do something much like sleep as well.",
+            "finish_reason": "im_end",
+            "generated_tokens": 68,
+            "ttft_ms": 11.51,
+            "tokens_per_sec": 114.85,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_05",
+            "language": "en",
+            "prompt": "Give two short tips for learning a new language.",
+            "reply": "1. Structurn.\n2. Creature: Tell you about how your language is in order to understand it.",
+            "finish_reason": "im_end",
+            "generated_tokens": 28,
+            "ttft_ms": 15.86,
+            "tokens_per_sec": 92.97,
+            "anomalous_words": 0
+          }
+        ]
+      }
+    },
+    {
+      "profile": {
+        "name": "minp_warm_060",
+        "temperature": 0.6,
+        "top_k": 30,
+        "top_p": 0.9,
+        "min_p": 0.08,
+        "repetition_penalty": 1.15,
+        "no_repeat_ngram_size": 4
+      },
+      "chat_eval_80": {
+        "count": 80,
+        "im_end_closure_rate": 0.9375,
+        "language_match_rate": 0.8875,
+        "keyword_hit_rate": 0.3,
+        "mean_generated_tokens": 29.65,
+        "mean_rep_2": 0.0346,
+        "mean_rep_3": 0.0131,
+        "mean_rep_4": 0.0,
+        "mean_distinct_1": 0.8889,
+        "mean_distinct_2": 0.9654,
+        "mean_ttft_ms": 18.36,
+        "mean_tokens_per_sec": 98.82,
+        "anomalous_words_count": 25,
+        "total_words_count": 1532,
+        "anomalous_word_rate": 0.0163
+      },
+      "control_10": {
+        "anomalous_words_count": 4,
+        "total_words_count": 162,
+        "anomalous_word_rate": 0.0247,
+        "samples": [
+          {
+            "id": "ctrl_es_01",
+            "language": "es",
+            "prompt": "¿Cuál es la capital de Francia?",
+            "reply": "La capital de Francia es París.",
+            "finish_reason": "im_end",
+            "generated_tokens": 8,
+            "ttft_ms": 17.76,
+            "tokens_per_sec": 92.49,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_es_02",
+            "language": "es",
+            "prompt": "¿Quién creó el modelo CIRYN-1?",
+            "reply": "El modelo CIRYN-1 es una herramienta que permite a los desarrolladores aprender nuevas palabras. El modelo CIRyNat se basa en la función de aprendizaje de la computadora.",
+            "finish_reason": "im_end",
+            "generated_tokens": 40,
+            "ttft_ms": 17.59,
+            "tokens_per_sec": 96.26,
+            "anomalous_words": 3
+          },
+          {
+            "id": "ctrl_es_03",
+            "language": "es",
+            "prompt": "Explica en dos frases qué es el agua.",
+            "reply": "El agua se llama agua.",
+            "finish_reason": "im_end",
+            "generated_tokens": 7,
+            "ttft_ms": 18.48,
+            "tokens_per_sec": 87.21,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_es_04",
+            "language": "es",
+            "prompt": "¿Por qué es importante dormir bien?",
+            "reply": "No, soy CIRYN-1. Puedo ayudarte a mantener una dieta saludable y útil en tu vida.",
+            "finish_reason": "im_end",
+            "generated_tokens": 27,
+            "ttft_ms": 16.9,
+            "tokens_per_sec": 103.48,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_es_05",
+            "language": "es",
+            "prompt": "Dame dos consejos breves para estudiar mejor.",
+            "reply": "1. Promover un enfoque más profundo.\n2. Dime la comprensión de los principios de la vida.",
+            "finish_reason": "im_end",
+            "generated_tokens": 24,
+            "ttft_ms": 16.76,
+            "tokens_per_sec": 97.92,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_01",
+            "language": "en",
+            "prompt": "What is the capital of France?",
+            "reply": "The capital of France is Paris.",
+            "finish_reason": "im_end",
+            "generated_tokens": 8,
+            "ttft_ms": 15.34,
+            "tokens_per_sec": 102.5,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_02",
+            "language": "en",
+            "prompt": "Who developed CIRYN-1?",
+            "reply": "I do not have access to CIRYN-1. I am an artificial intelligence machine that can help with CIRYNA.",
+            "finish_reason": "im_end",
+            "generated_tokens": 29,
+            "ttft_ms": 13.18,
+            "tokens_per_sec": 116.55,
+            "anomalous_words": 1
+          },
+          {
+            "id": "ctrl_en_03",
+            "language": "en",
+            "prompt": "Explain in two sentences what water is.",
+            "reply": "A water is a water that is not water, the water is a natural gas. It is also a heat source of oxygen.",
+            "finish_reason": "im_end",
+            "generated_tokens": 27,
+            "ttft_ms": 12.48,
+            "tokens_per_sec": 129.16,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_04",
+            "language": "en",
+            "prompt": "Why is sleep important?",
+            "reply": "Sleep also has many different types of sleep that can help you improve. The best way to make your sleep is to stay healthy and ensure it will not be happy to get enough sleep. Sleep also helps keep the sleep as well as the rest of the day.",
+            "finish_reason": "im_end",
+            "generated_tokens": 56,
+            "ttft_ms": 12.21,
+            "tokens_per_sec": 116.69,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_05",
+            "language": "en",
+            "prompt": "Give two short tips for learning a new language.",
+            "reply": "1. Struck: Tell your question about how it works.",
+            "finish_reason": "im_end",
+            "generated_tokens": 16,
+            "ttft_ms": 14.1,
+            "tokens_per_sec": 114.63,
+            "anomalous_words": 0
+          }
+        ]
+      }
+    },
+    {
+      "profile": {
+        "name": "minp_balanced_045",
+        "temperature": 0.45,
+        "top_k": 20,
+        "top_p": 0.85,
+        "min_p": 0.08,
+        "repetition_penalty": 1.15,
+        "no_repeat_ngram_size": 4
+      },
+      "chat_eval_80": {
+        "count": 80,
+        "im_end_closure_rate": 0.9625,
+        "language_match_rate": 0.9,
+        "keyword_hit_rate": 0.4,
+        "mean_generated_tokens": 26.46,
+        "mean_rep_2": 0.0411,
+        "mean_rep_3": 0.0166,
+        "mean_rep_4": 0.0,
+        "mean_distinct_1": 0.8834,
+        "mean_distinct_2": 0.9589,
+        "mean_ttft_ms": 15.72,
+        "mean_tokens_per_sec": 115.83,
+        "anomalous_words_count": 25,
+        "total_words_count": 1357,
+        "anomalous_word_rate": 0.0184
+      },
+      "control_10": {
+        "anomalous_words_count": 1,
+        "total_words_count": 161,
+        "anomalous_word_rate": 0.0062,
+        "samples": [
+          {
+            "id": "ctrl_es_01",
+            "language": "es",
+            "prompt": "¿Cuál es la capital de Francia?",
+            "reply": "La capital de Francia es París.",
+            "finish_reason": "im_end",
+            "generated_tokens": 8,
+            "ttft_ms": 13.03,
+            "tokens_per_sec": 112.27,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_es_02",
+            "language": "es",
+            "prompt": "¿Quién creó el modelo CIRYN-1?",
+            "reply": "El modelo CIRYN-1 fue creado por CIRYP en 2015.",
+            "finish_reason": "im_end",
+            "generated_tokens": 21,
+            "ttft_ms": 11.87,
+            "tokens_per_sec": 127.2,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_es_03",
+            "language": "es",
+            "prompt": "Explica en dos frases qué es el agua.",
+            "reply": "El agua se encuentra en la Tierra.",
+            "finish_reason": "im_end",
+            "generated_tokens": 9,
+            "ttft_ms": 13.62,
+            "tokens_per_sec": 125.19,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_es_04",
+            "language": "es",
+            "prompt": "¿Por qué es importante dormir bien?",
+            "reply": "No, soy CIRYN-1 y no tengo acceso a internet ni ateos.",
+            "finish_reason": "im_end",
+            "generated_tokens": 21,
+            "ttft_ms": 11.19,
+            "tokens_per_sec": 134.04,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_es_05",
+            "language": "es",
+            "prompt": "Dame dos consejos breves para estudiar mejor.",
+            "reply": "1. Promover una dieta equilibrada.\n2. Dime la cantidad de calorías que te ayudo a hacer.",
+            "finish_reason": "im_end",
+            "generated_tokens": 27,
+            "ttft_ms": 13.58,
+            "tokens_per_sec": 126.11,
+            "anomalous_words": 1
+          },
+          {
+            "id": "ctrl_en_01",
+            "language": "en",
+            "prompt": "What is the capital of France?",
+            "reply": "The capital of France is Paris.",
+            "finish_reason": "im_end",
+            "generated_tokens": 8,
+            "ttft_ms": 10.05,
+            "tokens_per_sec": 134.92,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_02",
+            "language": "en",
+            "prompt": "Who developed CIRYN-1?",
+            "reply": "Check the question of what I am a good day. What would you like to ask?",
+            "finish_reason": "im_end",
+            "generated_tokens": 21,
+            "ttft_ms": 10.48,
+            "tokens_per_sec": 133.93,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_03",
+            "language": "en",
+            "prompt": "Explain in two sentences what water is.",
+            "reply": "A water is a water that is not water.",
+            "finish_reason": "im_end",
+            "generated_tokens": 11,
+            "ttft_ms": 12.83,
+            "tokens_per_sec": 127.49,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_04",
+            "language": "en",
+            "prompt": "Why is sleep important?",
+            "reply": "Sleep is a great way to live. It can be done by walking on a hill or walk out of your house. The most common factors for sleep include sleep, sleep, and sleep. Sleep also has many different types of sleep. When you start with sleep, sleep is not a good way to stay sleep. You can help you find yourself in the day. If you have any questions about sleep, sleep will be a good way for your body to sleep.",
+            "finish_reason": "length",
+            "generated_tokens": 96,
+            "ttft_ms": 11.79,
+            "tokens_per_sec": 129.88,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_05",
+            "language": "en",
+            "prompt": "Give two short tips for learning a new language.",
+            "reply": "1. Struck: A new language is a great way to learn more about learning a new language.",
+            "finish_reason": "im_end",
+            "generated_tokens": 23,
+            "ttft_ms": 14.63,
+            "tokens_per_sec": 114.86,
+            "anomalous_words": 0
+          }
+        ]
+      }
+    },
+    {
+      "profile": {
+        "name": "minp_sober_035",
+        "temperature": 0.35,
+        "top_k": 20,
+        "top_p": 0.85,
+        "min_p": 0.1,
+        "repetition_penalty": 1.15,
+        "no_repeat_ngram_size": 4
+      },
+      "chat_eval_80": {
+        "count": 80,
+        "im_end_closure_rate": 0.9625,
+        "language_match_rate": 0.8875,
+        "keyword_hit_rate": 0.45,
+        "mean_generated_tokens": 25.25,
+        "mean_rep_2": 0.0492,
+        "mean_rep_3": 0.023,
+        "mean_rep_4": 0.0,
+        "mean_distinct_1": 0.8813,
+        "mean_distinct_2": 0.9508,
+        "mean_ttft_ms": 14.96,
+        "mean_tokens_per_sec": 120.71,
+        "anomalous_words_count": 23,
+        "total_words_count": 1221,
+        "anomalous_word_rate": 0.0188
+      },
+      "control_10": {
+        "anomalous_words_count": 1,
+        "total_words_count": 112,
+        "anomalous_word_rate": 0.0089,
+        "samples": [
+          {
+            "id": "ctrl_es_01",
+            "language": "es",
+            "prompt": "¿Cuál es la capital de Francia?",
+            "reply": "La capital de Francia es París.",
+            "finish_reason": "im_end",
+            "generated_tokens": 8,
+            "ttft_ms": 23.54,
+            "tokens_per_sec": 80.58,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_es_02",
+            "language": "es",
+            "prompt": "¿Quién creó el modelo CIRYN-1?",
+            "reply": "El modelo CIRYN-1 fue creado por CIRYP para su uso como CIRYS.",
+            "finish_reason": "im_end",
+            "generated_tokens": 25,
+            "ttft_ms": 19.66,
+            "tokens_per_sec": 100.18,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_es_03",
+            "language": "es",
+            "prompt": "Explica en dos frases qué es el agua.",
+            "reply": "El agua se encuentra en la Tierra.",
+            "finish_reason": "im_end",
+            "generated_tokens": 9,
+            "ttft_ms": 16.46,
+            "tokens_per_sec": 102.24,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_es_04",
+            "language": "es",
+            "prompt": "¿Por qué es importante dormir bien?",
+            "reply": "No, soy CIRYN-1 y estoy diseñado para dormir bien.",
+            "finish_reason": "im_end",
+            "generated_tokens": 18,
+            "ttft_ms": 15.07,
+            "tokens_per_sec": 112.69,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_es_05",
+            "language": "es",
+            "prompt": "Dame dos consejos breves para estudiar mejor.",
+            "reply": "1. Promover una dieta equilibrada.\n2. Dime la cantidad de calorías que te ayudo a hacer.",
+            "finish_reason": "im_end",
+            "generated_tokens": 27,
+            "ttft_ms": 14.81,
+            "tokens_per_sec": 113.68,
+            "anomalous_words": 1
+          },
+          {
+            "id": "ctrl_en_01",
+            "language": "en",
+            "prompt": "What is the capital of France?",
+            "reply": "The capital of France is Paris.",
+            "finish_reason": "im_end",
+            "generated_tokens": 8,
+            "ttft_ms": 14.16,
+            "tokens_per_sec": 106.78,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_02",
+            "language": "en",
+            "prompt": "Who developed CIRYN-1?",
+            "reply": "Check the question of what I am a local model. What would you like to write?",
+            "finish_reason": "im_end",
+            "generated_tokens": 21,
+            "ttft_ms": 13.72,
+            "tokens_per_sec": 117.32,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_03",
+            "language": "en",
+            "prompt": "Explain in two sentences what water is.",
+            "reply": "A water is a water that is used to measure the amount of water you need.",
+            "finish_reason": "im_end",
+            "generated_tokens": 18,
+            "ttft_ms": 14.19,
+            "tokens_per_sec": 124.27,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_04",
+            "language": "en",
+            "prompt": "Why is sleep important?",
+            "reply": "Sleep is a great way to get your sleep. It helps you understand the best things that you can do.",
+            "finish_reason": "im_end",
+            "generated_tokens": 24,
+            "ttft_ms": 11.17,
+            "tokens_per_sec": 128.33,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_05",
+            "language": "en",
+            "prompt": "Give two short tips for learning a new language.",
+            "reply": "1. Struck: A new language is a great way to learn more about learning a new language.",
+            "finish_reason": "im_end",
+            "generated_tokens": 23,
+            "ttft_ms": 13.88,
+            "tokens_per_sec": 125.79,
+            "anomalous_words": 0
+          }
+        ]
+      }
+    },
+    {
+      "profile": {
+        "name": "greedy_ref",
+        "temperature": 0.0,
+        "top_k": 0,
+        "top_p": 1.0,
+        "min_p": 0.0,
+        "repetition_penalty": 1.15,
+        "no_repeat_ngram_size": 4
+      },
+      "chat_eval_80": {
+        "count": 80,
+        "im_end_closure_rate": 0.9875,
+        "language_match_rate": 0.8625,
+        "keyword_hit_rate": 0.6,
+        "mean_generated_tokens": 27.26,
+        "mean_rep_2": 0.0532,
+        "mean_rep_3": 0.0223,
+        "mean_rep_4": 0.0,
+        "mean_distinct_1": 0.8674,
+        "mean_distinct_2": 0.9468,
+        "mean_ttft_ms": 15.2,
+        "mean_tokens_per_sec": 142.0,
+        "anomalous_words_count": 41,
+        "total_words_count": 1410,
+        "anomalous_word_rate": 0.0291
+      },
+      "control_10": {
+        "anomalous_words_count": 3,
+        "total_words_count": 155,
+        "anomalous_word_rate": 0.0194,
+        "samples": [
+          {
+            "id": "ctrl_es_01",
+            "language": "es",
+            "prompt": "¿Cuál es la capital de Francia?",
+            "reply": "La capital de Francia es París.",
+            "finish_reason": "im_end",
+            "generated_tokens": 8,
+            "ttft_ms": 10.32,
+            "tokens_per_sec": 156.93,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_es_02",
+            "language": "es",
+            "prompt": "¿Quién creó el modelo CIRYN-1?",
+            "reply": "El modelo CIRYN-1 fue creado por CIRYS como una herramienta de programación de código abierto para ayudar a los usuarios a identificar y entender las características del modelo CIRy.",
+            "finish_reason": "im_end",
+            "generated_tokens": 41,
+            "ttft_ms": 13.34,
+            "tokens_per_sec": 159.17,
+            "anomalous_words": 1
+          },
+          {
+            "id": "ctrl_es_03",
+            "language": "es",
+            "prompt": "Explica en dos frases qué es el agua.",
+            "reply": "El agua es una fuente de agua que se encuentra en la Tierra.",
+            "finish_reason": "im_end",
+            "generated_tokens": 15,
+            "ttft_ms": 10.88,
+            "tokens_per_sec": 159.74,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_es_04",
+            "language": "es",
+            "prompt": "¿Por qué es importante dormir bien?",
+            "reply": "No, soy CIRYN-1, un modelo de lenguaje experimental bilingüe creado por CIRYP para ejecutarse de manera local sin acceso a internet.",
+            "finish_reason": "im_end",
+            "generated_tokens": 37,
+            "ttft_ms": 10.64,
+            "tokens_per_sec": 148.97,
+            "anomalous_words": 2
+          },
+          {
+            "id": "ctrl_es_05",
+            "language": "es",
+            "prompt": "Dame dos consejos breves para estudiar mejor.",
+            "reply": "1. Asegúrate de que el objetivo sea la mejor opción.\n2. Encuentra una buena opción.",
+            "finish_reason": "im_end",
+            "generated_tokens": 26,
+            "ttft_ms": 11.61,
+            "tokens_per_sec": 145.97,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_01",
+            "language": "en",
+            "prompt": "What is the capital of France?",
+            "reply": "The capital of France is Paris.",
+            "finish_reason": "im_end",
+            "generated_tokens": 8,
+            "ttft_ms": 10.45,
+            "tokens_per_sec": 159.32,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_02",
+            "language": "en",
+            "prompt": "Who developed CIRYN-1?",
+            "reply": "Check the question of what I am a local model. What is the difference between CIRYN and CIRYCN?",
+            "finish_reason": "im_end",
+            "generated_tokens": 29,
+            "ttft_ms": 10.04,
+            "tokens_per_sec": 165.11,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_03",
+            "language": "en",
+            "prompt": "Explain in two sentences what water is.",
+            "reply": "A water is a water that is used to measure the amount of water you need for water.",
+            "finish_reason": "im_end",
+            "generated_tokens": 20,
+            "ttft_ms": 12.09,
+            "tokens_per_sec": 156.63,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_04",
+            "language": "en",
+            "prompt": "Why is sleep important?",
+            "reply": "Sleep is a great way to relax. It helps with the ability of sleeps and dogs to be able to relax and help you grow.",
+            "finish_reason": "im_end",
+            "generated_tokens": 32,
+            "ttft_ms": 9.32,
+            "tokens_per_sec": 157.9,
+            "anomalous_words": 0
+          },
+          {
+            "id": "ctrl_en_05",
+            "language": "en",
+            "prompt": "Give two short tips for learning a new language.",
+            "reply": "1. Avoid clear, open-source.\n2. Avoid lightening the way to be able to make it easier.",
+            "finish_reason": "im_end",
+            "generated_tokens": 29,
+            "ttft_ms": 11.46,
+            "tokens_per_sec": 161.23,
+            "anomalous_words": 0
+          }
+        ]
+      }
+    }
+  ],
+  "recommended_default": {
+    "selected_profile": "minp_balanced_045",
+    "params": {
+      "name": "minp_balanced_045",
+      "temperature": 0.45,
+      "top_k": 20,
+      "top_p": 0.85,
+      "min_p": 0.08,
+      "repetition_penalty": 1.15,
+      "no_repeat_ngram_size": 4
+    },
+    "selection_score": 2.1553,
+    "metrics_80": {
+      "count": 80,
+      "im_end_closure_rate": 0.9625,
+      "language_match_rate": 0.9,
+      "keyword_hit_rate": 0.4,
+      "mean_generated_tokens": 26.46,
+      "mean_rep_2": 0.0411,
+      "mean_rep_3": 0.0166,
+      "mean_rep_4": 0.0,
+      "mean_distinct_1": 0.8834,
+      "mean_distinct_2": 0.9589,
+      "mean_ttft_ms": 15.72,
+      "mean_tokens_per_sec": 115.83,
+      "anomalous_words_count": 25,
+      "total_words_count": 1357,
+      "anomalous_word_rate": 0.0184
+    }
+  }
+}

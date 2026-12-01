@@ -1,0 +1,35 @@
+{
+  "cli_reply": "La capital de Francia es París.",
+  "ssr_status": 200,
+  "client_e2e": {
+    "default_generation": {
+      "max_new_tokens": 128,
+      "temperature": 0.45,
+      "top_k": 20,
+      "top_p": 0.85,
+      "min_p": 0.08,
+      "repetition_penalty": 1.15,
+      "no_repeat_ngram_size": 4,
+      "use_cache": true,
+      "use_prefix_cache": true
+    },
+    "es_capital_france": {
+      "reply": "La capital de Francia es París.",
+      "ttft_ms": 19.21,
+      "tps": 94.35,
+      "finish": "im_end"
+    },
+    "en_capital_france": {
+      "reply": "The capital of France is Paris.",
+      "ttft_ms": 11.99,
+      "tps": 113.69,
+      "finish": "im_end"
+    },
+    "lock_released_after_abort": true
+  },
+  "memory_mb": {
+    "fastapi_rss_mb": 376.73,
+    "nextjs_start_rss_mb": 200.1,
+    "combined_backend_frontend_mb": 576.83
+  }
+}
