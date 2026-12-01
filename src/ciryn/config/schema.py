@@ -372,6 +372,80 @@ class EvalConfig(BaseModel):
     stability_gen_tokens: int = Field(default=32, ge=4, le=256)
 
 
+class SFTConfig(BaseModel):
+    """Configuración validada del ajuste conversacional supervisado SFT (Fase 08)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    init_checkpoint_dir: Path = Field(
+        default=Path("checkpoints/releases/CIRYN-1-small-v0.5.0-alpha")
+    )
+    tokenizer_dir: Path = Field(default=Path("artifacts/tokenizer/ciryn_tok_v1"))
+    pretrain_tokenized_dir: Path = Field(default=Path("data/tokenized/v1"))
+    sft_data_dir: Path = Field(default=Path("data/sft/v1"))
+    curated_identity_path: Path = Field(default=Path("data_curated/ciryn_identity_es_en.jsonl"))
+    chat_eval_config: Path = Field(default=Path("configs/eval/chat_eval_v1.yaml"))
+
+    # Curaduría del corpus sft_v1
+    max_examples_total: int = Field(default=16000, ge=200, le=200_000)
+    target_es_ratio: float = Field(default=0.55, gt=0.1, lt=0.9)
+    identity_repeat_factor: int = Field(default=3, ge=1, le=20)
+    val_examples_per_lang: int = Field(default=300, ge=20, le=5000)
+    test_examples_per_lang: int = Field(default=200, ge=20, le=5000)
+    min_assistant_tokens: int = Field(default=4, ge=1, le=100)
+    lang_confidence_threshold: float = Field(default=0.80, ge=0.0, le=1.0)
+    system_prompt_es: str = Field(
+        default=(
+            "Eres CIRYN-1, un modelo de lenguaje experimental bilingüe desarrollado por CIRYN. "
+            "Respondes de forma clara, breve y honesta en español o inglés."
+        ),
+        min_length=10,
+    )
+    system_prompt_en: str = Field(
+        default=(
+            "You are CIRYN-1, an experimental bilingual language model developed by CIRYN. "
+            "You answer clearly, concisely, and honestly in English or Spanish."
+        ),
+        min_length=10,
+    )
+
+    # Entrenamiento SFT con máscara loss_mask=-100
+    seq_len: int = Field(default=512, ge=32, le=32768)
+    micro_batch_size: int = Field(default=2, ge=1, le=128)
+    grad_accum_steps: int = Field(default=16, ge=1, le=512)
+    epochs: int = Field(default=3, ge=1, le=20)
+    lr_max: float = Field(default=8.0e-5, gt=0.0, le=1.0e-2)
+    lr_min: float = Field(default=8.0e-6, ge=0.0, le=1.0e-2)
+    warmup_ratio: float = Field(default=0.06, ge=0.0, le=0.5)
+    weight_decay: float = Field(default=0.01, ge=0.0, le=1.0)
+    beta1: float = Field(default=0.9, gt=0.0, lt=1.0)
+    beta2: float = Field(default=0.95, gt=0.0, lt=1.0)
+    eps: float = Field(default=1.0e-8, gt=0.0, lt=1.0e-2)
+    grad_clip: float = Field(default=1.0, ge=0.0, le=100.0)
+    pretrain_replay_ratio: float = Field(default=0.0, ge=0.0, le=0.5)
+
+    # Evaluación, control de olvido catastrófico y checkpoints
+    log_interval: int = Field(default=20, ge=1)
+    evals_per_epoch: int = Field(default=2, ge=1, le=10)
+    pretrain_eval_blocks: int = Field(default=128, ge=4, le=1024)
+    max_pretrain_loss_drift: float = Field(default=0.35, gt=0.0, le=5.0)
+    keep_last_k: int = Field(default=3, ge=1, le=20)
+    max_session_minutes: float | None = Field(default=180.0, gt=0.0)
+
+    @model_validator(mode="after")
+    def validate_sft_contract(self) -> SFTConfig:
+        if self.lr_min > self.lr_max:
+            raise ValueError(
+                f"sft.lr_min ({self.lr_min}) no puede ser mayor que sft.lr_max ({self.lr_max})."
+            )
+        if self.beta1 >= self.beta2:
+            raise ValueError(
+                f"sft.beta1 ({self.beta1}) debe ser estrictamente menor que "
+                f"sft.beta2 ({self.beta2})."
+            )
+        return self
+
+
 class ProjectConfig(BaseModel):
     """Configuración integral resuelta e inmutable de CIRYN-1."""
 
@@ -386,6 +460,7 @@ class ProjectConfig(BaseModel):
     data_pipeline: DataPipelineConfig | None = None
     training: TrainConfig | None = None
     evaluation: EvalConfig | None = None
+    sft: SFTConfig | None = None
 
     @model_validator(mode="after")
     def validate_cross_sections(self) -> ProjectConfig:
@@ -406,6 +481,15 @@ class ProjectConfig(BaseModel):
         ):
             raise ValueError(
                 f"evaluation.seq_len ({self.evaluation.seq_len}) no puede exceder "
+                f"model.max_seq_len ({self.model.max_seq_len})."
+            )
+        if (
+            self.model is not None
+            and self.sft is not None
+            and self.sft.seq_len > self.model.max_seq_len
+        ):
+            raise ValueError(
+                f"sft.seq_len ({self.sft.seq_len}) no puede exceder "
                 f"model.max_seq_len ({self.model.max_seq_len})."
             )
         return self

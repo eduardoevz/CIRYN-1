@@ -28,6 +28,7 @@ from ciryn.training.session_control import (
     is_pid_running,
     read_active_lock,
 )
+from ciryn.training.sft_trainer import CIRYNSFTTrainer, evaluate_sft_split
 from ciryn.training.tracker import ExperimentTracker, get_git_commit
 from ciryn.training.trainer import (
     CIRYNTrainer,
@@ -40,6 +41,7 @@ __all__ = [
     "DEFAULT_LOCK_FILENAME",
     "DEFAULT_STOP_FILENAME",
     "ActiveSessionInfo",
+    "CIRYNSFTTrainer",
     "CIRYNTrainer",
     "CheckpointInfo",
     "EvalResult",
@@ -53,6 +55,7 @@ __all__ = [
     "collect_unique_trainable_params",
     "compute_cosine_warmup_lr",
     "compute_file_sha256",
+    "evaluate_sft_split",
     "evaluate_split",
     "generate_greedy_sample",
     "get_git_commit",

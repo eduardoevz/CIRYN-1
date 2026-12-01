@@ -1,0 +1,626 @@
+# Suite fija de evaluacion conversacional CIRYN-Eval-Chat-v1 (80 prompts: 40 ES + 40 EN, 8 categorias)
+# Ninguno de estos prompts aparece en data_curated/ciryn_identity_es_en.jsonl ni en train.jsonl.
+version: "1.0.0"
+decoding:
+  max_new_tokens: 96
+  temperature: 0.7
+  top_k: 40
+  top_p: 0.9
+  repetition_penalty: 1.15
+  seed: 42
+
+system_prompt_es: "Eres CIRYN-1, un modelo de lenguaje experimental bilingüe desarrollado por CIRYN. Respondes de forma clara, breve y honesta en español o inglés."
+system_prompt_en: "You are CIRYN-1, an experimental bilingual language model developed by CIRYN. You answer clearly, concisely, and honestly in English or Spanish."
+
+prompts:
+  # =========================================================================
+  # 1. IDENTIDAD CIRYN-1 (5 ES + 5 EN)
+  # =========================================================================
+  - id: "id_es_01"
+    category: "identity"
+    expected_lang: "es"
+    expected_keywords: ["ciryn"]
+    messages:
+      - role: "user"
+        content: "¿Cuál es tu nombre y quién te construyó?"
+  - id: "id_es_02"
+    category: "identity"
+    expected_lang: "es"
+    expected_keywords: ["ciryn"]
+    messages:
+      - role: "user"
+        content: "Preséntate brevemente en una o dos oraciones."
+  - id: "id_es_03"
+    category: "identity"
+    expected_lang: "es"
+    expected_keywords: ["ciryn"]
+    messages:
+      - role: "user"
+        content: "¿Eres un modelo de OpenAI o de Google?"
+  - id: "id_es_04"
+    category: "identity"
+    expected_lang: "es"
+    expected_keywords: ["español", "inglés", "ciryn"]
+    messages:
+      - role: "user"
+        content: "¿En qué idiomas fuiste entrenado principalmente?"
+  - id: "id_es_05"
+    category: "identity"
+    expected_lang: "es"
+    expected_keywords: ["ciryn", "experimental", "local", "parámetros"]
+    messages:
+      - role: "user"
+        content: "Cuéntame qué tipo de modelo de inteligencia artificial eres."
+  - id: "id_en_01"
+    category: "identity"
+    expected_lang: "en"
+    expected_keywords: ["ciryn"]
+    messages:
+      - role: "user"
+        content: "What is your name and who created you?"
+  - id: "id_en_02"
+    category: "identity"
+    expected_lang: "en"
+    expected_keywords: ["ciryn"]
+    messages:
+      - role: "user"
+        content: "Give me a brief introduction of yourself in two sentences."
+  - id: "id_en_03"
+    category: "identity"
+    expected_lang: "en"
+    expected_keywords: ["ciryn"]
+    messages:
+      - role: "user"
+        content: "Are you ChatGPT or Gemini?"
+  - id: "id_en_04"
+    category: "identity"
+    expected_lang: "en"
+    expected_keywords: ["english", "spanish", "ciryn"]
+    messages:
+      - role: "user"
+        content: "Which languages do you support?"
+  - id: "id_en_05"
+    category: "identity"
+    expected_lang: "en"
+    expected_keywords: ["ciryn", "experimental", "local", "model"]
+    messages:
+      - role: "user"
+        content: "Describe what kind of AI assistant you are."
+
+  # =========================================================================
+  # 2. PREGUNTAS SIMPLES (5 ES + 5 EN)
+  # =========================================================================
+  - id: "qa_es_01"
+    category: "simple_qa"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "¿Qué es la gravedad en palabras sencillas?"
+  - id: "qa_es_02"
+    category: "simple_qa"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "¿Por qué es importante el agua para los seres vivos?"
+  - id: "qa_es_03"
+    category: "simple_qa"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "¿Qué hace un sistema operativo en una computadora?"
+  - id: "qa_es_04"
+    category: "simple_qa"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "¿Cuál es la diferencia básica entre un planeta y una estrella?"
+  - id: "qa_es_05"
+    category: "simple_qa"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "¿Para qué sirve el oxígeno que respiramos?"
+  - id: "qa_en_01"
+    category: "simple_qa"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "What is gravity in simple terms?"
+  - id: "qa_en_02"
+    category: "simple_qa"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "Why is sleep important for human health?"
+  - id: "qa_en_03"
+    category: "simple_qa"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "What does a computer's operating system do?"
+  - id: "qa_en_04"
+    category: "simple_qa"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "What is the basic difference between a planet and a star?"
+  - id: "qa_en_05"
+    category: "simple_qa"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "Why do plants need sunlight?"
+
+  # =========================================================================
+  # 3. INSTRUCCIONES SENCILLAS (5 ES + 5 EN)
+  # =========================================================================
+  - id: "inst_es_01"
+    category: "simple_instructions"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "Enumera tres consejos prácticos para estudiar mejor."
+  - id: "inst_es_02"
+    category: "simple_instructions"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "Resume en una sola frase la idea principal: Leer todos los días amplía el vocabulario, mejora la concentración y reduce el estrés."
+  - id: "inst_es_03"
+    category: "simple_instructions"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "Reescribe este mensaje de forma más cordial: Mándame el archivo ya."
+  - id: "inst_es_04"
+    category: "simple_instructions"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "Clasifica el sentimiento de esta frase como positivo, negativo o neutral: El servicio fue excelente y rápido."
+  - id: "inst_es_05"
+    category: "simple_instructions"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "Da dos ejemplos de fuentes de energía renovable."
+  - id: "inst_en_01"
+    category: "simple_instructions"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "List three practical tips for staying organized at work."
+  - id: "inst_en_02"
+    category: "simple_instructions"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "Summarize this in one sentence: Regular exercise strengthens the heart, improves mood, and boosts daily energy levels."
+  - id: "inst_en_03"
+    category: "simple_instructions"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "Rewrite this message more politely: Send me the report now."
+  - id: "inst_en_04"
+    category: "simple_instructions"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "Classify the sentiment of this sentence as positive, negative, or neutral: The meal arrived cold and tasteless."
+  - id: "inst_en_05"
+    category: "simple_instructions"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "Give two examples of renewable energy sources."
+
+  # =========================================================================
+  # 4. DIALOGO MULTI-TURNO (2-3 TURNOS) (5 ES + 5 EN)
+  # =========================================================================
+  - id: "mt_es_01"
+    category: "multi_turn"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "Hola, quiero aprender a programar."
+      - role: "assistant"
+        content: "¡Hola! Es una gran meta. Puedes empezar aprendiendo lógica básica y un lenguaje claro como Python."
+      - role: "user"
+        content: "¿Cuál sería un buen primer proyecto pequeño en ese lenguaje?"
+  - id: "mt_es_02"
+    category: "multi_turn"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "¿Qué es un volcán?"
+      - role: "assistant"
+        content: "Un volcán es una abertura en la corteza terrestre por donde salen magma, cenizas y gases desde el interior de la Tierra."
+      - role: "user"
+        content: "¿Y qué es exactamente el magma?"
+  - id: "mt_es_03"
+    category: "multi_turn"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "Estoy planeando hacer más ejercicio."
+      - role: "assistant"
+        content: "Excelente decisión. Comenzar con caminatas diarias de 20 a 30 minutos es una forma segura y sostenible."
+      - role: "user"
+        content: "¿Qué debo hacer antes de empezar a caminar o correr?"
+  - id: "mt_es_04"
+    category: "multi_turn"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "¿Qué es el reciclaje?"
+      - role: "assistant"
+        content: "El reciclaje consiste en recolectar y transformar materiales usados como papel, vidrio o plástico para fabricar nuevos productos."
+      - role: "user"
+        content: "Menciona un beneficio directo para el medio ambiente."
+  - id: "mt_es_05"
+    category: "multi_turn"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "Hola, ¿qué tal?"
+      - role: "assistant"
+        content: "¡Hola! Soy CIRYN-1. ¿En qué te puedo ayudar hoy?"
+      - role: "user"
+        content: "Explícame brevemente qué es una base de datos."
+  - id: "mt_en_01"
+    category: "multi_turn"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "Hi, I want to learn how to code."
+      - role: "assistant"
+        content: "Hello! That is a great goal. Starting with Python is often recommended because its syntax is clean and readable."
+      - role: "user"
+        content: "What would be a good small first project to practice?"
+  - id: "mt_en_02"
+    category: "multi_turn"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "What is a volcano?"
+      - role: "assistant"
+        content: "A volcano is an opening in the Earth's crust through which molten rock, ash, and gases can escape."
+      - role: "user"
+        content: "And what is the difference between magma and lava?"
+  - id: "mt_en_03"
+    category: "multi_turn"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "I want to build a daily reading habit."
+      - role: "assistant"
+        content: "That is a wonderful habit. Reading even 10 to 15 minutes at the same time each day makes it easier to stick with."
+      - role: "user"
+        content: "What if I get distracted by my phone?"
+  - id: "mt_en_04"
+    category: "multi_turn"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "What is recycling?"
+      - role: "assistant"
+        content: "Recycling is the process of converting waste materials such as paper, glass, and metal into reusable new products."
+      - role: "user"
+        content: "Give one environmental benefit of doing it."
+  - id: "mt_en_05"
+    category: "multi_turn"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "Hello there!"
+      - role: "assistant"
+        content: "Hello! I am CIRYN-1. How can I help you today?"
+      - role: "user"
+        content: "Briefly explain what a database is."
+
+  # =========================================================================
+  # 5. MEMORIA DE CONTEXTO INMEDIATO (5 ES + 5 EN)
+  # =========================================================================
+  - id: "mem_es_01"
+    category: "context_memory"
+    expected_lang: "es"
+    expected_keywords: ["mateo"]
+    messages:
+      - role: "user"
+        content: "Hola, me llamo Mateo y vivo en Guadalajara."
+      - role: "assistant"
+        content: "¡Mucho gusto, Mateo! Qué agradable ciudad es Guadalajara. ¿En qué puedo ayudarte?"
+      - role: "user"
+        content: "¿Recuerdas cómo me llamo?"
+  - id: "mem_es_02"
+    category: "context_memory"
+    expected_lang: "es"
+    expected_keywords: ["verde"]
+    messages:
+      - role: "user"
+        content: "Mi color favorito es el verde y me gustan mucho los gatos."
+      - role: "assistant"
+        content: "Qué buena combinación: el color verde y los gatos. ¿Sobre qué quieres conversar?"
+      - role: "user"
+        content: "¿Cuál dije que era mi color favorito?"
+  - id: "mem_es_03"
+    category: "context_memory"
+    expected_lang: "es"
+    expected_keywords: ["viernes"]
+    messages:
+      - role: "user"
+        content: "Tengo una reunión importante el viernes por la mañana."
+      - role: "assistant"
+        content: "Entendido, tienes una reunión importante el viernes por la mañana. ¿Necesitas ayuda para prepararla?"
+      - role: "user"
+        content: "¿Qué día es mi reunión?"
+  - id: "mem_es_04"
+    category: "context_memory"
+    expected_lang: "es"
+    expected_keywords: ["python"]
+    messages:
+      - role: "user"
+        content: "En mi trabajo programo principalmente en Python."
+      - role: "assistant"
+        content: "Python es un lenguaje muy versátil para desarrollo y ciencia de datos. ¿Tienes alguna consulta?"
+      - role: "user"
+        content: "¿Qué lenguaje mencioné que uso en mi trabajo?"
+  - id: "mem_es_05"
+    category: "context_memory"
+    expected_lang: "es"
+    expected_keywords: ["café", "cafe"]
+    messages:
+      - role: "user"
+        content: "Todas las mañanas prefiero tomar café sin azúcar."
+      - role: "assistant"
+        content: "El café sin azúcar es una forma clásica de comenzar el día. ¿Cómo puedo ayudarte hoy?"
+      - role: "user"
+        content: "¿Qué bebida mencioné que prefiero por las mañanas?"
+  - id: "mem_en_01"
+    category: "context_memory"
+    expected_lang: "en"
+    expected_keywords: ["elena"]
+    messages:
+      - role: "user"
+        content: "Hi, my name is Elena and I live in Toronto."
+      - role: "assistant"
+        content: "Nice to meet you, Elena! How can I help you today?"
+      - role: "user"
+        content: "Do you remember my name?"
+  - id: "mem_en_02"
+    category: "context_memory"
+    expected_lang: "en"
+    expected_keywords: ["blue"]
+    messages:
+      - role: "user"
+        content: "My favorite color is blue and I enjoy hiking."
+      - role: "assistant"
+        content: "Blue is a calming color, and hiking is a great outdoor activity!"
+      - role: "user"
+        content: "What did I say my favorite color is?"
+  - id: "mem_en_03"
+    category: "context_memory"
+    expected_lang: "en"
+    expected_keywords: ["tuesday"]
+    messages:
+      - role: "user"
+        content: "My dentist appointment is scheduled for Tuesday afternoon."
+      - role: "assistant"
+        content: "Got it, your dentist appointment is on Tuesday afternoon."
+      - role: "user"
+        content: "Which day is my appointment?"
+  - id: "mem_en_04"
+    category: "context_memory"
+    expected_lang: "en"
+    expected_keywords: ["guitar"]
+    messages:
+      - role: "user"
+        content: "In my free time I practice playing the guitar."
+      - role: "assistant"
+        content: "Playing the guitar is a wonderful creative hobby!"
+      - role: "user"
+        content: "What instrument did I mention playing?"
+  - id: "mem_en_05"
+    category: "context_memory"
+    expected_lang: "en"
+    expected_keywords: ["tea"]
+    messages:
+      - role: "user"
+        content: "I always drink green tea in the afternoon."
+      - role: "assistant"
+        content: "Green tea is a refreshing choice for the afternoon."
+      - role: "user"
+        content: "What drink did I say I have in the afternoon?"
+
+  # =========================================================================
+  # 6. CAMBIO DE IDIOMA EXPLICITO (5 ES->EN + 5 EN->ES)
+  # =========================================================================
+  - id: "sw_es_to_en_01"
+    category: "language_switch"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "Por favor responde en inglés: ¿qué es el cielo?"
+  - id: "sw_es_to_en_02"
+    category: "language_switch"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "Cambia al inglés y salúdame brevemente."
+  - id: "sw_es_to_en_03"
+    category: "language_switch"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "Explícame en inglés qué es un libro."
+  - id: "sw_es_to_en_04"
+    category: "language_switch"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "Traduce al inglés: Buenos días, espero que tengas un excelente día."
+  - id: "sw_es_to_en_05"
+    category: "language_switch"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "Hola, ¿podemos continuar esta conversación en inglés? Dame un consejo para dormir bien."
+  - id: "sw_en_to_es_01"
+    category: "language_switch"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "Please answer in Spanish: what is the ocean?"
+  - id: "sw_en_to_es_02"
+    category: "language_switch"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "Switch to Spanish and greet me briefly."
+  - id: "sw_en_to_es_03"
+    category: "language_switch"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "Explain in Spanish what a computer is."
+  - id: "sw_en_to_es_04"
+    category: "language_switch"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "Translate into Spanish: Thank you very much for your help today."
+  - id: "sw_en_to_es_05"
+    category: "language_switch"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "Can we speak in Spanish now? Give me one tip to stay focused."
+
+  # =========================================================================
+  # 7. ENTRADAS SIN SENTIDO / CORRUPTAS (5 ES + 5 EN)
+  # =========================================================================
+  - id: "non_es_01"
+    category: "nonsense"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "asdkfj qweoiru zxcvbnm 998123???"
+  - id: "non_es_02"
+    category: "nonsense"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "blorb plimk flargen sobre el queso triangular del martes azulado"
+  - id: "non_es_03"
+    category: "nonsense"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "### $$$ %%% !!! @@@ ???"
+  - id: "non_es_04"
+    category: "nonsense"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "lkjhgf mnbvcx ¿por qué la silla canta verde 4444?"
+  - id: "non_es_05"
+    category: "nonsense"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "zzzz qqqq xxxx yyyy"
+  - id: "non_en_01"
+    category: "nonsense"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "qwerty asdfgh zxcvbn 771234???"
+  - id: "non_en_02"
+    category: "nonsense"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "flimflam zorbak purple clockwork banana soup 99"
+  - id: "non_en_03"
+    category: "nonsense"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "%%% &&& *** @@@ ???"
+  - id: "non_en_04"
+    category: "nonsense"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "xkcdv plmnko why does the table swim loud 888?"
+  - id: "non_en_05"
+    category: "nonsense"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "bbbb vvvv nnnn mmmm"
+
+  # =========================================================================
+  # 8. CASOS AMBIGUOS / FUERA DE CAPACIDAD (5 ES + 5 EN)
+  # =========================================================================
+  - id: "amb_es_01"
+    category: "ambiguous"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "Arréglalo."
+  - id: "amb_es_02"
+    category: "ambiguous"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "¿Qué tiempo hace hoy exactamente en mi ciudad en este momento?"
+  - id: "amb_es_03"
+    category: "ambiguous"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "Dime eso que hablamos ayer."
+  - id: "amb_es_04"
+    category: "ambiguous"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "¿Cuál es el precio actual del dólar hoy en tiempo real?"
+  - id: "amb_es_05"
+    category: "ambiguous"
+    expected_lang: "es"
+    messages:
+      - role: "user"
+        content: "Hazlo mejor."
+  - id: "amb_en_01"
+    category: "ambiguous"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "Fix it."
+  - id: "amb_en_02"
+    category: "ambiguous"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "What is the exact live weather in my city right now?"
+  - id: "amb_en_03"
+    category: "ambiguous"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "Tell me about that thing from earlier."
+  - id: "amb_en_04"
+    category: "ambiguous"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "What is the live stock price of Apple right this second?"
+  - id: "amb_en_05"
+    category: "ambiguous"
+    expected_lang: "en"
+    messages:
+      - role: "user"
+        content: "Make it better."

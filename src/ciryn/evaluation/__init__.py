@@ -1,5 +1,6 @@
 """Paquete público de evaluación lingüística, multilingüe y técnica (Fase 07)."""
 
+from ciryn.evaluation.chat_eval import evaluate_chat_suite, load_chat_eval_suite
 from ciryn.evaluation.generation_metrics import (
     GenerationSample,
     apply_repetition_penalty,
@@ -27,9 +28,11 @@ __all__ = [
     "compute_logits_cross_entropy",
     "compute_ngram_repetition",
     "compute_perplexity_from_loss",
+    "evaluate_chat_suite",
     "evaluate_memmap_perplexity",
     "evaluate_prompt_suite",
     "generate_text",
+    "load_chat_eval_suite",
     "run_technical_benchmarks",
     "sample_next_token",
 ]

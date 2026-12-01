@@ -1,0 +1,529 @@
+"""Entrenador SFT conversacional con máscara `-100`, replay opcional y control anti-olvido."""
+
+from __future__ import annotations
+
+import logging
+import math
+import signal
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from types import FrameType
+from typing import Any
+
+import numpy as np
+import psutil
+import torch
+
+from ciryn.config.schema import HardwareConfig, SFTConfig, TrainConfig
+from ciryn.data.sft_dataset import SFTDataset, collate_sft_batch
+from ciryn.model.transformer import CIRYNTransformer
+from ciryn.training.checkpoint import (
+    TrainingState,
+    prune_old_checkpoints,
+    save_training_checkpoint,
+)
+from ciryn.training.dataset import MemmapDataset
+from ciryn.training.optim import (
+    build_adamw_optimizer,
+    collect_unique_trainable_params,
+    compute_cosine_warmup_lr,
+    set_optimizer_lr,
+)
+from ciryn.training.session_control import StopFlagController
+from ciryn.training.tracker import ExperimentTracker
+
+
+def _safe_ppl(loss: float) -> float:
+    return math.exp(min(loss, 20.0))
+
+
+@torch.no_grad()
+def evaluate_sft_split(
+    model: CIRYNTransformer,
+    dataset: SFTDataset,
+    *,
+    batch_size: int,
+) -> float:
+    """Calcula la pérdida cross-entropy media sobre los tokens supervisados (`!= -100`)."""
+    was_training = model.training
+    model.eval()
+    total_weighted = 0.0
+    total_supervised = 0
+    try:
+        for offset in range(0, len(dataset), batch_size):
+            batch = [dataset[i] for i in range(offset, min(offset + batch_size, len(dataset)))]
+            x, y = collate_sft_batch(
+                batch,
+                pad_id=dataset.pad_id,
+                max_seq_len=dataset.max_seq_len,
+            )
+            sup_count = int((y != -100).sum().item())
+            if sup_count == 0:
+                continue
+            out = model(x, targets=y, ignore_index=-100)
+            assert out.loss is not None
+            total_weighted += float(out.loss.item()) * float(sup_count)
+            total_supervised += sup_count
+    finally:
+        if was_training:
+            model.train()
+    if total_supervised == 0:
+        raise RuntimeError("No hay tokens supervisados en el split de evaluación SFT.")
+    return total_weighted / float(total_supervised)
+
+
+class CIRYNSFTTrainer:
+    """Entrenador SFT reutilizando los primitivos de optimización y checkpointing de CIRYN-1."""
+
+    def __init__(
+        self,
+        *,
+        model: CIRYNTransformer,
+        sft_cfg: SFTConfig,
+        hw_cfg: HardwareConfig,
+        train_ds: SFTDataset,
+        val_sft_es: SFTDataset,
+        val_sft_en: SFTDataset,
+        val_pretrain_es: MemmapDataset | None,
+        val_pretrain_en: MemmapDataset | None,
+        pretrain_replay_ds: MemmapDataset | None,
+        checkpoint_root: Path,
+        tracker: ExperimentTracker,
+        config_resolved: dict[str, Any],
+        seed: int,
+        stop_file: Path | None = None,
+        logger: logging.Logger | None = None,
+    ) -> None:
+        self.model = model
+        self.sft_cfg = sft_cfg
+        self.hw_cfg = hw_cfg
+        self.train_ds = train_ds
+        self.val_sft_es = val_sft_es
+        self.val_sft_en = val_sft_en
+        self.val_pretrain_es = val_pretrain_es
+        self.val_pretrain_en = val_pretrain_en
+        self.pretrain_replay_ds = pretrain_replay_ds
+        self.checkpoint_root = checkpoint_root.resolve()
+        self.tracker = tracker
+        self.config_resolved = config_resolved
+        self.seed = seed
+        self._stop_controller = StopFlagController(stop_file) if stop_file is not None else None
+        self.logger = logger or logging.getLogger("ciryn.sft_trainer")
+
+        # Adaptador ligero a TrainConfig para reutilizar exactamente build_adamw_optimizer (Regla 7)
+        opt_bridge = TrainConfig(
+            seq_len=sft_cfg.seq_len,
+            micro_batch_size=sft_cfg.micro_batch_size,
+            grad_accum_steps=sft_cfg.grad_accum_steps,
+            max_steps=100,
+            warmup_steps=5,
+            lr_max=sft_cfg.lr_max,
+            lr_min=sft_cfg.lr_min,
+            weight_decay=sft_cfg.weight_decay,
+            beta1=sft_cfg.beta1,
+            beta2=sft_cfg.beta2,
+            eps=sft_cfg.eps,
+            grad_clip=sft_cfg.grad_clip,
+        )
+        self.optimizer, self.optim_stats = build_adamw_optimizer(model, opt_bridge)
+        self._unique_params = collect_unique_trainable_params(model)
+        self.rng = np.random.default_rng(seed)
+
+        self.global_step = 0
+        self.tokens_seen = 0
+        self.supervised_tokens_seen = 0
+        self.elapsed_train_seconds = 0.0
+        self.best_val_sft_loss = float("inf")
+        self.best_step = 0
+        self.baseline_pretrain_loss: float | None = None
+        self._stop_requested = False
+        self._stop_reason = "completed"
+        self._proc = psutil.Process()
+        self.peak_rss_mb = self._current_rss_mb()
+
+    def _current_rss_mb(self) -> float:
+        return float(self._proc.memory_info().rss) / (1024.0 * 1024.0)
+
+    def _update_peak_rss(self) -> float:
+        rss = self._current_rss_mb()
+        if rss > self.peak_rss_mb:
+            self.peak_rss_mb = rss
+        return rss
+
+    def _handle_signal(self, signum: int, _frame: FrameType | None) -> None:
+        self._stop_requested = True
+        self._stop_reason = f"signal_{signum}"
+        self.logger.warning("Señal %d recibida en SFT: cerrando limpiamente...", signum)
+
+    def evaluate_all(self) -> dict[str, Any]:
+        """Evalúa `val_sft_es`, `val_sft_en` y opcionalmente `val_pretrain_es`/`val_pretrain_en`."""
+        t0 = time.perf_counter()
+        sft_es = evaluate_sft_split(
+            self.model, self.val_sft_es, batch_size=self.sft_cfg.micro_batch_size
+        )
+        sft_en = evaluate_sft_split(
+            self.model, self.val_sft_en, batch_size=self.sft_cfg.micro_batch_size
+        )
+        sft_mean = 0.5 * (sft_es + sft_en)
+
+        pre_es_loss: float | None = None
+        pre_en_loss: float | None = None
+        pre_mean_loss: float | None = None
+        pre_drift: float | None = None
+
+        if self.val_pretrain_es is not None and self.val_pretrain_en is not None:
+            from ciryn.evaluation.perplexity import evaluate_memmap_perplexity
+
+            res_es = evaluate_memmap_perplexity(
+                self.model,
+                self.val_pretrain_es,
+                split_name="val_es.bin",
+                language="es",
+                batch_size=self.sft_cfg.micro_batch_size,
+                max_blocks=self.sft_cfg.pretrain_eval_blocks,
+            )
+            res_en = evaluate_memmap_perplexity(
+                self.model,
+                self.val_pretrain_en,
+                split_name="val_en.bin",
+                language="en",
+                batch_size=self.sft_cfg.micro_batch_size,
+                max_blocks=self.sft_cfg.pretrain_eval_blocks,
+            )
+            pre_es_loss = res_es.loss
+            pre_en_loss = res_en.loss
+            pre_mean_loss = 0.5 * (pre_es_loss + pre_en_loss)
+            if self.baseline_pretrain_loss is None:
+                self.baseline_pretrain_loss = pre_mean_loss
+            pre_drift = pre_mean_loss - self.baseline_pretrain_loss
+
+        dt = time.perf_counter() - t0
+        return {
+            "val_sft_es_loss": round(sft_es, 6),
+            "val_sft_es_ppl": round(_safe_ppl(sft_es), 4),
+            "val_sft_en_loss": round(sft_en, 6),
+            "val_sft_en_ppl": round(_safe_ppl(sft_en), 4),
+            "val_sft_mean_loss": round(sft_mean, 6),
+            "val_sft_mean_ppl": round(_safe_ppl(sft_mean), 4),
+            "val_pretrain_es_loss": round(pre_es_loss, 6) if pre_es_loss is not None else None,
+            "val_pretrain_es_ppl": (
+                round(_safe_ppl(pre_es_loss), 4) if pre_es_loss is not None else None
+            ),
+            "val_pretrain_en_loss": round(pre_en_loss, 6) if pre_en_loss is not None else None,
+            "val_pretrain_en_ppl": (
+                round(_safe_ppl(pre_en_loss), 4) if pre_en_loss is not None else None
+            ),
+            "val_pretrain_mean_loss": (
+                round(pre_mean_loss, 6) if pre_mean_loss is not None else None
+            ),
+            "pretrain_loss_drift": round(pre_drift, 6) if pre_drift is not None else None,
+            "eval_seconds": round(dt, 3),
+        }
+
+    def _save_ckpt(self, *, dirname: str | None = None, update_latest: bool = True) -> Path:
+        state = TrainingState(
+            global_step=self.global_step,
+            tokens_seen=self.tokens_seen,
+            best_val_loss=self.best_val_sft_loss,
+            experiment_id=self.tracker.experiment_id,
+            elapsed_train_seconds=self.elapsed_train_seconds,
+        )
+        info = save_training_checkpoint(
+            self.checkpoint_root,
+            model=self.model,
+            optimizer=self.optimizer,
+            sampler_rng=self.rng,
+            state=state,
+            config_resolved=self.config_resolved,
+            dirname=dirname,
+            update_latest_pointer=update_latest,
+        )
+        if dirname is None:
+            prune_old_checkpoints(self.checkpoint_root, keep_last_k=self.sft_cfg.keep_last_k)
+        return info.path
+
+    def train(
+        self,
+        *,
+        max_steps_override: int | None = None,
+        install_signal_handlers: bool = True,
+    ) -> dict[str, Any]:
+        """Ejecuta el entrenamiento SFT completo por épocas con monitoreo anti-olvido."""
+        cfg = self.sft_cfg
+        examples_per_opt = cfg.micro_batch_size * cfg.grad_accum_steps
+        steps_per_epoch = max(1, len(self.train_ds) // examples_per_opt)
+        total_steps = (
+            max_steps_override if max_steps_override is not None else steps_per_epoch * cfg.epochs
+        )
+        warmup_steps = int(round(total_steps * cfg.warmup_ratio))
+        eval_interval = max(1, steps_per_epoch // cfg.evals_per_epoch)
+        max_ram_mb = self.hw_cfg.max_ram_gb * 1024.0
+
+        meta = self.tracker.record_metadata(self.config_resolved)
+        if self._stop_controller is not None:
+            self._stop_controller.clear()
+
+        prev_sigint = None
+        prev_sigterm = None
+        if install_signal_handlers:
+            prev_sigint = signal.getsignal(signal.SIGINT)
+            signal.signal(signal.SIGINT, self._handle_signal)
+            if hasattr(signal, "SIGTERM"):
+                prev_sigterm = signal.getsignal(signal.SIGTERM)
+                signal.signal(signal.SIGTERM, self._handle_signal)
+
+        wall_start = time.perf_counter()
+        eval_history: list[dict[str, Any]] = []
+        last_train_loss: float | None = None
+        first_train_loss: float | None = None
+        last_ckpt_step: int | None = None
+
+        try:
+            # Evaluación base en paso 0 (antes de cualquier actualización SFT)
+            ev0 = self.evaluate_all()
+            ev0_rec = {"event": "sft_eval", "step": 0, "epoch": 0.0, **ev0}
+            eval_history.append(ev0_rec)
+            self.tracker.log_metric(ev0_rec)
+            self.logger.info(
+                "SFT EVAL step=0 | sft_es=%.4f sft_en=%.4f (mean=%.4f) | "
+                "pretrain_mean=%s (drift=%s)",
+                ev0["val_sft_es_loss"],
+                ev0["val_sft_en_loss"],
+                ev0["val_sft_mean_loss"],
+                ev0["val_pretrain_mean_loss"],
+                ev0["pretrain_loss_drift"],
+            )
+
+            epoch_idx = 0
+            perm = self.rng.permutation(len(self.train_ds))
+            cursor = 0
+
+            while self.global_step < total_steps:
+                if self._stop_requested:
+                    break
+                if self._stop_controller is not None and self._stop_controller.is_stop_requested():
+                    self._stop_reason = "stop_file_requested"
+                    break
+                if cfg.max_session_minutes is not None:
+                    if (time.perf_counter() - wall_start) / 60.0 >= cfg.max_session_minutes:
+                        self._stop_reason = "max_session_minutes"
+                        break
+
+                lr = compute_cosine_warmup_lr(
+                    self.global_step,
+                    max_steps=total_steps,
+                    warmup_steps=warmup_steps,
+                    lr_max=cfg.lr_max,
+                    lr_min=cfg.lr_min,
+                )
+                set_optimizer_lr(self.optimizer, lr)
+
+                self.model.train()
+                self.optimizer.zero_grad(set_to_none=True)
+                t_step = time.perf_counter()
+                step_loss = 0.0
+                step_tokens = 0
+                step_sup_tokens = 0
+
+                for _ in range(cfg.grad_accum_steps):
+                    use_replay = (
+                        self.pretrain_replay_ds is not None
+                        and cfg.pretrain_replay_ratio > 0.0
+                        and float(self.rng.random()) < cfg.pretrain_replay_ratio
+                    )
+                    if use_replay:
+                        assert self.pretrain_replay_ds is not None
+                        x, y = self.pretrain_replay_ds.sample_batch(cfg.micro_batch_size, self.rng)
+                        sup_n = int(y.numel())
+                    else:
+                        if cursor + cfg.micro_batch_size > len(perm):
+                            epoch_idx += 1
+                            perm = self.rng.permutation(len(self.train_ds))
+                            cursor = 0
+                        idxs = perm[cursor : cursor + cfg.micro_batch_size]
+                        cursor += cfg.micro_batch_size
+                        batch = [self.train_ds[int(i)] for i in idxs]
+                        x, y = collate_sft_batch(
+                            batch,
+                            pad_id=self.train_ds.pad_id,
+                            max_seq_len=cfg.seq_len,
+                        )
+                        sup_n = int((y != -100).sum().item())
+
+                    out = self.model(x, targets=y, ignore_index=-100)
+                    assert out.loss is not None
+                    micro_loss = float(out.loss.item())
+                    if not math.isfinite(micro_loss):
+                        raise RuntimeError(
+                            f"Pérdida SFT no finita en paso {self.global_step + 1}: {micro_loss}"
+                        )
+                    (out.loss / float(cfg.grad_accum_steps)).backward()
+                    step_loss += micro_loss / float(cfg.grad_accum_steps)
+                    step_tokens += int(x.numel())
+                    step_sup_tokens += sup_n
+
+                grad_norm = (
+                    float(
+                        torch.nn.utils.clip_grad_norm_(
+                            self._unique_params, cfg.grad_clip
+                        ).item()
+                    )
+                    if cfg.grad_clip > 0.0
+                    else 0.0
+                )
+                if not math.isfinite(grad_norm):
+                    raise RuntimeError(
+                        f"Norma de gradiente no finita en SFT paso {self.global_step + 1}"
+                    )
+
+                self.optimizer.step()
+                self.optimizer.zero_grad(set_to_none=True)
+
+                dt = time.perf_counter() - t_step
+                self.global_step += 1
+                self.tokens_seen += step_tokens
+                self.supervised_tokens_seen += step_sup_tokens
+                self.elapsed_train_seconds += dt
+                if first_train_loss is None:
+                    first_train_loss = step_loss
+                last_train_loss = step_loss
+                rss_mb = self._update_peak_rss()
+                epoch_frac = float(self.global_step) / float(steps_per_epoch)
+
+                if (
+                    self.global_step == 1
+                    or self.global_step % cfg.log_interval == 0
+                    or self.global_step == total_steps
+                ):
+                    tok_s = float(step_tokens) / max(dt, 1e-9)
+                    self.tracker.log_metric(
+                        {
+                            "event": "sft_step",
+                            "step": self.global_step,
+                            "epoch": round(epoch_frac, 3),
+                            "tokens_seen": self.tokens_seen,
+                            "supervised_tokens_seen": self.supervised_tokens_seen,
+                            "train_loss": round(step_loss, 6),
+                            "lr": lr,
+                            "grad_norm": round(grad_norm, 6),
+                            "tokens_per_sec": round(tok_s, 2),
+                            "rss_mb": round(rss_mb, 2),
+                        }
+                    )
+                    self.logger.info(
+                        "SFT step=%d/%d (ep=%.2f) | loss=%.4f | lr=%.2e | gnorm=%.3f | "
+                        "%.1f tok/s | RSS=%.1f MB",
+                        self.global_step,
+                        total_steps,
+                        epoch_frac,
+                        step_loss,
+                        lr,
+                        grad_norm,
+                        tok_s,
+                        rss_mb,
+                    )
+
+                is_eval_step = (
+                    self.global_step % eval_interval == 0 or self.global_step == total_steps
+                )
+                if is_eval_step:
+                    ev = self.evaluate_all()
+                    drift = ev["pretrain_loss_drift"]
+                    drift_ok = drift is None or float(drift) <= cfg.max_pretrain_loss_drift
+                    sft_mean = float(ev["val_sft_mean_loss"])
+                    is_best = sft_mean < self.best_val_sft_loss and drift_ok
+                    if is_best:
+                        self.best_val_sft_loss = sft_mean
+                        self.best_step = self.global_step
+                        self._save_ckpt(dirname="best", update_latest=False)
+
+                    self._save_ckpt(dirname=None, update_latest=True)
+                    last_ckpt_step = self.global_step
+
+                    ev_rec = {
+                        "event": "sft_eval",
+                        "step": self.global_step,
+                        "epoch": round(epoch_frac, 3),
+                        "is_best": is_best,
+                        "drift_within_limit": drift_ok,
+                        **ev,
+                    }
+                    eval_history.append(ev_rec)
+                    self.tracker.log_metric(ev_rec)
+                    self.logger.info(
+                        "SFT EVAL step=%d (ep=%.2f) | sft_es=%.4f sft_en=%.4f (mean=%.4f) | "
+                        "pre_drift=%s | best=%s",
+                        self.global_step,
+                        epoch_frac,
+                        ev["val_sft_es_loss"],
+                        ev["val_sft_en_loss"],
+                        sft_mean,
+                        drift,
+                        is_best,
+                    )
+
+                if rss_mb > max_ram_mb:
+                    self._stop_reason = "max_ram_exceeded"
+                    self._stop_requested = True
+                    break
+
+            if self.global_step > 0 and last_ckpt_step != self.global_step:
+                self._save_ckpt(dirname=None, update_latest=True)
+
+            # Asegurar que exista best/ incluso si la restricción de drift descartó todos
+            if not (self.checkpoint_root / "best").is_dir() and self.global_step > 0:
+                self._save_ckpt(dirname="best", update_latest=False)
+                self.best_step = self.global_step
+
+        finally:
+            if self._stop_controller is not None:
+                self._stop_controller.clear()
+            if install_signal_handlers:
+                if prev_sigint is not None:
+                    signal.signal(signal.SIGINT, prev_sigint)
+                if hasattr(signal, "SIGTERM") and prev_sigterm is not None:
+                    signal.signal(signal.SIGTERM, prev_sigterm)
+
+        wall_seconds = time.perf_counter() - wall_start
+        best_eval_row = next(
+            (r for r in reversed(eval_history) if r.get("step") == self.best_step),
+            eval_history[-1],
+        )
+        summary: dict[str, Any] = {
+            "experiment_id": self.tracker.experiment_id,
+            "completed_at_utc": datetime.now(UTC).isoformat(),
+            "git_commit": meta["git_commit"],
+            "model_name": self.model.config.name,
+            "parameters": self.model.count_parameters(),
+            "optimizer_stats": self.optim_stats,
+            "seed": self.seed,
+            "stop_reason": self._stop_reason,
+            "global_step": self.global_step,
+            "total_planned_steps": total_steps,
+            "steps_per_epoch": steps_per_epoch,
+            "epochs_completed": round(float(self.global_step) / float(steps_per_epoch), 3),
+            "train_examples": len(self.train_ds),
+            "tokens_seen": self.tokens_seen,
+            "supervised_tokens_seen": self.supervised_tokens_seen,
+            "wall_seconds": round(wall_seconds, 2),
+            "train_seconds": round(self.elapsed_train_seconds, 2),
+            "avg_tokens_per_sec": round(
+                float(self.tokens_seen) / max(self.elapsed_train_seconds, 1e-9), 2
+            ),
+            "first_train_loss": (
+                round(first_train_loss, 6) if first_train_loss is not None else None
+            ),
+            "last_train_loss": (
+                round(last_train_loss, 6) if last_train_loss is not None else None
+            ),
+            "initial_eval": eval_history[0],
+            "best_step": self.best_step,
+            "best_eval": best_eval_row,
+            "last_eval": eval_history[-1],
+            "eval_history": eval_history,
+            "peak_rss_mb": round(self.peak_rss_mb, 2),
+            "hardware_snapshot": meta["hardware_snapshot"],
+        }
+        self.tracker.write_summary(summary)
+        return summary
