@@ -1,0 +1,7 @@
+{
+  "experiment_id": "EXP-08-EVAL-CHAT-002",
+  "chat_eval": "configs\\eval\\chat_eval_v1.yaml",
+  "base_release": "checkpoints\\releases\\CIRYN-1-small-v0.5.0-alpha",
+  "sft_release": "checkpoints\\releases\\CIRYN-1-small-v0.6.1-sft",
+  "num_prompts": 80
+}

@@ -1,0 +1,74 @@
+{
+  "experiment_id": "EXP-08-SFT-DATA-001",
+  "generated_at_utc": "2026-11-30T21:06:54.483437+00:00",
+  "seed": 42,
+  "tokenizer_dir": "artifacts\\tokenizer\\ciryn_tok_v1",
+  "max_seq_len": 512,
+  "identity_repeat_factor": 3,
+  "licenses": {
+    "oasst2": "Apache-2.0",
+    "aya_dataset": "Apache-2.0",
+    "dolly_15k": "CC-BY-SA-3.0 (attribution required)",
+    "ciryn_identity_curated": "Proprietary-CIRYN"
+  },
+  "external_candidates_accepted_before_balance": {
+    "oasst2_es": 3304,
+    "oasst2_en": 3431,
+    "aya_dataset_es": 3455,
+    "aya_dataset_en": 3122,
+    "dolly_15k_en": 11608
+  },
+  "drop_stats": {
+    "oasst2:over_512_or_short": 1664,
+    "oasst2:lang_mismatch": 753,
+    "oasst2:too_short": 17,
+    "oasst2:high_pii": 2,
+    "oasst2:duplicate": 1,
+    "aya_dataset:too_short": 185,
+    "aya_dataset:over_512_or_short": 459,
+    "aya_dataset:lang_mismatch": 501,
+    "aya_dataset:duplicate": 73,
+    "dolly_15k:too_short": 300,
+    "dolly_15k:over_512_or_short": 1288,
+    "dolly_15k:lang_mismatch": 1799,
+    "dolly_15k:duplicate": 16
+  },
+  "splits": {
+    "train": {
+      "examples": 12273,
+      "es_examples": 6707,
+      "en_examples": 5566,
+      "es_pct": 54.65,
+      "en_pct": 45.35,
+      "total_tokens": 2591884,
+      "supervised_tokens": 1398972,
+      "by_source_lang": {
+        "aya_dataset_en": 878,
+        "aya_dataset_es": 3221,
+        "ciryn_identity_curated_en": 432,
+        "ciryn_identity_curated_es": 432,
+        "dolly_15k_en": 3314,
+        "oasst2_en": 942,
+        "oasst2_es": 3054
+      }
+    },
+    "val_es": {
+      "examples": 300
+    },
+    "val_en": {
+      "examples": 300
+    },
+    "test": {
+      "examples": 400,
+      "es": 200,
+      "en": 200
+    }
+  },
+  "eval_chat_overlap_verified": 0,
+  "checksums_sha256": {
+    "train.jsonl": "09874cfcdab3e6614d968f6a87b6b1fbe5c4ff716d5ce5866652e4f166827d41",
+    "val_es.jsonl": "4be0fd3e1da54fe52e5a401f34b8af6969fea27e9aae367e407c70008ef32193",
+    "val_en.jsonl": "f9952382399c331e303d57cceb3fee8414aac0bd1dc6983d458e412ad43378d9",
+    "test.jsonl": "9eb6a6e9dae9fef1cf4cc4b65b6cbc6ae7cef61c0d71ef9e1659d499b4ad78f6"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "experiment_id": "EXP-08-SFT-DATA-002",
+  "generated_at_utc": "2026-11-30T23:23:24.722765+00:00",
+  "seed": 142,
+  "derived_from": "data\\sft\\v1",
+  "max_supervised_tokens_external": 96,
+  "category_repeat_policy": {
+    "identity": 14,
+    "language_switch": 14,
+    "ambiguous": 8,
+    "nonsense": 8,
+    "context_memory": 8,
+    "multi_turn": 6,
+    "simple_instructions": 4,
+    "simple_qa": 3
+  },
+  "splits": {
+    "train": {
+      "examples": 8411,
+      "external_concise_examples": 6183,
+      "curated_weighted_examples": 2228,
+      "curated_share_pct": 26.49,
+      "es_examples": 4324,
+      "en_examples": 4087,
+      "es_pct": 51.41,
+      "en_pct": 48.59,
+      "by_source_lang": {
+        "aya_dataset_en": 554,
+        "aya_dataset_es": 2542,
+        "ciryn_identity_curated_en": 1091,
+        "ciryn_identity_curated_es": 1137,
+        "dolly_15k_en": 2290,
+        "oasst2_en": 152,
+        "oasst2_es": 645
+      },
+      "curated_by_category_lang": {
+        "ambiguous_en": 112,
+        "ambiguous_es": 104,
+        "context_memory_en": 128,
+        "context_memory_es": 160,
+        "identity_en": 294,
+        "identity_es": 336,
+        "language_switch_en": 196,
+        "language_switch_es": 182,
+        "multi_turn_en": 84,
+        "multi_turn_es": 84,
+        "nonsense_en": 104,
+        "nonsense_es": 120,
+        "simple_instructions_en": 80,
+        "simple_instructions_es": 64,
+        "simple_qa_en": 93,
+        "simple_qa_es": 87
+      }
+    },
+    "val_es": {
+      "examples": 300,
+      "byte_identical_to_v1": true
+    },
+    "val_en": {
+      "examples": 300,
+      "byte_identical_to_v1": true
+    },
+    "test": {
+      "examples": 400,
+      "byte_identical_to_v1": true
+    }
+  },
+  "eval_chat_overlap_verified": 0,
+  "heldout_split_overlap_verified": 0,
+  "skipped_matching_heldout_prompt": 156,
+  "checksums_sha256": {
+    "train.jsonl": "96ce1d553d1ccaece075bb1ac409f682add36452ce7db3d7c8fbd30d9407cd69",
+    "val_es.jsonl": "4be0fd3e1da54fe52e5a401f34b8af6969fea27e9aae367e407c70008ef32193",
+    "val_en.jsonl": "f9952382399c331e303d57cceb3fee8414aac0bd1dc6983d458e412ad43378d9",
+    "test.jsonl": "9eb6a6e9dae9fef1cf4cc4b65b6cbc6ae7cef61c0d71ef9e1659d499b4ad78f6"
+  }
+}

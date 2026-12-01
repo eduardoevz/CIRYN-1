@@ -1,0 +1,89 @@
+{
+  "project": {
+    "name": "CIRYN-1",
+    "version": "0.1.0-env",
+    "seed": 42,
+    "languages": [
+      "es",
+      "en"
+    ]
+  },
+  "paths": {
+    "data_dir": "C:\\Projects\\CIRYN-1\\data",
+    "checkpoint_dir": "C:\\Projects\\CIRYN-1\\checkpoints",
+    "experiments_dir": "C:\\Projects\\CIRYN-1\\experiments",
+    "logs_dir": "C:\\Projects\\CIRYN-1\\logs"
+  },
+  "hardware": {
+    "device": "cpu",
+    "dtype": "float32",
+    "num_threads": 4,
+    "max_ram_gb": 3.0
+  },
+  "backup": {
+    "provider": "gdrive",
+    "folder_name": "CIRYN-1-Backups"
+  },
+  "model": {
+    "name": "CIRYN-1-Small",
+    "vocab_size": 16384,
+    "n_layers": 8,
+    "d_model": 256,
+    "n_heads": 4,
+    "n_kv_heads": 4,
+    "d_ff": 704,
+    "max_seq_len": 512,
+    "rope_theta": 10000.0,
+    "rms_norm_eps": 1e-06,
+    "tie_word_embeddings": true,
+    "bias": false,
+    "dropout": 0.0
+  },
+  "tokenizer": null,
+  "data_pipeline": null,
+  "training": null,
+  "evaluation": null,
+  "sft": {
+    "init_checkpoint_dir": "checkpoints\\releases\\CIRYN-1-small-v0.6.0-sft",
+    "tokenizer_dir": "artifacts\\tokenizer\\ciryn_tok_v1",
+    "pretrain_tokenized_dir": "data\\tokenized\\v1",
+    "sft_data_dir": "data\\sft\\v1_stage2",
+    "curated_identity_path": "data_curated\\ciryn_identity_es_en.jsonl",
+    "chat_eval_config": "configs\\eval\\chat_eval_v1.yaml",
+    "max_examples_total": 10000,
+    "target_es_ratio": 0.55,
+    "identity_repeat_factor": 3,
+    "val_examples_per_lang": 300,
+    "test_examples_per_lang": 200,
+    "min_assistant_tokens": 4,
+    "lang_confidence_threshold": 0.8,
+    "system_prompt_es": "Eres CIRYN-1, un modelo de lenguaje experimental bilingüe desarrollado por CIRYN. Respondes de forma clara, breve y honesta en español o inglés.",
+    "system_prompt_en": "You are CIRYN-1, an experimental bilingual language model developed by CIRYN. You answer clearly, concisely, and honestly in English or Spanish.",
+    "seq_len": 512,
+    "micro_batch_size": 2,
+    "grad_accum_steps": 16,
+    "epochs": 2,
+    "lr_max": 4e-05,
+    "lr_min": 4e-06,
+    "warmup_ratio": 0.08,
+    "weight_decay": 0.01,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "eps": 1e-08,
+    "grad_clip": 1.0,
+    "pretrain_replay_ratio": 0.15,
+    "log_interval": 20,
+    "evals_per_epoch": 2,
+    "pretrain_eval_blocks": 128,
+    "max_pretrain_loss_drift": 0.35,
+    "keep_last_k": 3,
+    "max_session_minutes": 120.0
+  },
+  "effective_runtime": {
+    "experiment_id": "EXP-08-SFT-SMALL-002",
+    "release_version": "CIRYN-1-small-v0.6.1-sft",
+    "init_model_sha256": "ff43339c1b80cab01116e2c6f88ecfb27981bd8c39d6ef5fa7ca03bae6220886",
+    "active_threads": 4,
+    "seed": 142
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "release_version": "CIRYN-1-small-v0.6.1-sft",
+  "stage": "sft",
+  "exported_at_utc": "2026-12-01T00:12:43.390659+00:00",
+  "experiment_id": "EXP-08-SFT-SMALL-002",
+  "init_checkpoint": "CIRYN-1-small-v0.6.0-sft",
+  "init_model_sha256": "ff43339c1b80cab01116e2c6f88ecfb27981bd8c39d6ef5fa7ca03bae6220886",
+  "git_commit": "38b83fb2ab780832cfabd2bc7fafb64a53495f3a",
+  "model_name": "CIRYN-1-Small",
+  "parameters": 10621184,
+  "best_step": 131,
+  "best_eval": {
+    "event": "sft_eval",
+    "step": 131,
+    "epoch": 0.5,
+    "is_best": true,
+    "drift_within_limit": true,
+    "val_sft_es_loss": 3.087715,
+    "val_sft_es_ppl": 21.9269,
+    "val_sft_en_loss": 3.540104,
+    "val_sft_en_ppl": 34.4705,
+    "val_sft_mean_loss": 3.31391,
+    "val_sft_mean_ppl": 27.4924,
+    "val_pretrain_es_loss": 4.164338,
+    "val_pretrain_es_ppl": 64.3501,
+    "val_pretrain_en_loss": 4.15395,
+    "val_pretrain_en_ppl": 63.6851,
+    "val_pretrain_mean_loss": 4.159144,
+    "pretrain_loss_drift": -0.004098,
+    "eval_seconds": 62.682
+  },
+  "artifacts": {
+    "model_safetensors_bytes": 42492128,
+    "model_safetensors_sha256": "12b864fade8b1c973396f5e53d5fc75513c13be20547dbea39b350cc01914119",
+    "config_resolved_sha256": "8c7e53bf7a48e26168d28886c9c1afecba8abc9f9b36eed31d4deb4310f290e7"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "parent_sft_folder_id": "1ggLggbP7z417VVZGsW--s4kZ1HMV2p47",
+  "folders": {
+    "CIRYN-1-small-v0.6.1-sft": {
+      "folder_id": "1Rinevwb8-RLVnObY8Wazo9GndmHOmOrZ",
+      "verified_file_count": 8,
+      "files": [
+        {
+          "name": "checksums.json",
+          "id": "17Gz6Kbh6N36nGRrgs-mNmnRBgTyb33kG",
+          "size": "278"
+        },
+        {
+          "name": "config_resolved.json",
+          "id": "1dlhD-9u-MpenyYM0icYtc09RqPEY768d",
+          "size": "2749"
+        },
+        {
+          "name": "EXP-08-EVAL-CHAT-002_summary.json",
+          "id": "1jAsKjqj1nOdQUUinIGZzkRlMHl2vFEFF",
+          "size": "10257"
+        },
+        {
+          "name": "EXP-08-SFT-SMALL-002_summary.json",
+          "id": "12Qbv9Z6132P7O9348HWsbIjJqMT6KHbr",
+          "size": "7583"
+        },
+        {
+          "name": "manifest.json",
+          "id": "1MrX5--bdEc7q8Q6dR1jddlVtaS0KHiGD",
+          "size": "1326"
+        },
+        {
+          "name": "model.safetensors",
+          "id": "14aDi_YAw5tBGKlG7odE2zZAad8JmekhN",
+          "size": "42492128"
+        },
+        {
+          "name": "sft_v1_manifest.json",
+          "id": "1EiFaYKwn0M4UreizHxexFnU8PJANgr9c",
+          "size": "2207"
+        },
+        {
+          "name": "sft_v1_stage2_manifest.json",
+          "id": "14G_qLJ0M49HYLQeTKM-WTzv5DB_Sfx5X",
+          "size": "2304"
+        }
+      ]
+    },
+    "CIRYN-1-small-v0.6.0-sft": {
+      "folder_id": "1PQg59hwdNln20LRl0eSuN9W4s6nvyiZG",
+      "verified_file_count": 6,
+      "files": [
+        {
+          "name": "checksums.json",
+          "id": "1oiUJK08K_fyKd9SdBjwW75KxXEZ8LYYd",
+          "size": "278"
+        },
+        {
+          "name": "config_resolved.json",
+          "id": "1dcXtVL9BqzgG8-aNbvUGovQ9NLjZGS2b",
+          "size": "2742"
+        },
+        {
+          "name": "EXP-08-EVAL-CHAT-001_summary.json",
+          "id": "1anNf_7lSsDt_dxS_XyTEZ28_A4C2RlIg",
+          "size": "10265"
+        },
+        {
+          "name": "EXP-08-SFT-SMALL-001_summary.json",
+          "id": "1BQTDYYi1iVhazR8Z2ljamHx4qF8eHM0W",
+          "size": "9195"
+        },
+        {
+          "name": "manifest.json",
+          "id": "1_5WIBqleXsAHm9vgcyD_ZuS_CKy73tHo",
+          "size": "1329"
+        },
+        {
+          "name": "model.safetensors",
+          "id": "1m7O7XC1XgYxmou_Sx1vyurpvFd0TgAQC",
+          "size": "42492128"
+        }
+      ]
+    }
+  }
+}
