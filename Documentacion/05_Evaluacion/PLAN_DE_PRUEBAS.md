@@ -1,7 +1,7 @@
 # PLAN DE PRUEBAS — CIRYN-1
 ## Documento Obligatorio #14 — `Documentacion/05_Evaluacion/`
 
-- **Versión:** `0.1.0` (Creado en Fase 01; se actualiza progresivamente en Fases 02–11)
+- **Versión:** `1.0.0-beta` *(Cerrado al completar Fase 11 — 2026-12-01)*
 - **Gobernanza:** Regla 8 (Calidad del Código y Pruebas) y Regla 16 (Integridad de los Resultados)
 
 ---
@@ -27,6 +27,7 @@
 | **08** | `tests/test_sft.py`, `tests/test_environment.py` | Enmascaramiento exacto `ignore_index=-100` en sistema/usuario/cabeceras, gradiente activo únicamente en `<|assistant|>` + `<|im_end|>`, truncamiento seguro multi-turno `<=512`, padding dinámico `collate_sft_batch`, esquema `SFTConfig`, sobreajuste SFT controlado con pérdida decreciente, replay opcional y verificador `evaluate_chat_suite`. | `uv run pytest -v` | **Implementado y aprobado (63/63)** |
 | **09** | `tests/test_inference.py`, `tests/test_api.py` | Paridad exacta KV-cache (`atol=1e-5`), determinismo greedy y con semilla, CTRL `repetition_penalty` + `no_repeat_ngram_size=4`, parada `<|im_end|>`/`<|eos|>`/`length`/cancelación, streaming incremental UTF-8 multibyte ES sin `\ufffd`, recorte seguro `<= 512`, corrupción SHA-256 1 byte, endpoints FastAPI (`/health`, `/model/info`, `/v1/chat` JSON y SSE), rechazo `422`, protección concurrencia `429` y resistencia (`20` CI + `100` reales en `EXP-09-INFER-BENCH-001`). | `uv run pytest -v` | **Implementado y aprobado (77/77)** |
 | **10** | `frontend/tests/cirynApi.test.ts`, `frontend/tests/storage.test.ts`, build + E2E | `node --test` (`6/6`: SSE UTF-8 partido, `429`/`503`/offline/`AbortController`, CRUD + recuperación JSON corrupto `localStorage`), `tsc --noEmit` (`0`), `npm run lint` (`0`), `npm run build` (`19.5 kB` / `122 kB` First Load JS) y E2E en vivo FastAPI + `next start` (`570.7 MB` RAM combinada). | `npm run test && npm run typecheck && npm run lint && npm run build` | **Implementado y aprobado (6/6 + E2E + 77/77 Py)** |
+| **11** | `scripts/audit_beta_release.py`, `e2e_beta_verification.json`, regresión completa | Integridad SHA-256 local de todos los releases + tokenizador, escaneo de seguridad sobre `322` rutas históricas Git (`0` secretos/binarios), cobertura `20/20` docs, descarga física SHA-256 desde Google Drive (`3/3`), evaluación producción `80` prompts (`im_end 92.5%`, `rep-4 0.00%`, `123.0 tok/s`), CLI + API SSE + Web Studio E2E en vivo sirviendo `CIRYN-1-small-v1.0.0-beta` (`571.2 MB` RAM), sintaxis `start_ciryn.ps1`, `77/77` `pytest` + `6/6` frontend. | `uv run python scripts/audit_beta_release.py` + `uv run pytest -v` + `npm run build` | **Certificado `BETA_APPROVED` (4/4 §30.2)** |
 
 ---
 

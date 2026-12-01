@@ -17,6 +17,9 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-05-HUMO-MICRO`** | 2026-11-28 | 05 | `cbab56b` | Primer Entrenamiento Humo (2 sesiones reanudadas) | `CIRYN-1-Micro` (7.41M, `T=256`) | `dataset_v1` (`5,005,312` tokens, `611` pasos) | `1,933.2 s` (~32.2 min neto; ~33.7 min reloj) | `val_es`: `9.751 -> 5.794` (PPL `17,177 -> 328.4`); `val_en`: `9.763 -> 6.060` (PPL `17,378 -> 428.6`); **`2,589.1 tok/s`**, `915.2 MB` RSS, `0` NaN | **Exitoso, reanudado y respaldado** |
 | **`EXP-06-PRETRAIN-SMALL-001`** | 2026-11-28 a 2026-11-30 | 06 | `1398884` | Pretraining Formal Base Chinchilla $20N$ (12 sesiones) | **`CIRYN-1-Small` (`10.62M`, `T=512`)** → `CIRYN-1-small-v0.5.0-pretrain` | `dataset_v1` (**`212,008,960` tokens**, `6,470` pasos) | **`31.59 h`** netas (`113,731.1 s`) en 12 sesiones | `val_es`: **`9.755 -> 3.814` (PPL `45.32`)**; `val_en`: **`9.757 -> 3.990` (PPL `54.08`)**; `mean`: **`3.902` (PPL `49.50`)**; **`1,864.1 tok/s`**, pico `1,106.8 MB` RSS, `34/34` evals monótonas | **Exitoso 100%, verificado y respaldado** |
 | **`EXP-07-EVAL-BASE-001`** | 2026-11-30 | 07 | `e2eb019` | Evaluación Formal Modelo Base + Puerta Alpha | `0M/50M/100M/150M/212M` → **`CIRYN-1-small-v0.5.0-alpha`** | `test_es.bin` y `test_en.bin` (`512` bloques/idioma = `524K` tok/hito) + 20 prompts + 100 gens | `~9.4 min` totales | `test_es`: **`47.43`** (`362.8×`); `test_en`: **`53.58`** (`322.4×`); ratio `0.885`; `rep-2 = 3.10%` (muestreo); `100%` idioma; **`143.8 tok/s`** KV-cache (`2.69×`), `448.8 MB` RSS, **`100/100`** estable | **Puerta Alpha APROBADA (`4/4` -> GO Fase 08)** |
+| **`EXP-08-SFT-SMALL-001/002`** | 2026-11-30 / 12-01 | 08 | `1958486` | Ajuste Conversacional SFT (Stage-1 + Stage-2 `15%` replay) | `v0.6.0-sft` → ganador **`CIRYN-1-small-v0.6.1-sft`** | `sft_v1` (`12,273`) + `sft_v1_stage2` (`8,411` conv., `0` fuga) | `2.09 h` + `49 min` | `im_end@96 = 95.0%` (`95% ES / 95% EN`), idioma `90.0%`, `keyword_hit 30.0%`, `rep-2 4.80%`, `test_es/en PPL 60.60/68.14` (drift `+0.2426` nats) | **Exitoso y respaldado** |
+| **`EXP-09-INFER-BENCH-001`** | 2026-12-01 | 09 | `9f56d28` | Benchmark Inferencia CPU + 100 Gens + FP32 vs INT8 | **`CIRYN-1-small-v0.6.1-sft`** (`CIRYNGenerator`) | Prompts ES/EN + `test_es` (`64` bloques) | `~2.5 min` | Carga `0.363 s`, TTFT `12.4–41.5 ms`, KV-cache **`165.9 tok/s`** (`2.37×`), `100/100` (`-2.22 MB`), **`KEEP_FP32`** (INT8 `-47.3%` vel, `+7.8%` PPL) | **Exitoso y verificado** |
+| **`EXP-11-EVAL-BETA-FINAL`** | 2026-12-01 | 11 | `81eb68e` | Auditoría Integral, Drive SHA-256 y Certificación Beta | **`CIRYN-1-small-v1.0.0-beta`** (`ngram=4`, `FP32`) | `CIRYN-Eval-Chat-v1` (80) + `test_es`/`test_en` + Git `322` rutas + Drive | `~4.5 min` | `im_end = 92.5%`, **`rep-4 = 0.00%`**, `rep-2 = 2.96%`, `distinct-2 = 97.04%`, `123.0 tok/s`, `20/20` docs, `0` secretos, `3/3` Drive SHA-256, E2E `571.2 MB` | **Puerta Beta `BETA_APPROVED` (`4/4`)** |
 
 ---
 
@@ -223,3 +226,21 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
   - **Comparativa controlada FP32 vs INT8 dinámico (`torch.ao.quantization`):** FP32 **`152.50 tok/s`** (`test_es PPL 60.37`) vs INT8 `80.35 tok/s` (`-47.31%`, `test_es PPL 65.07`, `+7.79%`) → decisión empírica **`KEEP_FP32`**.
   - **Verificación en vivo CLI y API (`127.0.0.1:8000`):** CLI `113.5–122.3 tok/s` (`TTFT 19–21 ms`, `im_end`), API `/health` (`364.5 MB` RSS), `/model/info`, `/v1/chat` JSON (`108.3 tok/s`) y SSE streaming operativo.
 - **Artefactos:** `experiments/EXP-09-INFER-BENCH-001/` (`summary.json`, `config_resolved.json`, `git_commit.txt`, `hardware_snapshot.json`).
+
+---
+
+## Ficha Detallada: `EXP-11-EVAL-BETA-FINAL` (Auditoría Integral y Certificación `CIRYN-1-small-v1.0.0-beta`)
+
+- **Identificador:** `EXP-11-EVAL-BETA-FINAL` (`2026-12-01T09:15:00Z`)
+- **Script y configuración:** `scripts/audit_beta_release.py` (`configs/base.yaml` + `configs/infer/default.yaml`)
+- **Release auditado y promovido:** **`CIRYN-1-small-v1.0.0-beta`** (`42,492,304` B, SHA-256 `4098affbec386f84f5b843f8561b480611e257a26da048666b71a2fb519d9869`, paridad bit-a-bit tensor a tensor con `v0.6.1-sft`; todos los releases previos `v0.5.0-pretrain`, `v0.5.0-alpha`, `v0.6.0-sft`, `v0.6.1-sft` verificados intactos).
+- **Auditorías de cumplimiento:**
+  - **Seguridad Git (Regla 12):** `322` rutas históricas únicas, `254` archivos rastreados, **`0`** artefactos prohibidos, **`0`** patrones de secretos.
+  - **Documentación (§29 / Regla 1):** **`20 / 20`** documentos obligatorios presentes y no vacíos.
+  - **Respaldos físicos Google Drive (Regla 18):** `6/6` subcarpetas pobladas; descarga física y re-hash SHA-256 `true` para `tokenizer.json` (`1_cDdZGQ...`), `v0.6.1-sft/model.safetensors` (`14aDi_YA...`) y **`v1.0.0-beta/model.safetensors`** (`1vXvpeNtQ09na9WSKg6boCe_D7QWxtzKf` en `05_Releases_Safetensors/CIRYN-1-small-v1.0.0-beta/`, carpeta `16m6R9kyfU9OUXQXLhOdwxFInqVNO6Etv`).
+- **Métricas consolidadas en producción (`CIRYNGenerator`, `no_repeat_ngram_size = 4`, `80` prompts + `test_es`/`test_en`):**
+  - `test_es PPL = 60.60` (`4.1043`) | `test_en PPL = 68.14` (`4.2215`) | drift vs Alpha = **`+0.2426` nats** (`<= 0.35`).
+  - `im_end_closure_rate = 92.50%` (`92.5% ES / 92.5% EN`), `language_match_rate = 88.75%`, `keyword_hit_rate = 30.0%`, `mean_rep_2 = 2.96%`, `mean_rep_3 = 1.05%`, **`mean_rep_4 = 0.00%`** (en las 8 categorías), `mean_distinct_1 = 88.95%`, `mean_distinct_2 = 97.04%`, `mean_ttft_ms = 19.66 ms`, **`mean_tokens_per_sec = 123.02 tok/s`**.
+- **Verificación E2E en vivo de `CIRYN-1-small-v1.0.0-beta` (`e2e_beta_verification.json`):** CLI `ciryn-chat` OK + FastAPI (`127.0.0.1:8000`) + Next.js (`127.0.0.1:3000`, SSR `200`, CORS OK, SSE multi-turno ES `92.2–105.2 tok/s`, EN `117.2 tok/s`, `AbortController` liberando candado CPU, RAM combinada **`571.22 MB`**).
+- **Veredicto:** **Puerta `CIRYN-1 Beta` (§30.2) `BETA_APPROVED` (`4/4` criterios)** → release etiquetado como **`v1.0.0-beta`** en GitHub.
+- **Artefactos:** `experiments/EXP-11-EVAL-BETA-FINAL/` (`summary.json`, `release_manifest_CIRYN-1-small-v1.0.0-beta.json`, `drive_backup_beta_manifest.json`, `e2e_beta_verification.json`, `config_resolved.json`, `git_commit.txt`, `hardware_snapshot.json`).

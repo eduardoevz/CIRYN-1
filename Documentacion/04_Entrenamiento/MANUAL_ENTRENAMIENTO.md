@@ -1,7 +1,7 @@
 # MANUAL DE ENTRENAMIENTO Y REANUDACIÓN — CIRYN-1
 ## Documento Obligatorio #17 — `Documentacion/04_Entrenamiento/`
 
-- **Versión:** `1.0.0` (Creado y verificado en Fase 05)
+- **Versión:** `1.1.0-beta` *(Creado en Fase 05; actualizado con comandos SFT y auditoría Beta en Fase 11 — 2026-12-01)*
 - **Audiencia:** Operación reproducible en Windows 11 CPU local (`C:\Projects\CIRYN-1`)
 - **Prerrequisitos:** Entorno instalado ([MANUAL_INSTALACION.md](file:///C:/Projects/CIRYN-1/Documentacion/00_Gobierno_del_Proyecto/MANUAL_INSTALACION.md)), tokenizador `artifacts/tokenizer/ciryn_tok_v1/` y corpus `data/tokenized/v1/*.bin`.
 
@@ -159,3 +159,23 @@ IDs oficiales de carpetas en `CIRYN-1-Backups`:
 | `RuntimeError: Pérdida no finita detectada` | `lr_max` excesivo o inestabilidad numérica. | Registrar incidencia (Regla 15), reducir `lr_max` (ej. `6e-4 -> 3e-4`) y ampliar `warmup_steps` en un nuevo `EXP-ID`. |
 | `stop_reason: "max_ram_exceeded"` | Consumo RSS superior a `hardware.max_ram_gb` (`3.0 GB`). | Cerrar aplicaciones externas, confirmar `micro_batch_size=2` en `Small`, y reanudar con `--resume latest`. |
 | Caída notable de `tokens/s` tras >30 min | Estrangulamiento térmico del CPU portátil. | Reducir a `--threads 3` o dividir en sesiones más cortas con `--max-session-minutes 60`. |
+
+---
+
+## 9. Ajuste Conversacional Supervisado (SFT — Fase 08) y Auditoría Beta (Fase 11)
+
+Para reproducir la curaduría y el entrenamiento SFT en dos etapas que produjeron `CIRYN-1-small-v0.6.1-sft` y el release certificado **`CIRYN-1-small-v1.0.0-beta`**:
+
+```powershell
+# 1. Preparar corpus sft_v1 (Stage-1) y sft_v1_stage2 (Stage-2 conciso, 0 fuga)
+uv run python scripts/prepare_sft_data.py --config configs/sft/sft_small_v1.yaml --experiment-id EXP-08-SFT-DATA-001
+uv run python scripts/prepare_sft_stage2.py --config configs/sft/sft_small_v1_stage2.yaml --experiment-id EXP-08-SFT-DATA-002
+
+# 2. Entrenar SFT Stage-1 (3 épocas desde v0.5.0-alpha) y Stage-2 (+ 15% replay de pretraining)
+uv run python scripts/train_sft.py --config configs/sft/sft_small_v1.yaml --experiment-id EXP-08-SFT-SMALL-001
+uv run python scripts/train_sft.py --config configs/sft/sft_small_v1_stage2.yaml --experiment-id EXP-08-SFT-SMALL-002
+
+# 3. Evaluar suite fija CIRYN-Eval-Chat-v1 (80 prompts ES/EN) y ejecutar auditoría Beta
+uv run python scripts/evaluate_chat.py --release-dir checkpoints/releases/CIRYN-1-small-v1.0.0-beta --experiment-id EXP-08-EVAL-CHAT-002
+uv run python scripts/audit_beta_release.py --experiment-id EXP-11-EVAL-BETA-FINAL
+```

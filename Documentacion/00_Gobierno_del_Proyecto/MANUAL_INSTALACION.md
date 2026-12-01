@@ -1,7 +1,7 @@
 # MANUAL DE INSTALACIÓN — CIRYN-1
 ## Documento Obligatorio #16 — `Documentacion/00_Gobierno_del_Proyecto/`
 
-- **Versión:** `0.1.0-env` (Fase 01)
+- **Versión:** `1.0.0-beta` *(Actualizado al cierre de Fase 11 — 2026-12-01)*
 - **Plataforma verificada:** Windows 11 x64 (CPU Intel Core i5-1135G7, 16 GB RAM, SSD NVMe)
 - **Ruta recomendada del repositorio:** `C:\Projects\CIRYN-1` (fuera de carpetas sincronizadas como OneDrive)
 
@@ -81,9 +81,9 @@ La instalación se considera válida únicamente cuando los cuatro comandos term
 
 ---
 
-## 6. Ejecución Local del Motor de Inferencia (CLI y API FastAPI — Fase 09)
+## 6. Ejecución Local del Motor de Inferencia (CLI y API FastAPI — Fases 09 y 11)
 
-Asegúrate de tener sincronizado el extra `api` y el release SFT en `checkpoints/releases/CIRYN-1-small-v0.6.1-sft/` (o descargado desde el respaldo en Google Drive `04_Checkpoints_SFT/`):
+Asegúrate de tener sincronizado el extra `api` y el release certificado Beta en `checkpoints/releases/CIRYN-1-small-v1.0.0-beta/` (o descargado desde el respaldo verificado en Google Drive `CIRYN-1-Backups/05_Releases_Safetensors/CIRYN-1-small-v1.0.0-beta/`):
 
 ```powershell
 # 1. Instalar extras de tokenizador, API y desarrollo
@@ -120,12 +120,16 @@ cd C:\Projects\CIRYN-1\frontend
 npm install
 npm run build
 
-# 2. (Opción recomendada) Levantar API FastAPI + CIRYN-1 Studio en un solo comando:
+# 2. (Opción más rápida en Windows — 1 comando que levanta API + Web y abre el navegador):
 cd C:\Projects\CIRYN-1
+.\scripts\start_ciryn.ps1
+# Opciones útiles: .\scripts\start_ciryn.ps1 -NoBrowser | -Mode dev | -ApiPort 8000 -WebPort 3000
+
+# 3. (Alternativa multiplataforma en Python):
 uv run python scripts/start_ciryn_local.py
 # Abrir en el navegador: http://127.0.0.1:3000
 
-# 3. (Alternativa en dos terminales separadas)
+# 4. (Alternativa en dos terminales separadas):
 # Terminal 1: uv run ciryn-api
 # Terminal 2: cd C:\Projects\CIRYN-1\frontend; npm run start
 ```

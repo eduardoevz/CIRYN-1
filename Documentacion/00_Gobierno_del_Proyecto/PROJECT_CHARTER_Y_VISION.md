@@ -3,9 +3,9 @@
 
 - **Proyecto:** CIRYN-1 (Large Language Model propio de CIRYN)
 - **Organización:** CIRYN — Artificial Intelligence Research & Development
-- **Fase de creación:** Fase 0 (Investigación y Planificación)
-- **Fecha:** 2026-11-28
-- **Estado:** Borrador inicial pendiente de aprobación humana
+- **Fase de creación:** Fase 0 (Investigación y Planificación) · **Cerrado y verificado en Fase 11 (`v1.0.0-beta`)**
+- **Fecha:** 2026-11-28 *(actualización final de cierre: 2026-12-01)*
+- **Estado:** **Cerrado y certificado — `CIRYN-1-small-v1.0.0-beta` (`BETA_APPROVED` 4/4 criterios §30.2)**
 
 ---
 
@@ -79,6 +79,28 @@ Las capacidades se construyen y evalúan por separado:
 
 ---
 
-## 4. Trazabilidad de los 20 Documentos Obligatorios
+## 4. Trazabilidad de los 20 Documentos Obligatorios y Verificación Final Beta (`v1.0.0-beta`)
 
-La matriz completa de responsabilidad, ruta y fase de cada uno de los 20 documentos obligatorios de la Sección 18 del Prompt Maestro reside en la Sección 29 del [Plan Maestro de Implementación](../../Fases%20de%20implementacion/00_Plan_Maestro/PLAN_MAESTRO_CIRYN_1.md).
+La matriz completa de responsabilidad, ruta y fase de los 20 documentos obligatorios reside en la Sección 29 del [Plan Maestro de Implementación](../../Fases%20de%20implementacion/00_Plan_Maestro/PLAN_MAESTRO_CIRYN_1.md) y su auditoría final (`20/20` presentes y verificados) en [AUDITORIA_FINAL_BETA.md](../05_Evaluacion/AUDITORIA_FINAL_BETA.md).
+
+### 4.1. Estado de Cumplimiento de Requisitos al Cierre de Fase 11 (`2026-12-01`)
+
+| ID | Resultado Medido y Verificado | Estado |
+| :--- | :--- | :---: |
+| **RF-01** | `CIRYN-Tok-v1` (`V=16,384`, NFC, `0 UNK`, `210/210` round-trip, 16 tokens ChatML, SHA-256 `7ae9dbf6...`) | **Verificado (Fase 02)** |
+| **RF-02** | `dataset_v1` (`250.53M` tokens `uint16` `mmap`, `54.86% ES / 45.14% EN`, MinHash + PII + `0` overlap) | **Verificado (Fase 03)** |
+| **RF-03** | `CIRYNTransformer` modular (RoPE, Pre-RMSNorm, SwiGLU, MHA/GQA, Weight Tying, `Small=10,621,184` params) | **Verificado (Fase 04)** |
+| **RF-04** | `EXP-06-PRETRAIN-SMALL-001` (`212,008,960` tokens Chinchilla $20N$, `31.59 h`, `0` NaN, `val_es/en` PPL `45.32/54.08`) | **Verificado (Fases 05–06)** |
+| **RF-05** | Checkpointing atómico dual `.safetensors` + `trainer_state.pt` + SHA-256; `11/11` reanudaciones exactas en Fase 06 | **Verificado (Fases 05–06)** |
+| **RF-06** | `EXP-07-EVAL-BASE-001` (`test_es PPL 47.43`, `test_en PPL 53.58`, ratio `0.885`, Puerta Alpha `4/4`) | **Verificado (Fase 07)** |
+| **RF-07** | `EXP-08-SFT-SMALL-001/002` (`loss_mask=-100`, `15%` replay, `im_end 95.0%` / `92.5%` prod, drift `+0.2426` nats) | **Verificado (Fase 08)** |
+| **RF-08** | `CIRYNGenerator` con KV-cache (`165.9 tok/s`, paridad exacta), `no_repeat_ngram_size=4` (`rep-4=0.00%`) y UTF-8 lossless | **Verificado (Fase 09)** |
+| **RF-09** | CLI `ciryn-chat` + API FastAPI local (`127.0.0.1:8000`) JSON/SSE, candado `429` y `100/100` generaciones sin fugas | **Verificado (Fase 09)** |
+| **RF-10** | `CIRYN-1 Studio` (`frontend/`, Next.js 15.5 + React 19 + TS `strict`), `localStorage`, SSE + `AbortController`, E2E en vivo | **Verificado (Fases 10–11)** |
+| **RNF-01** | Pico RAM medido: `1,106.8 MB` en pretraining, `1,589.6 MB` en SFT, `571.2 MB` API+Web (muy por debajo de `3.0 GB`) | **Cumplido** |
+| **RNF-02** | Huella total local en `C:\Projects\CIRYN-1`: **`5.40 GB`** (`<= 30 GB`) | **Cumplido** |
+| **RNF-03** | 12 sesiones acotadas con lanzadores `.bat`, `STOP_REQUESTED.flag`, 4 hilos CPU y `0` cierres térmicos | **Cumplido** |
+| **RNF-04** | Semillas fijas, configs congeladas y 10 experimentos formales (`EXP-02`..`EXP-11`) registrados en `experiments/` | **Cumplido** |
+| **RNF-05** | `.safetensors` zero-pickle + SHA-256, `0` secretos/binarios en 322 rutas Git, API exclusiva en `127.0.0.1` | **Cumplido** |
+| **RNF-06** | `77/77` `pytest` Python + `0` `ruff` + `0` `mypy` (50 archivos) + `6/6` tests Node + `0` `tsc`/`eslint` | **Cumplido** |
+| **RNF-07** | Arquitectura y entrenador agnósticos (`cpu`/`cuda`) + perfiles GQA `Plus` (`18.88M`) y `Exp` (`42.22M`) listos | **Cumplido** |

@@ -37,6 +37,15 @@ Toda versión publicada del modelo debe enlazar explícitamente a:
 
 ## 2. Historial de Cambios (Changelog)
 
+### `[1.0.0-beta]` — 2026-12-01 (Fase 11: Integración Final, Auditoría Integral y Certificación `CIRYN-1 Beta`)
+- **Estado:** **Puerta oficial `CIRYN-1 Beta` (§30.2) APROBADA (`4/4` criterios — `BETA_APPROVED`)**; release **`CIRYN-1-small-v1.0.0-beta`** promovido, verificado en vivo (CLI + FastAPI SSE + `CIRYN-1 Studio`), respaldado y comprobado por SHA-256 físico en Google Drive (`05_Releases_Safetensors/CIRYN-1-small-v1.0.0-beta/`), y etiquetado con el tag anotado **`v1.0.0-beta`** en GitHub.
+- **Añadido y certificado:**
+  - Script reproducible de auditoría integral `scripts/audit_beta_release.py` (`EXP-11-EVAL-BETA-FINAL`): `20/20` documentos obligatorios, `0` secretos y `0` artefactos prohibidos en `322` rutas históricas de Git, `3/3` descargas físicas SHA-256 desde Google Drive, y evaluación consolidada de producción (`no_repeat_ngram_size = 4`: **`im_end = 92.50%`**, **`rep-4 = 0.00%`** en las 8 categorías, `rep-2 = 2.96%`, `distinct-2 = 97.04%`, `123.02 tok/s`, `test_es/en PPL 60.60 / 68.14`, drift `+0.2426` nats).
+  - Release inmutable **`CIRYN-1-small-v1.0.0-beta`** (`42,492,304` B, SHA-256 `4098affbec386f84f5b843f8561b480611e257a26da048666b71a2fb519d9869`, paridad tensorial exacta con `v0.6.1-sft`, preservando intactas todas las versiones previas `v0.5.0-pretrain`, `v0.5.0-alpha`, `v0.6.0-sft`, `v0.6.1-sft`), respaldado en Drive (`folder_id: 16m6R9kyfU9OUXQXLhOdwxFInqVNO6Etv`, `model.safetensors ID: 1vXvpeNtQ09na9WSKg6boCe_D7QWxtzKf`).
+  - Lanzador de 1 comando para Windows PowerShell `scripts/start_ciryn.ps1` (levanta API + `CIRYN-1 Studio` y abre `http://127.0.0.1:3000`).
+  - Configuración por defecto actualizada a `CIRYN-1-small-v1.0.0-beta` (`configs/base.yaml`, `configs/infer/default.yaml`, `src/ciryn/config/schema.py`, fallback UI en `frontend/`), validada con regresión completa (`77/77` `pytest`, `0` `ruff`/`mypy`, `6/6` frontend `node --test`, `0` `tsc`/`eslint`, `next build` y E2E Beta en vivo con `571.22 MB` RAM combinada).
+  - Documentación final cerrada: `AUDITORIA_FINAL_BETA.md`, `MODEL_CARD_CIRYN_1.md` (#18 final `1.0.0-beta`), cierre de #1/#2/#3, #14, #15, #16, #17, #19, #20, `README.md`, `AGENTS.md` e `INFORME_CIERRE_FASE_11.md`.
+
 ### `[0.10.0-app]` — 2026-12-01 (Fase 10: Aplicación Conversacional Local — CIRYN-1 Studio Next.js)
 - **Estado:** Fase 10 completada, compilada y verificada E2E en vivo (`npm run test` `6/6`, `tsc --noEmit` `0`, `npm run lint` `0`, `next build` `19.5 kB` / `122 kB` First Load JS, `77/77` Python `pytest`, RAM combinada FastAPI + `next start` = **`570.7 MB`**).
 - **Añadido:**
