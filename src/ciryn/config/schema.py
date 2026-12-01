@@ -14,7 +14,7 @@ class ProjectMetadata(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     name: str = Field(default="CIRYN-1", min_length=1)
-    version: str = Field(default="0.1.0-env", min_length=1)
+    version: str = Field(default="1.0.0-beta", min_length=1)
     seed: int = Field(default=42, ge=0, le=2**31 - 1)
     languages: tuple[str, ...] = Field(default=("es", "en"), min_length=1)
 
@@ -451,7 +451,7 @@ class InferenceConfig(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    release_dir: Path = Path("checkpoints/releases/CIRYN-1-small-v0.6.1-sft")
+    release_dir: Path = Path("checkpoints/releases/CIRYN-1-small-v1.0.0-beta")
     tokenizer_dir: Path = Path("artifacts/tokenizer/ciryn_tok_v1")
     verify_checksums: bool = True
     default_language: Literal["es", "en"] = "es"

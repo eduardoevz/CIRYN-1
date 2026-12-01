@@ -255,7 +255,7 @@ export function InspectorPanel({
 
             <div className="space-y-1">
               <div className="font-mono-tabular break-all text-xs font-medium text-[var(--ink-primary)]">
-                {modelInfo?.release_version ?? "CIRYN-1-small-v0.6.1-sft"}
+                {modelInfo?.release_version ?? "CIRYN-1-small-v1.0.0-beta"}
               </div>
               <div className="font-mono-tabular text-[11px] text-[var(--ink-secondary)]">
                 {modelInfo

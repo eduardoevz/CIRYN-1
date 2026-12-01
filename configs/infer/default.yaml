@@ -1,6 +1,6 @@
-# Configuracion oficial de inferencia local y API FastAPI - Fase 09 (CIRYN-1)
+# Configuracion oficial de inferencia local y API FastAPI - CIRYN-1 Beta (v1.0.0-beta)
 inference:
-  release_dir: "checkpoints/releases/CIRYN-1-small-v0.6.1-sft"
+  release_dir: "checkpoints/releases/CIRYN-1-small-v1.0.0-beta"
   tokenizer_dir: "artifacts/tokenizer/ciryn_tok_v1"
   verify_checksums: true
   default_language: "es"

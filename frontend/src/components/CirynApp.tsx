@@ -373,7 +373,7 @@ export function CirynApp() {
         activeId={activeConversation.id}
         language={prefs.language}
         health={health}
-        releaseVersion={modelInfo?.release_version ?? "CIRYN-1-small-v0.6.1-sft"}
+        releaseVersion={modelInfo?.release_version ?? "CIRYN-1-small-v1.0.0-beta"}
         isGenerating={isStreaming}
         isMobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}

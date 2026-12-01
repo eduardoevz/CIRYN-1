@@ -1,7 +1,7 @@
 # Configuracion base oficial de CIRYN-1 (Unica fuente de verdad - Regla 7)
 project:
   name: "CIRYN-1"
-  version: "0.1.0-env"
+  version: "1.0.0-beta"
   seed: 42
   languages:
     - "es"

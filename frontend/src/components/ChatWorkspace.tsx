@@ -216,7 +216,7 @@ export function ChatWorkspace({
                 <div className="inline-flex items-center gap-2 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent)]">
                   <Cube size={14} weight="duotone" />
                   <span className="font-mono-tabular">
-                    {modelInfo?.release_version ?? "CIRYN-1-small-v0.6.1-sft"}
+                    {modelInfo?.release_version ?? "CIRYN-1-small-v1.0.0-beta"}
                   </span>
                 </div>
                 <h2 className="text-xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-2xl">
