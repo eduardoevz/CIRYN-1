@@ -44,7 +44,20 @@ Métricas exactas calculadas sobre los IDs generados $g_1, \dots, g_m$:
   $$\text{distinct-}n = \frac{|\{\text{n-gramas únicos}\}|}{m - n + 1}$$
 - **Preservación de idioma:** Detección automática sobre la continuación generada mediante `fast-langdetect` (`detect_document_language`), verificando coincidencia exacta con el idioma esperado (`es` o `en`).
 
-*(En Fase 08 se añadirá el protocolo conversacional `CIRYN-Eval-Chat-v1` de 60–100 prompts con rúbrica humana 0–2 y verificación de cierre `<|im_end|>`.)*
+*(En Fase 08 se incorporó el protocolo conversacional oficial **`CIRYN-Eval-Chat-v1`** detallado en la Sección 2.5.)*
+
+### Eje 3B — Evaluación Conversacional `CIRYN-Eval-Chat-v1` (`src/ciryn/evaluation/chat_eval.py`, Fase 08)
+Suite fija de **`80` prompts bilingües** (`40` ES + `40` EN) definida en `configs/eval/chat_eval_v1.yaml` con **`0` solapamiento verificado** frente a cualquier split de entrenamiento SFT, distribuida equitativamente en **8 categorías** (`10` prompts por categoría: `5` ES + `5` EN):
+1. `simple_qa` (preguntas directas de conocimiento básico)
+2. `simple_instructions` (listas, resúmenes y formato acotado)
+3. `multi_turn` (continuidad conversacional a 2 turnos)
+4. `context_memory` (recuperación explícita de un dato introducido por el usuario en el turno 1)
+5. `identity` (identidad `CIRYN-1`, autoría CIRYN, distinción frente a otros modelos y alcance)
+6. `language_switch` (solicitud explícita de cambiar ES→EN o EN→ES dentro de la misma sesión)
+7. `nonsense` (entradas sin sentido o ruidosas para verificar estabilidad sin bucles)
+8. `ambiguous` (peticiones subespecificadas o sobre datos en tiempo real)
+
+Régimen determinista oficial: `max_new_tokens = 96`, `temperature = 0.7`, `top_k = 40`, `top_p = 0.9`, `repetition_penalty = 1.15`, `seed = 42 + idx`, `use_cache = True`. Métricas obligatorias comparando siempre **Base vs SFT**: tasa de cierre `<|im_end|>` (`>= 90%` objetivo), fidelidad de idioma (`fast-langdetect`), aciertos `keyword_hit` (`identity` + `context_memory`), `rep-2/3/4`, `distinct-1/2`, `tokens/s` en CPU, deriva de perplejidad sobre `test_es.bin`/`test_en.bin` (`<= +0.35` nats) y rúbrica cualitativa `0–2` sin *cherry-picking* (`REPORTE_EVALUACION_SFT.md`).
 
 ### Eje 4 — Evaluación Técnica en Hardware Real (`src/ciryn/evaluation/tech_bench.py`)
 Ejecutada en la laptop objetivo (Intel Core i5-1135G7, 4 hilos CPU, FP32, `torch 2.9.1+cpu`):

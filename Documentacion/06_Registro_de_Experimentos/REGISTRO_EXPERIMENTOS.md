@@ -166,3 +166,42 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 - **Benchmarks técnicos en CPU real:** Carga+SHA-256 **`0.285 s`** (`40.52 MB`), TTFT **`11.2 / 24.2 / 43.5 ms`** (`32 / 128 / 256` tok), KV-cache **`143.80 tok/s`** vs sin cache `53.50 tok/s` (**`2.69×`**, `exact_token_parity = true`), pico **`448.80 MB` RSS**, prueba de resistencia **`100/100`** generaciones seguidas (`0` fallos, `rss_delta = -13.23 MB`).
 - **Release promovido y respaldado:** **`CIRYN-1-small-v0.5.0-alpha`** (`SHA-256 2fbc89cf...`), respaldado en Google Drive `CIRYN-1-Backups/05_Releases_Safetensors/CIRYN-1-small-v0.5.0-alpha/` (`ID: 1h-aQ3MYiiknWcbo30LbC-bDzLBejZYNE`, `model.safetensors` ID `1mhHYFgj1ZxWpn9bweRDRhRQefSIG9Wa0`).
 - **Veredicto:** **Puerta `CIRYN-1 Alpha` APROBADA (4/4 criterios)** → **GO para Fase 08 (SFT)**.
+
+---
+
+## Ficha Detallada: `EXP-08-SFT-DATA-001` y `EXP-08-SFT-DATA-002` (Curaduría `sft_v1` y `sft_v1_stage2`)
+
+- **Identificadores:** `EXP-08-SFT-DATA-001` (`2026-11-30T21:06:54Z`) y `EXP-08-SFT-DATA-002` (`2026-11-30T23:23:24Z`)
+- **Scripts y configs:** `scripts/prepare_sft_data.py` (`configs/sft/sft_small_v1.yaml`) y `scripts/prepare_sft_stage2.py` (`configs/sft/sft_small_v1_stage2.yaml`)
+- **Fuentes verificadas (Regla 11):** `OpenAssistant/oasst2` (`Apache 2.0`), `CohereLabs/aya_dataset` (`Apache 2.0`), `databricks/databricks-dolly-15k` (`CC BY-SA 3.0`, aprobada en Fase 0) y `data_curated/ciryn_identity_es_en.jsonl` (`Proprietary-CIRYN`, `320` conv.: `160` ES + `160` EN).
+- **Resultados `sft_v1` (`seed=42`):** `train.jsonl` = **`12,273`** conversaciones (**`54.65% ES / 45.35% EN`**, `2,591,884` tokens totales, `1,398,972` tokens supervisados, `7.04%` identidad CIRYN-1); `val_es` = `300`, `val_en` = `300`, `test` = `400`; `eval_chat_overlap_verified = 0`.
+- **Resultados `sft_v1_stage2` (`seed=142`):** Derivado conciso (`<= 96` tokens supervisados externos + ponderación calibrada de curados solo en `train`, incluyendo `system_prompt` en idioma inicial para `language_switch`): `train.jsonl` = **`8,411`** conversaciones (**`51.41% ES / 48.59% EN`**, `1,121,884` tokens totales, `294,604` supervisados); `val_es`/`val_en`/`test` **byte-idénticos** a `sft_v1`; `eval_chat_overlap_verified = 0`, `heldout_split_overlap_verified = 0` (`156` coincidencias de prompt descartadas).
+
+---
+
+## Ficha Detallada: `EXP-08-SFT-SMALL-001` y `EXP-08-EVAL-CHAT-001` (SFT Stage-1 — `v0.6.0-sft`)
+
+- **Identificadores:** `EXP-08-SFT-SMALL-001` (`2026-11-30T21:07:27Z → 23:12:52Z`, `2.09 h` reloj, `1,471.8 tok/s`, pico `1,589.6 MB` RSS) y `EXP-08-EVAL-CHAT-001` (`2026-11-30T23:15:24Z`)
+- **Inicialización (inmutable, SHA-256 verificado antes y después):** `CIRYN-1-small-v0.5.0-alpha` (`2fbc89cf...`)
+- **Hiperparámetros:** `sft_v1` (`12,273` conv.), `3` épocas (`1,149` pasos, `B=2`, `grad_accum=16`), `lr_max=8e-5 → 8e-6`, `warmup=6%`, `weight_decay=0.01`, `replay=0.0`, `loss_mask = -100`.
+- **Métricas de entrenamiento (`0` NaN):** `val_sft_mean` bajó **`3.6515 → 3.2567`** (`val_sft_es PPL 32.08 → 20.64`, `val_sft_en PPL 46.28 → 32.66`); `val_pretrain_drift = +0.2640` nats (`<= 0.35`); `test_es PPL = 60.80` (`4.1076`), `test_en PPL = 68.37` (`4.2250`) → drift `+0.2460` nats vs Alpha.
+- **Evaluación `CIRYN-Eval-Chat-v1` (80 prompts, `max_new_tokens=96`):** `im_end_closure_rate` `0.00% → 66.25%` (`91.25%` al diagnosticar con `max_new_tokens=256`, probando que los `27/27` cierres omitidos fueron cortes en el token 96 por respuestas largas), `language_match = 87.5%`, `rep-2` `15.16% → 4.42%`, `distinct-2` `84.84% → 95.58%`, `keyword_hit = 10.0%`.
+- **Release exportado y respaldado:** `CIRYN-1-small-v0.6.0-sft` (`40.52 MB`, SHA-256 `ff43339c...`), Google Drive `04_Checkpoints_SFT/CIRYN-1-small-v0.6.0-sft/` (`ID: 1PQg59hwdNln20LRl0eSuN9W4s6nvyiZG`).
+- **Decisión técnica:** Al quedar `im_end@96 = 66.25% < 90%`, se activó la contingencia pre-autorizada `EXP-08-SFT-SMALL-002`.
+
+---
+
+## Ficha Detallada: `EXP-08-SFT-SMALL-002` y `EXP-08-EVAL-CHAT-002` (Contingencia Stage-2 + 15% Replay — `v0.6.1-sft` GANADOR)
+
+- **Identificadores:** `EXP-08-SFT-SMALL-002` (`2026-11-30T23:23:39Z → 2026-12-01T00:12:44Z`, `49 min`, pico `1,441.5 MB` RSS, `0` NaN) y `EXP-08-EVAL-CHAT-002` (`2026-12-01T00:15:01Z`)
+- **Inicialización (inmutable, SHA-256 verificado):** `CIRYN-1-small-v0.6.0-sft` (`ff43339c...`)
+- **Hiperparámetros:** `sft_v1_stage2` (`8,411` conv. concisas), `2` épocas (`524` pasos, `B=2`, `grad_accum=16`), `lr_max=4e-5 → 4e-6`, `warmup=8%`, **`pretrain_replay_ratio = 0.15`**, mejor checkpoint **`step_131` (época `0.5`)**.
+- **Métricas anti-olvido (`15%` replay):** `val_pretrain_drift` adicional = **`-0.0041` nats** (`step_131`) y `+0.0067` (`step_524`); en `test_es`/`test_en` nunca vistos: **`test_es PPL = 60.60` (`4.1043`)**, **`test_en PPL = 68.14` (`4.2215`)** → drift total **`+0.2426` nats vs Alpha** (mejor retención que Stage-1).
+- **Evaluación oficial `CIRYN-Eval-Chat-v1` (80 prompts, `max_new_tokens=96`, Base vs `v0.6.1-sft`):**
+  - Cierre `<|im_end|>`: **`0.00% → 95.00%`** (**`95.0% ES` / `95.0% EN`**, `76/80` turnos; supera `>= 90%`).
+  - Fidelidad de idioma: **`77.50% → 90.00%`** (`language_switch` **`0% → 30%`**; `100%` en 6/7 categorías monolingües).
+  - Aciertos `keyword_hit` (`identity` + `context_memory`): **`10.0% → 30.0%`** (**3×**; `context_memory = 40%`, `identity = 20%`).
+  - Anti-repetición y diversidad: **`rep-2` `15.16% → 4.80%` (3.16×)**, **`rep-4` `8.45% → 2.32%` (3.64×)**, `distinct-1` `69.03% → 87.58%`, `distinct-2` `84.84% → 95.19%`.
+  - Rendimiento CPU real: **`98.65 tok/s`**, **`412.9 MB` RSS**.
+- **Release ganador exportado y respaldado (Reglas 17 y 18):** **`CIRYN-1-small-v0.6.1-sft`** (`40.52 MB`, SHA-256 `12b864fade8b1c973396f5e53d5fc75513c13be20547dbea39b350cc01914119`), respaldado y verificado (`8/8` archivos) en Google Drive `CIRYN-1-Backups/04_Checkpoints_SFT/CIRYN-1-small-v0.6.1-sft/` (`ID: 1Rinevwb8-RLVnObY8Wazo9GndmHOmOrZ`, `model.safetensors` ID `14aDi_YAw5tBGKlG7odE2zZAad8JmekhN`).
+- **Veredicto:** **Fase 08 APROBADA** → listo para revisión humana y autorización de **Fase 09 (Motor de Inferencia CLI + API FastAPI)**.

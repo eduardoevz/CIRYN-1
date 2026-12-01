@@ -37,6 +37,16 @@ Toda versión publicada del modelo debe enlazar explícitamente a:
 
 ## 2. Historial de Cambios (Changelog)
 
+### `[0.6.1-sft]` — 2026-12-01 (Fase 08: Ajuste Conversacional Bilingüe SFT — `CIRYN-1-small-v0.6.1-sft`)
+- **Estado:** Fase 08 completada y verificada (`63/63` tests `pytest`, `ruff` y `mypy` sin errores); ambos releases SFT (`v0.6.0-sft` y ganador `v0.6.1-sft`) respaldados y verificados en Google Drive (`04_Checkpoints_SFT/`); `v0.5.0-alpha` preservado bit-a-bit intacto (Regla 17).
+- **Añadido:**
+  - Esquema `SFTConfig` en `src/ciryn/config/schema.py`, perfiles congelados `configs/sft/sft_small_v1.yaml` y `configs/sft/sft_small_v1_stage2.yaml`, y suite fija `configs/eval/chat_eval_v1.yaml` (`CIRYN-Eval-Chat-v1`: 80 prompts ES/EN en 8 categorías).
+  - Micro-corpus propio curado `data_curated/ciryn_identity_es_en.jsonl` (`320` conversaciones ES/EN con `0` solapamiento frente a `CIRYN-Eval-Chat-v1`).
+  - Módulos `src/ciryn/data/sft_dataset.py` (`CIRYN ChatML v1`, `loss_mask = -100`, padding dinámico y truncamiento seguro), `src/ciryn/training/sft_trainer.py` (`CIRYNSFTTrainer` con monitoreo anti-olvido y replay opcional), `src/ciryn/evaluation/chat_eval.py`, scripts `scripts/prepare_sft_data.py`, `scripts/prepare_sft_stage2.py`, `scripts/train_sft.py`, `scripts/evaluate_chat.py` y pruebas `tests/test_sft.py`.
+  - Curaduría auditable `EXP-08-SFT-DATA-001` (`sft_v1`: `12,273` conv. train, `54.65% ES / 45.35% EN`, `0` fuga) y `EXP-08-SFT-DATA-002` (`sft_v1_stage2`: `8,411` conv. concisas, `0` fuga con `val`/`test`/`chat_eval`).
+  - Entrenamiento Stage-1 `EXP-08-SFT-SMALL-001` (`CIRYN-1-small-v0.6.0-sft`, `val_sft_mean 3.6515 → 3.2567`, `im_end@96 = 66.25%` / `@256 = 91.25%`) y contingencia pre-autorizada Stage-2 + `15%` replay `EXP-08-SFT-SMALL-002` → release ganador **`CIRYN-1-small-v0.6.1-sft`** (`40.52 MB`, SHA-256 `12b864fa...`, Drive `1Rinevwb8-RLVnObY8Wazo9GndmHOmOrZ`): **`95.0%` cierre `<|im_end|>`** (`95% ES / 95% EN`), **`90.0%` idioma** (`language_switch 0% → 30%`), **`30.0%` `keyword_hit` (3×)**, **`rep-2 = 4.80%` (3.16× menor)**, **`distinct-2 = 95.19%`**, **`98.65 tok/s`**, `412.9 MB` RSS y drift controlado **`+0.2426` nats** en `test_es`/`test_en`.
+  - `REPORTE_EVALUACION_SFT.md`, `REGISTRO_INCIDENCIAS_FASE_08.md`, actualización de Docs #7, #8, #11, #14, #18, #19, `AGENTS.md` e `INFORME_CIERRE_FASE_08.md`.
+
 ### `[0.5.0-alpha]` — 2026-11-30 (Fase 07: Evaluación Formal del Modelo Base y Certificación `CIRYN-1 Alpha`)
 - **Estado:** Puerta oficial **CIRYN-1 Alpha APROBADA (`4/4` criterios §30.1)** con dictamen **`GO` para Fase 08 (SFT)**; `57/57` tests `pytest`, `ruff` y `mypy` verdes; release **`CIRYN-1-small-v0.5.0-alpha`** respaldado en Google Drive (`05_Releases_Safetensors/`) y sincronizado en GitHub.
 - **Añadido:**

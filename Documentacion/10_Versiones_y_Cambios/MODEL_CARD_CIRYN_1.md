@@ -1,68 +1,63 @@
-# MODEL CARD — CIRYN-1 (`CIRYN-1-small-v0.5.0-alpha`)
+# MODEL CARD — CIRYN-1 (`CIRYN-1-small-v0.6.1-sft`)
 ## Documento Obligatorio #18 — `Documentacion/10_Versiones_y_Cambios/`
 
-- **Versión del documento:** `0.5.0-alpha` *(Borrador inicial al cierre de Fase 07; se actualizará tras SFT en Fase 08 y versión final en Fase 11 — Beta)*
-- **Fecha:** 2026-11-30
+- **Versión del documento:** `0.6.1-sft` *(Actualizado al cierre de Fase 08 — SFT Conversacional Bilingüe; versión previa `0.5.0-alpha` preservada intacta; se cerrará como Beta en Fase 11)*
+- **Fecha:** 2026-12-01
 - **Organización:** CIRYN Artificial Intelligence Research & Development
 - **Gobernanza:** Regla 11, Regla 16, Regla 17 y Regla 18
 
 ---
 
-## 1. Identificación del Modelo
+## 1. Identificación del Modelo y Linaje Inmutable
 
 | Campo | Valor verificado |
 | :--- | :--- |
-| **Nombre y versión** | **`CIRYN-1-small-v0.5.0-alpha`** *(modelo base preentrenado, aún sin SFT)* |
-| **Tipo de modelo** | Transformer Decoder-only autoregresivo entrenado **100% desde pesos aleatorios** |
-| **Arquitectura** | `CIRYNTransformer` (PyTorch puro): `L = 8` capas, `d_model = 256`, `n_heads = 4`, `n_kv_heads = 4`, `d_ff = 704`, `T = 512`, `RoPE` ($\theta = 10{,}000$), `Pre-RMSNorm`, `SwiGLU`, `Weight Tying`, `bias = False` |
+| **Nombre y versión activa** | **`CIRYN-1-small-v0.6.1-sft`** *(Asistente conversacional bilingüe SFT Stage-2 + 15% replay)* |
+| **Linaje de pesos (Regla 17)** | Inicialización aleatoria → `v0.5.0-alpha` (`2fbc89cf...`, 212M pretraining) → `v0.6.0-sft` (`ff43339c...`, Stage-1 3 ép.) → **`v0.6.1-sft`** (`12b864fa...`, Stage-2 + 15% replay) |
+| **Tipo de modelo** | Transformer Decoder-only autoregresivo entrenado **100% desde cero** (pretraining + SFT propios) |
+| **Arquitectura** | `CIRYNTransformer` (PyTorch puro): `L = 8`, `d_model = 256`, `n_heads = 4`, `n_kv_heads = 4`, `d_ff = 704`, `T = 512`, `RoPE` ($\theta = 10{,}000$), `Pre-RMSNorm`, `SwiGLU`, `Weight Tying`, `bias = False` |
 | **Parámetros exactos** | **`10,621,184`** únicos (`4,194,304` embeddings compartidos + `6,426,880` bloques/norm) |
-| **Tokenizador propio** | **`CIRYN-Tok-v1`** (Byte-Level BPE, `V = 16,384`, Unicode NFC, 0 `[UNK]`, 16 tokens ChatML `0..15`, SHA-256 `7ae9dbf6ac511e3b4a996cd05419a745a6873f77d6a3cf504deb95ba9c80ca29`) |
-| **Idiomas** | Bilingüe **Español (ES)** e **Inglés (EN)** (mezcla `54.86% ES / 45.14% EN`) |
-| **Formato de pesos** | `.safetensors` FP32 (`40.52 MB`, cero pickle) |
-| **SHA-256 (`model.safetensors`)** | `2fbc89cf65e8d450592cdc5db73ec2915e6af227c25f24046b2462486a1ede67` |
-| **Respaldo externo (Regla 18)** | Google Drive `CIRYN-1-Backups/05_Releases_Safetensors/CIRYN-1-small-v0.5.0-alpha/` (`ID: 1h-aQ3MYiiknWcbo30LbC-bDzLBejZYNE`) |
+| **Tokenizador y plantilla** | **`CIRYN-Tok-v1`** (`V = 16,384`, SHA-256 `7ae9dbf6...`) + **`CIRYN ChatML v1`** (`<\|im_start\|>`, `<\|system\|>`, `<\|user\|>`, `<\|assistant\|>`, `<\|im_end\|>`) |
+| **Idiomas** | Bilingüe **Español (ES)** e **Inglés (EN)** |
+| **Formato de pesos** | `.safetensors` FP32 (`40.52 MB`, `42,492,128` B, cero pickle) |
+| **SHA-256 (`model.safetensors`)** | `12b864fade8b1c973396f5e53d5fc75513c13be20547dbea39b350cc01914119` |
+| **Respaldo externo (Regla 18)** | Google Drive `CIRYN-1-Backups/04_Checkpoints_SFT/CIRYN-1-small-v0.6.1-sft/` (`ID: 1Rinevwb8-RLVnObY8Wazo9GndmHOmOrZ`; `v0.5.0-alpha` intacto en `1h-aQ3MYiiknWcbo30LbC-bDzLBejZYNE`) |
 
 ---
 
-## 2. Datos de Entrenamiento y Licencias (`dataset_v1`)
+## 2. Datos de Entrenamiento y Licencias (Pretraining + SFT)
 
-Entrenado exclusivamente sobre **`dataset_v1`** (`250,530,899` tokens `np.uint16`; `train.bin` = `230,015,443` tokens):
-- **Fuentes verificadas y licencias (Regla 11):**
-  - `HuggingFaceFW/fineweb-2` (`spa_Latn`) — `ODC-By 1.0`
-  - `wikimedia/wikipedia` (`20231101.es` y `20231101.en`) — `CC BY-SA 4.0` / `GFDL` *(con atribución obligatoria)*
-  - `HuggingFaceFW/fineweb-edu` (`sample-10BT`) — `ODC-By 1.0`
-  - `HuggingFaceTB/cosmopedia` (`stories`) — `Apache 2.0`
-- **Controles de calidad y privacidad aplicados:** Normalización NFC, filtrado anti-OCR/calidad, validación de idioma (`fast-langdetect >= 0.80`), deduplicación exacta SHA-256 + aproximada MinHash LSH (`0.80`), enmascaramiento de PII (`<EMAIL>`, `<PHONE>`, `<IP>`, Luhn `<CARD>`) con descarte de documentos >5 coincidencias, y descontaminación de 13-gramas (`0` solapamiento verificado con `val`/`test`).
-- **Pretraining ejecutado (`EXP-06-PRETRAIN-SMALL-001`):** `6,470` pasos × `32,768` tok/paso = **`212,008,960` tokens** (óptimo Chinchilla $20N$) en **`31.59 h`** netas sobre CPU Intel Core i5-1135G7 (`12` sesiones reanudables, `0` NaN).
+1. **Pretraining (`dataset_v1`, Fase 03 / `EXP-06-PRETRAIN-SMALL-001`):** `212,008,960` tokens (`54.86% ES / 45.14% EN`, óptimo Chinchilla $20N$) en `31.59 h` sobre CPU local (`FineWeb-2` `ODC-By 1.0`, `Wikipedia ES/EN` `CC BY-SA 4.0/GFDL`, `FineWeb-Edu` `ODC-By 1.0`, `Cosmopedia` `Apache 2.0`). Limpieza NFC, anti-OCR, MinHash LSH, enmascaramiento PII y `0` contaminación verificada con `val`/`test`.
+2. **SFT Conversacional (`sft_v1` + `sft_v1_stage2`, Fase 08 / `EXP-08-SFT-SMALL-001` y `002`):**
+   - Fuentes auditadas: `OpenAssistant/oasst2` (`Apache 2.0`), `CohereLabs/aya_dataset` (`Apache 2.0`), `databricks/databricks-dolly-15k` (`CC BY-SA 3.0`, atribución obligatoria) y `data_curated/ciryn_identity_es_en.jsonl` (`Proprietary-CIRYN`, `320` conversaciones manuales).
+   - Stage-1: `12,273` conversaciones (`54.65% ES / 45.35% EN`), `3` épocas, `loss_mask = -100` en sistema/usuario.
+   - Stage-2: `8,411` conversaciones concisas (`<= 96` tokens supervisados externos + identidad/cambio de idioma calibrados) con **`15%` de replay de `dataset_v1/train.bin`** para contener el olvido catastrófico (`0` solapamiento verificado con `val`/`test`/`CIRYN-Eval-Chat-v1`).
 
 ---
 
-## 3. Resultados de Evaluación Verificados (`EXP-07-EVAL-BASE-001`)
+## 3. Resultados de Evaluación Verificados (Base `v0.5.0-alpha` vs SFT `v0.6.1-sft`)
 
-Evaluado sobre `test_es.bin` y `test_en.bin` estrictamente no vistos (`512` bloques no solapados por idioma = `524,288` tokens):
-
-| Dimensión | Métrica medida |
-| :--- | :--- |
-| **Perplejidad `test_es`** | **`47.43`** (IC95% `[46.00, 48.92]`, loss `3.8594`, `5.568 bits/tok` — mejora **`362.8×`** vs aleatorio) |
-| **Perplejidad `test_en`** | **`53.58`** (IC95% `[52.08, 55.13]`, loss `3.9812`, `5.744 bits/tok` — mejora **`322.4×`** vs aleatorio) |
-| **Paridad bilingüe ES/EN** | Ratio `PPL_ES / PPL_EN = 0.8853` ($\Delta\text{PPL} = -6.15$) |
-| **Fidelidad de idioma (20 prompts)** | **`100.0%` (`10/10` ES + `10/10` EN)** en ambos regímenes |
-| **Repetición y diversidad (muestreo controlado)** | `rep-2 = 3.10%`, `rep-3 = 0.89%`, `rep-4 = 0.41%`, `distinct-1 = 81.28%`, `distinct-2 = 96.91%` |
-| **Velocidad de inferencia CPU (KV-cache)** | **`143.8 tok/s`** (greedy, aceleración **`2.69×`** vs sin cache) / **`119–125 tok/s`** (muestreo controlado) |
-| **Latencia TTFT (32 / 128 / 256 tok)** | **`11.2 ms` / `24.2 ms` / `43.5 ms`** |
-| **Carga + SHA-256 / RAM pico / Estabilidad** | **`0.285 s`** / **`448.8 MB` RSS** / **`100/100`** generaciones seguidas con `0` fallos y `0` fugas |
+| Dimensión | Base `v0.5.0-alpha` (`EXP-07`) | SFT `v0.6.1-sft` (`EXP-08-EVAL-CHAT-002`) |
+| :--- | :---: | :---: |
+| **Perplejidad `test_es` / `test_en` (no vistos)** | `47.43` / `53.58` | **`60.60` / `68.14`** *(drift `+0.2426` nats `<= 0.35`, sin olvido catastrófico)* |
+| **Cierre de turno `<\|im_end\|>` (`CIRYN-Eval-Chat-v1`, 80 prompts)** | `0.00%` (`0/80`) | **`95.00%` (`76/80`: `95.0% ES` / `95.0% EN`)** |
+| **Fidelidad de idioma (80 prompts)** | `77.50%` (`language_switch 0%`) | **`90.00%` (`language_switch 30%`, `100%` en 6/7 cat. monolingües)** |
+| **Aciertos `keyword_hit` (`identity` + `context_memory`)** | `10.00%` | **`30.00%` (`3×`; `context_memory = 40%`, `identity = 20%`)** |
+| **Repetición `rep-2` / `rep-4`** | `15.16%` / `8.45%` | **`4.80%` (`3.16×` menor) / `2.32%` (`3.64×` menor)** |
+| **Diversidad `distinct-1` / `distinct-2`** | `69.03%` / `84.84%` | **`87.58%` / `95.19%`** |
+| **Velocidad CPU (KV-cache) / RAM pico** | `92.1 tok/s` (`143.8` greedy) / `448.8 MB` | **`98.65 tok/s` / `412.9 MB` RSS** |
 
 ---
 
 ## 4. Uso Previsto, Limitaciones Reales y Riesgos (Regla 16)
 
-### Uso previsto de la versión `v0.5.0-alpha`
-- Punto de partida verificado para el ajuste conversacional supervisado (**Fase 08 — SFT**).
-- Investigación, experimentación educativa y demostración de entrenamiento completo desde cero de un LLM bilingüe en CPU local.
+### Uso previsto de `v0.6.1-sft`
+- Motor conversacional local para la CLI y API FastAPI de **Fase 09** y la interfaz web local de **Fase 10**.
+- Demostración transparente, educativa y de investigación de un LLM bilingüe (`10.62M` parámetros) entrenado y alineado 100% desde cero en CPU doméstica.
 
 ### Usos fuera de alcance y limitaciones explícitas
-1. **No es todavía un asistente conversacional:** Esta versión Alpha es un **modelo base de continuación de texto**; aún no ha sido entrenado con pares usuario/asistente ni con cierre de turno `<|im_end|>`.
-2. **Alucinaciones factuales inevitables:** Con `10.62M` parámetros (`40.5 MB`), el modelo inventa con frecuencia fechas, cifras, siglas y hechos históricos/científicos. **No debe utilizarse para asesoramiento médico, legal, financiero ni tareas críticas de precisión factual.**
-3. **Sensibilidad a decodificación *greedy*:** En decodificación *greedy* pura (`T=0, repetition_penalty=1.0`) cae en bucles (`rep-2 = 68.7%`); se recomienda siempre `temperature=0.7–0.8`, `top_k=40`, `top_p=0.9` y `repetition_penalty=1.15`.
-4. **Ventana de contexto acotada:** Máximo `512` tokens totales (prompt + respuesta).
-5. **Sesgos heredados del corpus web/enciclopédico:** Aunque el corpus fue limpiado y filtrado contra PII, puede reflejar sesgos lingüísticos o culturales presentes en fuentes web públicas.
+1. **Frontera real de capacidad (`10.62M` parámetros):** Aunque domina la estructura de turnos (`95%` `<|im_end|>`) y el registro conversacional bilingüe, la precisión factual, el razonamiento lógico multi-paso, el cálculo aritmético y el seguimiento complejo de instrucciones son modestos (rúbrica cualitativa `0.91 / 2.0` en `REPORTE_EVALUACION_SFT.md`).
+2. **Alucinaciones frecuentes:** Inventa con regularidad datos científicos, fechas y cifras, especialmente ante preguntas sobre hechos en tiempo real. **Prohibido para asesoramiento médico, legal, financiero o decisiones críticas.**
+3. **Cambio de idioma y memoria de contexto parciales:** Logra `30%` en `language_switch` y `40%` en `context_memory`; no garantiza retención fiel de todos los detalles del historial.
+4. **Ráfagas residuales de repetición:** En `3/80` casos (`3.75%`) pueden aparecer repeticiones breves; usar siempre `temperature = 0.7`, `top_k = 40`, `top_p = 0.9` y `repetition_penalty = 1.15` (y filtro anti-bucle opcional en Fase 09).
+5. **Ventana de contexto:** Máximo `512` tokens totales (sistema + historial + respuesta).

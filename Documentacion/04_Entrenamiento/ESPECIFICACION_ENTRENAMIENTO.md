@@ -85,3 +85,32 @@ Ejecutada en 2 sesiones consecutivas (`0 → 150` con `--max-session-steps 150` 
 1. **Descenso monótono y sin sobreajuste:** `train_loss` final (`5.8207`) acompaña de cerca a `val_mean_loss` (`5.9274`), sin divergencias ni picos de gradiente (`gnorm` estable entre `0.46` y `0.85`).
 2. **Estabilidad térmica sostenida:** La Sesión 2 (`24.66 min` continuos) promedió **`2,665.9 tok/s`** (promedio acumulado `2,589.1 tok/s`), demostrando que el equipo sostiene alta velocidad sostenida sin colapso térmico ni fugas de RAM.
 3. **Alcance cualitativo honesto a 5M tokens:** Las muestras greedy finales ya generan vocabulario, ortografía (acentos `años`) y separación idiomática correcta (ES permanece en ES, EN permanece en EN), pero exhiben repetición léxica propia de un modelo base diminuto con apenas `5M` tokens (~2.4% de un ciclo Chinchilla) y sin penalización de repetición ni SFT.
+
+---
+
+## 6. Especificación de Ajuste Conversacional Supervisado — SFT (Fase 08)
+
+Implementado en `src/ciryn/data/sft_dataset.py` y `src/ciryn/training/sft_trainer.py` (`scripts/train_sft.py`), con esquema validado `SFTConfig` en `src/ciryn/config/schema.py`.
+
+### 6.1. Plantilla `CIRYN ChatML v1` y Máscara de Pérdida (`loss_mask = -100`)
+Cada conversación se serializa con los tokens especiales congelados de `CIRYN-Tok-v1`:
+`<|im_start|><|system|>\n{sys}<|im_end|>\n<|im_start|><|user|>\n{usr}<|im_end|>\n<|im_start|><|assistant|>\n{asst}<|im_end|>\n`
+
+- **Enmascaramiento estricto:** Las etiquetas objetivo `y` reciben `ignore_index = -100` en todos los tokens de `<|system|>`, `<|user|>`, cabeceras de rol (`<|im_start|><|assistant|>\n`) y relleno `<|pad|>`. El gradiente fluye **exclusivamente** sobre los tokens de contenido de cada turno de `<|assistant|>` y su delimitador de cierre **`<|im_end|>`** (`ID = 5`), validado unitariamente en `tests/test_sft.py`.
+- **Padding dinámico por micro-lote:** `collate_sft_batch` rellena cada micro-batch únicamente hasta el múltiplo de 8 más cercano de su secuencia máxima (`<= 512`), reduciendo FLOPs desperdiciados en CPU.
+- **Truncamiento seguro:** Si una conversación multi-turno excede `512` tokens, se conservan únicamente los pares `(user, assistant)` íntegros desde el inicio; nunca se trunca a mitad de una respuesta del asistente.
+
+### 6.2. Hiperparámetros Oficiales SFT y Control Anti-Olvido (`EXP-08-SFT-SMALL-001` y `002`)
+
+| Parámetro | Stage-1 (`sft_small_v1.yaml` / `EXP-08-SFT-SMALL-001`) | Stage-2 Contingencia (`sft_small_v1_stage2.yaml` / `EXP-08-SFT-SMALL-002`) |
+| :--- | :---: | :---: |
+| Pesos iniciales (inmutables, SHA-256) | `CIRYN-1-small-v0.5.0-alpha` (`2fbc89cf...`) | `CIRYN-1-small-v0.6.0-sft` (`ff43339c...`) |
+| Dataset SFT | `data/sft/v1` (`12,273` conv.) | `data/sft/v1_stage2` (`8,411` conv. concisas `<=96` sup + curadas) |
+| Batch efectivo | `B=2 × grad_accum=16 = 32` conv./paso | `B=2 × grad_accum=16 = 32` conv./paso |
+| Épocas / Pasos totales | `3.0` épocas (`1,149` pasos) | `2.0` épocas (`524` pasos; mejor checkpoint `step_131` = `0.5` ép.) |
+| `lr_max` → `lr_min` (Cosine Warmup) | `8.0e-5` → `8.0e-6` (warmup `6%`) | `4.0e-5` → `4.0e-6` (warmup `8%`) |
+| `weight_decay` / `betas` / `grad_clip` | `0.01` / `(0.9, 0.95)` / `1.0` | `0.01` / `(0.9, 0.95)` / `1.0` |
+| **Replay de pretraining (`train.bin`)** | `0.00` (desactivado) | **`0.15` (15% de micro-lotes)** |
+| Monitoreo anti-olvido (`val_es/en.bin`, `128` bl.) | Cada `0.5` épocas (`max_drift <= 0.35` nats) | Cada `0.5` épocas (`max_drift <= 0.35` nats) |
+| Resultado medido (`val_sft_mean` / `drift` vs Alpha) | **`3.2567`** / `+0.2640` nats (`2.09 h`, `1,589.6 MB` RSS) | **`3.3139`** / **`+0.2599` nats** (`-0.0041` vs Stage-1; `49 min`, `1,441.5 MB` RSS) |
+| Release exportado | `CIRYN-1-small-v0.6.0-sft` (`ff43339c...`) | **`CIRYN-1-small-v0.6.1-sft`** (`12b864fa...`, **GANADOR Fase 08**) |

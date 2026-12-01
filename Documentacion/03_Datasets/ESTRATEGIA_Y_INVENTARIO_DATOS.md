@@ -51,3 +51,28 @@
 | `val_en.bin` | `3,968` | `5,101,981` | `100% EN` | `10.20 MB` | `16,383` | `cbcc63200913ac54` |
 | `test_en.bin` | `3,712` | `5,079,606` | `100% EN` | `10.16 MB` | `16,383` | `18e110589202ca78` |
 | **Total `dataset_v1`** | **`204,250`** | **`250,530,899`** | **~55% ES / ~45% EN** | **`477.85 MB`** | **`<= 16,383`** | Ver `meta.json` |
+
+---
+
+## 4. Corpus Conversacional SFT Bilingüe — `sft_v1` y `sft_v1_stage2` (Fase 08, 2026-11-30)
+
+Construidos de forma auditable con `scripts/prepare_sft_data.py` (`EXP-08-SFT-DATA-001`) y `scripts/prepare_sft_stage2.py` (`EXP-08-SFT-DATA-002`) sobre `CIRYN-Tok-v1` en formato `CIRYN ChatML v1` (`<= 512` tokens, limpieza NFC, filtro de idioma `>= 0.80`, filtro/enmascaramiento PII `<= 5` coincidencias, deduplicación SHA-256 y **`0` solapamiento verificado** con `CIRYN-Eval-Chat-v1` y splits held-out):
+
+### 4.1. Inventario de Fuentes SFT y Licencias (Regla 11)
+
+| # | Fuente SFT | Origen | Licencia | Idiomas | Ejemplos en `sft_v1/train` | Ejemplos en `sft_v1_stage2/train` | Atribución / Restricciones |
+| :-: | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
+| 1 | `oasst2` | `OpenAssistant/oasst2` | **Apache 2.0** | ES + EN | `3,996` (`3,054` ES / `942` EN) | `797` (`645` ES / `152` EN) | Atribución OpenAssistant; solo ramas mejor puntuadas (`deleted=False`, `review_result!=False`). |
+| 2 | `aya_dataset` | `CohereLabs/aya_dataset` | **Apache 2.0** | ES (`spa`) + EN (`eng`) | `4,099` (`3,221` ES / `878` EN) | `3,096` (`2,542` ES / `554` EN) | Atribución Cohere For AI Aya; instrucciones humanas verificadas. |
+| 3 | `dolly_15k` | `databricks/databricks-dolly-15k` | **CC BY-SA 3.0** *(aprobada en Fase 0)* | EN | `3,314` (EN) | `2,290` (EN) | Atribución Databricks Dolly-15k + ShareAlike si se redistribuyen derivados textuales. |
+| 4 | `ciryn_identity_curated` | `data_curated/ciryn_identity_es_en.jsonl` (propio, versionado en Git) | **Proprietary-CIRYN** | ES + EN (`320` únicos: `160` ES / `160` EN) | `864` (`288` únicos × 3; `32` reservados en `val`) | `2,228` (ponderación calibrada por categoría sobre `train` únicamente; `0` fuga con `val`/`test`/`eval`) | Propiedad de CIRYN; redactado manualmente sin destilación de APIs externas. |
+
+### 4.2. Splits Congelados de `sft_v1` y `sft_v1_stage2` (gitignored en `data/sft/`)
+
+| Conjunto | Split | Ejemplos | Balance ES / EN | Tokens totales / Supervisados | SHA-256 (prefijo 16) |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **`sft_v1`** | `train.jsonl` | **`12,273`** | `54.65% ES / 45.35% EN` | `2,591,884` / `1,398,972` | `09874cfcdab3e661` |
+| **`sft_v1_stage2`** | `train.jsonl` *(externos `<=96` tok sup + curados calibrados)* | **`8,411`** | `51.41% ES / 48.59% EN` | `1,121,884` / `294,604` | `96ce1d553d1ccaece` |
+| **Común (`v1` y `v1_stage2` byte-idénticos)** | `val_es.jsonl` | `300` | `100% ES` | Held-out (`284` ext + `16` curados) | `4be0fd3e1da54fe5` |
+| **Común (`v1` y `v1_stage2` byte-idénticos)** | `val_en.jsonl` | `300` | `100% EN` | Held-out (`284` ext + `16` curados) | `f9952382399c331e` |
+| **Común (`v1` y `v1_stage2` byte-idénticos)** | `test.jsonl` | `400` | `50% ES / 50% EN` | Held-out reservado (`0` usado en train) | `9eb6a6e9dae9fef1` |
