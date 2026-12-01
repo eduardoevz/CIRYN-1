@@ -470,12 +470,14 @@ class InferenceConfig(BaseModel):
         min_length=10,
     )
     max_new_tokens: int = Field(default=128, ge=1, le=384)
-    temperature: float = Field(default=0.7, ge=0.0, le=2.0)
-    top_k: int = Field(default=40, ge=0, le=1000)
-    top_p: float = Field(default=0.9, gt=0.0, le=1.0)
+    temperature: float = Field(default=0.45, ge=0.0, le=2.0)
+    top_k: int = Field(default=20, ge=0, le=1000)
+    top_p: float = Field(default=0.85, gt=0.0, le=1.0)
+    min_p: float = Field(default=0.08, ge=0.0, le=1.0)
     repetition_penalty: float = Field(default=1.15, ge=1.0, le=2.0)
     no_repeat_ngram_size: int = Field(default=4, ge=0, le=8)
     use_cache: bool = True
+    use_prefix_cache: bool = True
     host: str = Field(default="127.0.0.1", min_length=1)
     port: int = Field(default=8000, ge=1024, le=65535)
     cors_origins: tuple[str, ...] = ("http://localhost:3000", "http://127.0.0.1:3000")

@@ -49,11 +49,14 @@ describe("cirynApi SSE parser and HTTP client", () => {
       'event: done\ndata: {"model_version":"CIRYN-1-small-v0.6.1-sft","reply":"Soy CIRYN-1.","finish_reason":"im_end","usage":{"prompt_tokens":40,"generated_tokens":3,"total_tokens":43,"truncated_turns":0,"user_message_truncated":false},"timing":{"ttft_ms":18.4,"elapsed_seconds":0.04,"tokens_per_sec":125.0}}\n\n',
     ];
 
-    const fakeFetch: typeof fetch = async () =>
-      new Response(makeChunkedStream(sseChunks), {
+    let capturedBody = "";
+    const fakeFetch: typeof fetch = async (_url, init) => {
+      capturedBody = String(init?.body ?? "");
+      return new Response(makeChunkedStream(sseChunks), {
         status: 200,
         headers: { "Content-Type": "text/event-stream" },
       });
+    };
 
     const deltas: SSEDeltaPayload[] = [];
     let donePayload: SSEDonePayload | null = null;
@@ -63,6 +66,8 @@ describe("cirynApi SSE parser and HTTP client", () => {
         messages: [{ role: "user", content: "¿Quién eres?" }],
         language: "es",
         stream: true,
+        temperature: 0.45,
+        min_p: 0.08,
       },
       {
         onDelta: (d) => deltas.push(d),
@@ -73,6 +78,7 @@ describe("cirynApi SSE parser and HTTP client", () => {
       { baseUrl: "http://127.0.0.1:8000", fetchImpl: fakeFetch }
     );
 
+    assert.equal(JSON.parse(capturedBody).min_p, 0.08);
     assert.equal(deltas.map((d) => d.text).join(""), "Soy CIRYN-1.");
     assert.ok(donePayload);
     assert.equal((donePayload as SSEDonePayload).finish_reason, "im_end");

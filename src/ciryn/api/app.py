@@ -71,6 +71,7 @@ def _resolve_generation_params(req: ChatRequest, cfg: InferenceConfig) -> Genera
         temperature=req.temperature if req.temperature is not None else cfg.temperature,
         top_k=req.top_k if req.top_k is not None else cfg.top_k,
         top_p=req.top_p if req.top_p is not None else cfg.top_p,
+        min_p=req.min_p if req.min_p is not None else cfg.min_p,
         repetition_penalty=(
             req.repetition_penalty
             if req.repetition_penalty is not None
@@ -131,7 +132,13 @@ def create_app(
                     info,
                     system_prompt_es=cfg.system_prompt_es,
                     system_prompt_en=cfg.system_prompt_en,
+                    use_prefix_cache=cfg.use_prefix_cache,
                 )
+                if cfg.use_prefix_cache:
+                    warmed = await anyio.to_thread.run_sync(
+                        runtime.generator.warm_system_prefix_cache
+                    )
+                    log.info("Caché KV de prompts de sistema precalentado: %s", warmed)
                 log.info(
                     "Modelo cargado en API local: %s (SHA256=%s..., %.3f s)",
                     info.release_version,
@@ -141,6 +148,8 @@ def create_app(
             except Exception as exc:  # pragma: no cover - errores de arranque en disco
                 runtime.load_error = str(exc)
                 log.exception("Error cargando el modelo CIRYN-1 al iniciar la API: %s", exc)
+        elif cfg.use_prefix_cache:
+            runtime.generator.warm_system_prefix_cache()
         yield
 
     app = FastAPI(
@@ -209,9 +218,11 @@ def create_app(
                 "temperature": cfg.temperature,
                 "top_k": cfg.top_k,
                 "top_p": cfg.top_p,
+                "min_p": cfg.min_p,
                 "repetition_penalty": cfg.repetition_penalty,
                 "no_repeat_ngram_size": cfg.no_repeat_ngram_size,
                 "use_cache": cfg.use_cache,
+                "use_prefix_cache": cfg.use_prefix_cache,
             },
             disclaimer_es=DISCLAIMER_ES,
             disclaimer_en=DISCLAIMER_EN,

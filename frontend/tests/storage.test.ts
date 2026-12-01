@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   CONVERSATIONS_STORAGE_KEY,
+  PREFERENCES_STORAGE_KEY,
   createConversation,
   deleteConversation,
   deriveTitleFromPrompt,
@@ -80,9 +81,32 @@ describe("local conversation and preference persistence", () => {
     const prefs = loadPreferences(store);
     assert.equal(prefs.theme, "dark");
     assert.equal(prefs.generation.no_repeat_ngram_size, 4);
+    assert.equal(prefs.generation.min_p, 0.08);
     assert.equal(savePreferences({ ...prefs, theme: "light", language: "en" }, store), true);
     const reloaded = loadPreferences(store);
     assert.equal(reloaded.theme, "light");
     assert.equal(reloaded.language, "en");
+
+    // Migración transparente de preferencias v1.0 guardadas sin min_p
+    store.setItem(
+      PREFERENCES_STORAGE_KEY,
+      JSON.stringify({
+        theme: "dark",
+        language: "es",
+        inspectorOpen: true,
+        generation: {
+          max_new_tokens: 128,
+          temperature: 0.7,
+          top_k: 40,
+          top_p: 0.9,
+          repetition_penalty: 1.15,
+          no_repeat_ngram_size: 4,
+          seed: null,
+        },
+      })
+    );
+    const migrated = loadPreferences(store);
+    assert.equal(migrated.generation.min_p, 0.08);
+    assert.equal(migrated.generation.temperature, 0.7);
   });
 });

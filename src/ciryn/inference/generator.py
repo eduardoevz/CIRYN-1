@@ -18,6 +18,7 @@ from ciryn.inference.sampling import (
     apply_repetition_penalty,
     sample_next_token,
 )
+from ciryn.model.attention import KVCache
 from ciryn.model.transformer import CIRYNTransformer
 from ciryn.tokenizer.wrapper import CIRYNTokenizer
 
@@ -110,17 +111,83 @@ class CIRYNGenerator:
         *,
         system_prompt_es: str,
         system_prompt_en: str,
+        use_prefix_cache: bool = True,
+        max_prefix_cache_entries: int = 4,
     ) -> None:
         self.model = model
         self.model.eval()
         self.tokenizer = tokenizer
         self.info = info
+        self.use_prefix_cache = use_prefix_cache
+        self._max_prefix_cache_entries = max(1, max_prefix_cache_entries)
+        self._prefix_kv_cache: dict[tuple[int, ...], tuple[KVCache, ...]] = {}
+        self._prefix_cache_lock = threading.Lock()
         self.chat_manager = ChatContextManager(
             tokenizer,
             max_seq_len=model.config.max_seq_len,
             system_prompt_es=system_prompt_es,
             system_prompt_en=system_prompt_en,
         )
+
+    @property
+    def prefix_cache_size(self) -> int:
+        with self._prefix_cache_lock:
+            return len(self._prefix_kv_cache)
+
+    def clear_prefix_cache(self) -> None:
+        with self._prefix_cache_lock:
+            self._prefix_kv_cache.clear()
+
+    def _encode_system_prefix(self, system_content: str) -> tuple[int, ...]:
+        text = self.tokenizer.format_chat(
+            [{"role": "system", "content": system_content.strip()}],
+            add_generation_prompt=False,
+        )
+        return tuple(self.tokenizer.encode(text))
+
+    def _lookup_prefix_kv(self, prefix_key: tuple[int, ...]) -> tuple[KVCache, ...] | None:
+        with self._prefix_cache_lock:
+            return self._prefix_kv_cache.get(prefix_key)
+
+    def _store_prefix_kv(
+        self, prefix_key: tuple[int, ...], kv: tuple[KVCache, ...]
+    ) -> tuple[KVCache, ...]:
+        with self._prefix_cache_lock:
+            if (
+                prefix_key not in self._prefix_kv_cache
+                and len(self._prefix_kv_cache) >= self._max_prefix_cache_entries
+            ):
+                oldest_key = next(iter(self._prefix_kv_cache))
+                del self._prefix_kv_cache[oldest_key]
+            self._prefix_kv_cache[prefix_key] = kv
+            return kv
+
+    def _get_or_compute_prefix_kv(self, prefix_key: tuple[int, ...]) -> tuple[KVCache, ...]:
+        cached = self._lookup_prefix_kv(prefix_key)
+        if cached is not None:
+            return cached
+
+        with torch.inference_mode():
+            inp = torch.tensor([list(prefix_key)], dtype=torch.long)
+            out = self.model(inp, use_cache=True)
+            assert out.past_key_values is not None
+            computed: tuple[KVCache, ...] = tuple(out.past_key_values)
+        return self._store_prefix_kv(prefix_key, computed)
+
+    def warm_system_prefix_cache(self) -> dict[str, int]:
+        """Precalcula el KV-cache de los prompts de sistema ES y EN para reducir TTFT."""
+        if not self.use_prefix_cache:
+            return {}
+        warmed: dict[str, int] = {}
+        for lang_code, sys_txt in (
+            ("es", self.chat_manager.system_prompt_es),
+            ("en", self.chat_manager.system_prompt_en),
+        ):
+            prefix_key = self._encode_system_prefix(sys_txt)
+            if 0 < len(prefix_key) < self.model.config.max_seq_len:
+                self._get_or_compute_prefix_kv(prefix_key)
+                warmed[lang_code] = len(prefix_key)
+        return warmed
 
     def _select_next_token(
         self,
@@ -141,6 +208,7 @@ class CIRYNGenerator:
             temperature=params.temperature,
             top_k=params.top_k,
             top_p=params.top_p,
+            min_p=params.min_p,
             generator=rng,
         )
 
@@ -152,6 +220,8 @@ class CIRYNGenerator:
         cancel_event: threading.Event | None = None,
         truncated_turns: int = 0,
         user_message_truncated: bool = False,
+        prefix_ids: Sequence[int] | None = None,
+        use_prefix_cache: bool | None = None,
     ) -> Iterator[StreamChunk]:
         """Genera tokens en streaming bajo `torch.inference_mode()` con KV-cache y cancelación."""
         max_ctx = self.model.config.max_seq_len
@@ -163,6 +233,13 @@ class CIRYNGenerator:
         rng: torch.Generator | None = None
         if params.seed is not None:
             rng = torch.Generator(device="cpu").manual_seed(int(params.seed))
+
+        enable_prefix = self.use_prefix_cache if use_prefix_cache is None else use_prefix_cache
+        prefix_key: tuple[int, ...] | None = None
+        if enable_prefix and params.use_cache and prefix_ids:
+            cand = tuple(int(x) for x in prefix_ids)
+            if 0 < len(cand) < len(p_ids) and p_ids[: len(cand)] == list(cand):
+                prefix_key = cand
 
         im_end_id = self.tokenizer.im_end_id
         eos_id = self.tokenizer.eos_id
@@ -184,8 +261,29 @@ class CIRYNGenerator:
 
                 if params.use_cache:
                     if step_idx == 0:
-                        inp = torch.tensor([p_ids], dtype=torch.long)
-                        out = self.model(inp, use_cache=True)
+                        if prefix_key is not None:
+                            cached_kv = self._lookup_prefix_kv(prefix_key)
+                            if cached_kv is not None:
+                                suffix_ids = p_ids[len(prefix_key) :]
+                                inp = torch.tensor([suffix_ids], dtype=torch.long)
+                                out = self.model(inp, past_key_values=cached_kv, use_cache=True)
+                            else:
+                                # Prefill único en frío: extraer los primeros N tokens causales
+                                inp = torch.tensor([p_ids], dtype=torch.long)
+                                out = self.model(inp, use_cache=True)
+                                if out.past_key_values is not None:
+                                    n_pre = len(prefix_key)
+                                    sliced: tuple[KVCache, ...] = tuple(
+                                        (
+                                            k[:, :, :n_pre, :].contiguous(),
+                                            v[:, :, :n_pre, :].contiguous(),
+                                        )
+                                        for k, v in out.past_key_values
+                                    )
+                                    self._store_prefix_kv(prefix_key, sliced)
+                        else:
+                            inp = torch.tensor([p_ids], dtype=torch.long)
+                            out = self.model(inp, use_cache=True)
                     else:
                         inp = torch.tensor([[generated_ids[-1]]], dtype=torch.long)
                         out = self.model(inp, past_key_values=past_kv, use_cache=True)
@@ -253,6 +351,7 @@ class CIRYNGenerator:
         *,
         language: Literal["es", "en"] = "es",
         cancel_event: threading.Event | None = None,
+        use_prefix_cache: bool | None = None,
     ) -> Iterator[StreamChunk]:
         """Prepara el contexto ChatML `<= max_seq_len` y emite tokens en streaming."""
         prepared = self.chat_manager.prepare(
@@ -263,17 +362,23 @@ class CIRYNGenerator:
             temperature=params.temperature,
             top_k=params.top_k,
             top_p=params.top_p,
+            min_p=params.min_p,
             repetition_penalty=params.repetition_penalty,
             no_repeat_ngram_size=params.no_repeat_ngram_size,
             seed=params.seed,
             use_cache=params.use_cache,
         )
+        sys_prefix: tuple[int, ...] | None = None
+        if prepared.kept_messages and prepared.kept_messages[0].role == "system":
+            sys_prefix = self._encode_system_prefix(prepared.kept_messages[0].content)
         return self.stream_tokens(
             prepared.prompt_ids,
             eff_params,
             cancel_event=cancel_event,
             truncated_turns=prepared.truncated_turns,
             user_message_truncated=prepared.user_message_truncated,
+            prefix_ids=sys_prefix,
+            use_prefix_cache=use_prefix_cache,
         )
 
     def generate_chat(
@@ -283,13 +388,18 @@ class CIRYNGenerator:
         *,
         language: Literal["es", "en"] = "es",
         cancel_event: threading.Event | None = None,
+        use_prefix_cache: bool | None = None,
     ) -> GenerationResult:
         """Genera una respuesta conversacional completa reutilizando el mismo motor streaming."""
         chunks: list[str] = []
         token_ids: list[int] = []
         final_chunk: StreamChunk | None = None
         for ch in self.stream_chat(
-            messages, params, language=language, cancel_event=cancel_event
+            messages,
+            params,
+            language=language,
+            cancel_event=cancel_event,
+            use_prefix_cache=use_prefix_cache,
         ):
             if ch.text_delta:
                 chunks.append(ch.text_delta)

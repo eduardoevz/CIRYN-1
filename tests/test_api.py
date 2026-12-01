@@ -105,6 +105,8 @@ def test_health_and_model_info_endpoints() -> None:
         assert info["release_version"] == "CIRYN-1-small-v0.6.1-sft-test"
         assert info["model_sha256"] == "a" * 64
         assert info["default_generation"]["no_repeat_ngram_size"] == 4
+        assert 0.0 <= info["default_generation"]["min_p"] <= 1.0
+        assert info["default_generation"]["use_prefix_cache"] is True
         assert "es" in info["supported_languages"] and "en" in info["supported_languages"]
         assert "CIRYN-1" in info["disclaimer_es"]
 
@@ -215,6 +217,35 @@ def test_chat_validation_rejects_invalid_payloads() -> None:
                 "/v1/chat", json={"messages": [{"role": "user", "content": "a" * 501}]}
             ).status_code
             == 422
+        )
+        # 8. min_p fuera de rango [0.0, 1.0]
+        assert (
+            client.post(
+                "/v1/chat",
+                json={"messages": [{"role": "user", "content": "Hola"}], "min_p": -0.1},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post(
+                "/v1/chat",
+                json={"messages": [{"role": "user", "content": "Hola"}], "min_p": 1.5},
+            ).status_code
+            == 422
+        )
+        # 9. min_p válido es aceptado junto a retrocompatibilidad sin min_p
+        assert (
+            client.post(
+                "/v1/chat",
+                json={
+                    "messages": [{"role": "user", "content": "Hola"}],
+                    "min_p": 0.08,
+                    "temperature": 0.45,
+                    "max_new_tokens": 8,
+                    "seed": 42,
+                },
+            ).status_code
+            == 200
         )
 
 

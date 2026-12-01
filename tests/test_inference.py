@@ -17,9 +17,11 @@ from ciryn.inference import (
     CIRYNGenerator,
     GenerationParams,
     LoadedReleaseInfo,
+    apply_min_p_filter,
     apply_no_repeat_ngram_filter,
     apply_repetition_penalty,
     load_inference_bundle,
+    sample_next_token,
 )
 from ciryn.inference.generator import _IncrementalUTF8Decoder
 from ciryn.model import CIRYNTransformer
@@ -321,3 +323,122 @@ def test_loader_detects_one_byte_corruption_and_loads_valid_release(tmp_path: Pa
     (rel_dir / "model.safetensors").write_bytes(bytes(raw))
     with pytest.raises(ValueError, match="Corrupción SHA-256"):
         load_inference_bundle(rel_dir, TOK_DIR, verify_checksums=True, num_threads=2)
+
+
+def test_min_p_filter_math_and_safeguards() -> None:
+    # Logits con probs aproximadas: [0.644, 0.237, 0.087, 0.032]
+    logits = torch.tensor([3.0, 2.0, 1.0, 0.0])
+
+    # 1. min_p = 0.0 devuelve exactamente los logits originales
+    assert torch.equal(apply_min_p_filter(logits, 0.0), logits)
+
+    # 2. min_p = 0.20 -> umbral ~0.129 -> conserva índices 0 y 1, bloquea 2 y 3
+    filtered = apply_min_p_filter(logits, 0.20)
+    assert not torch.isneginf(filtered[0])
+    assert not torch.isneginf(filtered[1])
+    assert torch.isneginf(filtered[2])
+    assert torch.isneginf(filtered[3])
+
+    # 3. min_p = 1.0 conserva estrictamente el argmax (sin NaN / sin vector 100% -inf)
+    strict = apply_min_p_filter(logits, 1.0)
+    assert not torch.isneginf(strict[0])
+    assert bool(torch.isneginf(strict[1:]).all().item())
+    probs = torch.softmax(strict, dim=-1)
+    assert not bool(torch.isnan(probs).any().item())
+    assert probs[0].item() == pytest.approx(1.0)
+
+    # 4. Integración en sample_next_token: con min_p=1.0 y T>0 siempre elige argmax
+    rng = torch.Generator(device="cpu").manual_seed(99)
+    for _ in range(10):
+        assert sample_next_token(logits, temperature=1.2, min_p=1.0, generator=rng) == 0
+
+    # 5. Validación de rango
+    with pytest.raises(ValueError, match="min_p"):
+        apply_min_p_filter(logits, 1.2)
+    with pytest.raises(ValueError, match="min_p"):
+        GenerationParams(min_p=-0.05)
+
+
+def test_system_prefix_kv_cache_exact_parity_and_immutability() -> None:
+    gen = _make_tiny_generator(max_seq_len=128)
+    warmed = gen.warm_system_prefix_cache()
+    assert set(warmed.keys()) == {"es", "en"}
+    assert gen.prefix_cache_size == 2
+
+    # Instantánea de referencia de los tensores KV cacheados para comprobar inmutabilidad
+    es_prefix = gen._encode_system_prefix(gen.chat_manager.system_prompt_es)
+    cached_before = [
+        (k.clone(), v.clone()) for k, v in gen._get_or_compute_prefix_kv(es_prefix)
+    ]
+
+    params_greedy = GenerationParams(
+        max_new_tokens=16,
+        temperature=0.0,
+        repetition_penalty=1.15,
+        no_repeat_ngram_size=4,
+        use_cache=True,
+    )
+    params_minp = GenerationParams(
+        max_new_tokens=16,
+        temperature=0.5,
+        top_k=20,
+        top_p=0.85,
+        min_p=0.08,
+        repetition_penalty=1.15,
+        no_repeat_ngram_size=4,
+        seed=77,
+        use_cache=True,
+    )
+
+    # 1. Paridad exacta de tokens generados (ES, EN y system prompt personalizado)
+    for lang, turns, p in (
+        ("es", [ChatTurn(role="user", content="¿Cuál es la capital de Francia?")], params_greedy),
+        ("en", [ChatTurn(role="user", content="What is the capital of France?")], params_minp),
+        (
+            "es",
+            [
+                ChatTurn(role="system", content="Prompt de sistema personalizado breve."),
+                ChatTurn(role="user", content="Hola mundo."),
+            ],
+            params_minp,
+        ),
+    ):
+        res_cached = gen.generate_chat(turns, p, language=lang, use_prefix_cache=True)
+        res_plain = gen.generate_chat(turns, p, language=lang, use_prefix_cache=False)
+        assert res_cached.token_ids == res_plain.token_ids
+        assert res_cached.reply == res_plain.reply
+        assert res_cached.finish_reason == res_plain.finish_reason
+
+    # 2. Paridad de logits directa (atol=1e-5) al continuar desde el prefijo cacheado
+    prep = gen.chat_manager.prepare(
+        [ChatTurn(role="user", content="Prueba exacta de logits con prefijo.")],
+        max_new_tokens=16,
+        language="es",
+    )
+    with torch.inference_mode():
+        full_out = gen.model(torch.tensor([prep.prompt_ids], dtype=torch.long), use_cache=False)
+        cached_kv = gen._get_or_compute_prefix_kv(es_prefix)
+        suffix_ids = prep.prompt_ids[len(es_prefix) :]
+        part_out = gen.model(
+            torch.tensor([suffix_ids], dtype=torch.long),
+            past_key_values=cached_kv,
+            use_cache=True,
+        )
+        max_diff = float(
+            (full_out.logits[:, -1, :] - part_out.logits[:, -1, :]).abs().max().item()
+        )
+        assert max_diff < 1e-5
+
+    # 3. 20 turnos consecutivos no mutan el caché compartido ni desbordan el límite de entradas
+    for i in range(20):
+        gen.generate_chat(
+            [ChatTurn(role="user", content=f"Consulta de inmutabilidad {i}")],
+            params_minp,
+            language="es" if i % 2 == 0 else "en",
+            use_prefix_cache=True,
+        )
+    cached_after = gen._get_or_compute_prefix_kv(es_prefix)
+    for (k_before, v_before), (k_after, v_after) in zip(cached_before, cached_after, strict=True):
+        assert torch.equal(k_before, k_after)
+        assert torch.equal(v_before, v_after)
+    assert gen.prefix_cache_size <= 4

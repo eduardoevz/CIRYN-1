@@ -10,9 +10,10 @@ export const PREFERENCES_STORAGE_KEY = "ciryn1.preferences.v1";
 
 export const DEFAULT_GENERATION_SETTINGS: GenerationSettings = {
   max_new_tokens: 128,
-  temperature: 0.7,
-  top_k: 40,
-  top_p: 0.9,
+  temperature: 0.45,
+  top_k: 20,
+  top_p: 0.85,
+  min_p: 0.08,
   repetition_penalty: 1.15,
   no_repeat_ngram_size: 4,
   seed: null,

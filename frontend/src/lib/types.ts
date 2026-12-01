@@ -30,6 +30,7 @@ export interface ChatRequest {
   temperature?: number;
   top_k?: number;
   top_p?: number;
+  min_p?: number;
   repetition_penalty?: number;
   no_repeat_ngram_size?: number;
   seed?: number | null;
@@ -71,9 +72,11 @@ export interface GenerationDefaults {
   temperature: number;
   top_k: number;
   top_p: number;
+  min_p?: number;
   repetition_penalty: number;
   no_repeat_ngram_size: number;
   use_cache: boolean;
+  use_prefix_cache?: boolean;
 }
 
 export interface ModelInfoResponse {
@@ -103,6 +106,7 @@ export interface GenerationSettings {
   temperature: number;
   top_k: number;
   top_p: number;
+  min_p: number;
   repetition_penalty: number;
   no_repeat_ngram_size: number;
   seed: number | null;

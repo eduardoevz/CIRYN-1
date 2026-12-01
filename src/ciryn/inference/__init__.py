@@ -5,6 +5,7 @@ from ciryn.inference.generator import CIRYNGenerator, FinishReason, GenerationRe
 from ciryn.inference.loader import LoadedReleaseInfo, load_inference_bundle
 from ciryn.inference.sampling import (
     GenerationParams,
+    apply_min_p_filter,
     apply_no_repeat_ngram_filter,
     apply_repetition_penalty,
     sample_next_token,
@@ -21,6 +22,7 @@ __all__ = [
     "LoadedReleaseInfo",
     "PreparedPrompt",
     "StreamChunk",
+    "apply_min_p_filter",
     "apply_no_repeat_ngram_filter",
     "apply_repetition_penalty",
     "load_inference_bundle",

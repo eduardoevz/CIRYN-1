@@ -41,7 +41,7 @@ def _print_banner(generator: CIRYNGenerator, lang: str, params: GenerationParams
     )
     print(
         f"Idioma: {lang.upper()} | T={params.temperature} top_k={params.top_k} "
-        f"top_p={params.top_p} rep={params.repetition_penalty} "
+        f"top_p={params.top_p} min_p={params.min_p} rep={params.repetition_penalty} "
         f"ngram={params.no_repeat_ngram_size} max_tok={params.max_new_tokens}"
     )
     print("Comandos: /help  /info  /lang es|en  /params  /set <k> <v>  /reset  /exit")
@@ -54,6 +54,7 @@ def _apply_set_command(params: GenerationParams, key: str, raw_val: str) -> Gene
         "temperature": lambda v: GenerationParams(**{**params.to_dict(), "temperature": float(v)}),
         "top_k": lambda v: GenerationParams(**{**params.to_dict(), "top_k": int(v)}),
         "top_p": lambda v: GenerationParams(**{**params.to_dict(), "top_p": float(v)}),
+        "min_p": lambda v: GenerationParams(**{**params.to_dict(), "min_p": float(v)}),
         "rep_penalty": lambda v: GenerationParams(
             **{**params.to_dict(), "repetition_penalty": float(v)}
         ),
@@ -87,6 +88,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--temperature", type=float, default=None)
     parser.add_argument("--top-k", type=int, default=None)
     parser.add_argument("--top-p", type=float, default=None)
+    parser.add_argument("--min-p", type=float, default=None)
     parser.add_argument("--rep-penalty", type=float, default=None)
     parser.add_argument("--no-repeat-ngram", type=int, default=None)
     parser.add_argument("--max-new-tokens", type=int, default=None)
@@ -136,6 +138,7 @@ def main(argv: list[str] | None = None) -> int:
         info,
         system_prompt_es=inf.system_prompt_es,
         system_prompt_en=inf.system_prompt_en,
+        use_prefix_cache=inf.use_prefix_cache,
     )
 
     lang: Literal["es", "en"] = args.lang if args.lang is not None else inf.default_language
@@ -146,6 +149,7 @@ def main(argv: list[str] | None = None) -> int:
         temperature=args.temperature if args.temperature is not None else inf.temperature,
         top_k=args.top_k if args.top_k is not None else inf.top_k,
         top_p=args.top_p if args.top_p is not None else inf.top_p,
+        min_p=args.min_p if args.min_p is not None else inf.min_p,
         repetition_penalty=(
             args.rep_penalty if args.rep_penalty is not None else inf.repetition_penalty
         ),
@@ -192,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
                 "  /info               Muestra metadatos y SHA-256 del modelo cargado\n"
                 "  /lang es|en         Cambia el idioma del prompt de sistema\n"
                 "  /params             Muestra los parámetros actuales de generación\n"
-                "  /set <clave> <val>  Ajusta temperature, top_k, top_p, rep_penalty, "
+                "  /set <clave> <val>  Ajusta temperature, top_k, top_p, min_p, rep_penalty, "
                 "no_repeat_ngram, max_new_tokens, seed\n"
                 "  /reset              Limpia el historial de conversación\n"
                 "  /exit               Cierra la sesión"

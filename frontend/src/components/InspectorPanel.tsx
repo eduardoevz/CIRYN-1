@@ -182,6 +182,16 @@ export function InspectorPanel({
               onChange={(v) => onUpdateSettings({ top_p: v })}
             />
             <SliderRow
+              id="ctrl-minp"
+              label="Min-p"
+              valueDisplay={settings.min_p <= 0 ? "OFF" : settings.min_p.toFixed(2)}
+              min={0}
+              max={0.5}
+              step={0.02}
+              value={settings.min_p}
+              onChange={(v) => onUpdateSettings({ min_p: v })}
+            />
+            <SliderRow
               id="ctrl-topk"
               label="Top-k"
               valueDisplay={String(settings.top_k)}
