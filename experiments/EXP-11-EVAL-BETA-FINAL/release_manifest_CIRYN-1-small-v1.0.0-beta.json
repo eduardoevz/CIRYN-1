@@ -1,0 +1,79 @@
+{
+  "release_version": "CIRYN-1-small-v1.0.0-beta",
+  "stage": "beta",
+  "certified_at_utc": "2026-12-01T09:16:08.113745+00:00",
+  "promoted_from": "CIRYN-1-small-v0.6.1-sft",
+  "lineage": {
+    "pretrain_release": "CIRYN-1-small-v0.5.0-pretrain",
+    "alpha_release": "CIRYN-1-small-v0.5.0-alpha",
+    "sft_stage1_release": "CIRYN-1-small-v0.6.0-sft",
+    "sft_stage2_release": "CIRYN-1-small-v0.6.1-sft",
+    "sft_stage2_sha256": "12b864fade8b1c973396f5e53d5fc75513c13be20547dbea39b350cc01914119"
+  },
+  "experiments": {
+    "tokenizer": "EXP-02-20261128-001",
+    "pretrain_data": "EXP-03-20261128-001",
+    "pretrain": "EXP-06-PRETRAIN-SMALL-001",
+    "alpha_eval": "EXP-07-EVAL-BASE-001",
+    "sft_data": [
+      "EXP-08-SFT-DATA-001",
+      "EXP-08-SFT-DATA-002"
+    ],
+    "sft_train": [
+      "EXP-08-SFT-SMALL-001",
+      "EXP-08-SFT-SMALL-002"
+    ],
+    "sft_eval": [
+      "EXP-08-EVAL-CHAT-001",
+      "EXP-08-EVAL-CHAT-002"
+    ],
+    "inference_bench": "EXP-09-INFER-BENCH-001",
+    "beta_audit": "EXP-11-EVAL-BETA-FINAL"
+  },
+  "git_commit_at_promotion": "81eb68e674dd1c2af9622550730b6bdd7b95f568",
+  "model_name": "CIRYN-1-Small",
+  "parameters": 10621184,
+  "tokenizer_version": "CIRYN-Tok-v1 (1.0.0)",
+  "tokenizer_sha256": "7ae9dbf6ac511e3b4a996cd05419a745a6873f77d6a3cf504deb95ba9c80ca29",
+  "production_metrics": {
+    "test_perplexity": {
+      "test_es_loss": 4.1043,
+      "test_es_ppl": 60.6,
+      "test_en_loss": 4.2215,
+      "test_en_ppl": 68.14,
+      "drift_vs_alpha_nats": 0.2426,
+      "within_anti_forgetting_limit": true
+    },
+    "chat_eval_overall": {
+      "count": 80,
+      "im_end_closure_rate": 0.925,
+      "language_match_rate": 0.8875,
+      "keyword_hit_rate": 0.3,
+      "mean_generated_tokens": 32.83,
+      "mean_rep_2": 0.0296,
+      "mean_rep_3": 0.0105,
+      "mean_rep_4": 0.0,
+      "mean_distinct_1": 0.8895,
+      "mean_distinct_2": 0.9704,
+      "mean_ttft_ms": 19.66,
+      "mean_tokens_per_sec": 123.02
+    },
+    "beta_gate": {
+      "criteria": {
+        "1_alpha_pretrain_212M_and_sft_validated": true,
+        "2_conversational_quality_im_end_ge_90_and_anti_loop": true,
+        "3_local_inference_cli_api_web_and_100_gen_endurance": true,
+        "4_20_docs_licenses_zero_secrets_and_drive_backups": true
+      },
+      "passed_count": 4,
+      "total_count": 4,
+      "verdict": "BETA_APPROVED"
+    }
+  },
+  "artifacts": {
+    "model_safetensors_bytes": 42492304,
+    "model_safetensors_sha256": "4098affbec386f84f5b843f8561b480611e257a26da048666b71a2fb519d9869",
+    "config_resolved_sha256": "8c7e53bf7a48e26168d28886c9c1afecba8abc9f9b36eed31d4deb4310f290e7"
+  },
+  "source_sft_manifest_best_step": 131
+}

@@ -1,0 +1,34 @@
+{
+  "parent_releases_folder_id": "1pGyGIJequhujXkHZuQUCSphsI6wlcMEF",
+  "beta_folder_id": "16m6R9kyfU9OUXQXLhOdwxFInqVNO6Etv",
+  "verified_file_count": 5,
+  "physical_download_sha256_verified": true,
+  "model_safetensors_sha256": "4098affbec386f84f5b843f8561b480611e257a26da048666b71a2fb519d9869",
+  "files": [
+    {
+      "name": "checksums.json",
+      "id": "1Z67MvceBwj8D399zbsDbna7qpZGhgVFG",
+      "size": "278"
+    },
+    {
+      "name": "config_resolved.json",
+      "id": "1WuYqIjlnfKE1fLJxLMJ-qR9YjsfpEYab",
+      "size": "2749"
+    },
+    {
+      "name": "EXP-11-EVAL-BETA-FINAL_summary.json",
+      "id": "1CtSoLAWlqWVXDgm5kGhW2ptdAwJG4QqD",
+      "size": "10322"
+    },
+    {
+      "name": "manifest.json",
+      "id": "1FWuy0WPcPWkZhzOHuiizfi7mDHE5BYHJ",
+      "size": "2751"
+    },
+    {
+      "name": "model.safetensors",
+      "id": "1vXvpeNtQ09na9WSKg6boCe_D7QWxtzKf",
+      "size": "42492304"
+    }
+  ]
+}

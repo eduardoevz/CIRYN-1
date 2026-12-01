@@ -1,0 +1,39 @@
+{
+  "cli_beta_verified": true,
+  "cli_output_excerpt": [
+    "¡Que quieres que te ayudo!"
+  ],
+  "ssr_status": 200,
+  "ssr_contains_beta_version": true,
+  "cors_verified_origins": [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000"
+  ],
+  "client_e2e": {
+    "release_version": "CIRYN-1-small-v1.0.0-beta",
+    "stage": "beta",
+    "model_sha256": "4098affbec386f84f5b843f8561b480611e257a26da048666b71a2fb519d9869",
+    "es_turn1": {
+      "reply": "¡Que es CIRYN-1!",
+      "tps": 92.18,
+      "finish": "im_end"
+    },
+    "es_turn2": {
+      "reply": "Mencionaste que tu color favorito es el azul.",
+      "tps": 105.24,
+      "finish": "im_end"
+    },
+    "en_turn": {
+      "reply": "Sleep can be a good way to help you live on the sun. However, sleep helps with being a good life of your body.",
+      "tps": 117.24,
+      "finish": "im_end"
+    },
+    "abort_cancelled_after_deltas": 3,
+    "lock_released_after_abort": true
+  },
+  "memory_mb": {
+    "fastapi_rss_mb": 371.36,
+    "nextjs_start_rss_mb": 199.86,
+    "combined_backend_frontend_mb": 571.22
+  }
+}
