@@ -41,6 +41,10 @@ dev = [
     "types-psutil>=6.0.0,<8.0.0",
 ]
 
+[project.scripts]
+ciryn-chat = "ciryn.inference.cli:main"
+ciryn-api = "ciryn.api.server:main"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/ciryn"]
 

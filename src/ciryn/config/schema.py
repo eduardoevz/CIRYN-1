@@ -446,6 +446,44 @@ class SFTConfig(BaseModel):
         return self
 
 
+class InferenceConfig(BaseModel):
+    """Configuración del motor de inferencia local, CLI interactiva y API FastAPI (Fase 09)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    release_dir: Path = Path("checkpoints/releases/CIRYN-1-small-v0.6.1-sft")
+    tokenizer_dir: Path = Path("artifacts/tokenizer/ciryn_tok_v1")
+    verify_checksums: bool = True
+    default_language: Literal["es", "en"] = "es"
+    system_prompt_es: str = Field(
+        default=(
+            "Eres CIRYN-1, un modelo de lenguaje experimental bilingüe desarrollado por CIRYN. "
+            "Respondes de forma clara, breve y honesta en español o inglés."
+        ),
+        min_length=10,
+    )
+    system_prompt_en: str = Field(
+        default=(
+            "You are CIRYN-1, an experimental bilingual language model developed by CIRYN. "
+            "You answer clearly, concisely, and honestly in English or Spanish."
+        ),
+        min_length=10,
+    )
+    max_new_tokens: int = Field(default=128, ge=1, le=384)
+    temperature: float = Field(default=0.7, ge=0.0, le=2.0)
+    top_k: int = Field(default=40, ge=0, le=1000)
+    top_p: float = Field(default=0.9, gt=0.0, le=1.0)
+    repetition_penalty: float = Field(default=1.15, ge=1.0, le=2.0)
+    no_repeat_ngram_size: int = Field(default=4, ge=0, le=8)
+    use_cache: bool = True
+    host: str = Field(default="127.0.0.1", min_length=1)
+    port: int = Field(default=8000, ge=1024, le=65535)
+    cors_origins: tuple[str, ...] = ("http://localhost:3000", "http://127.0.0.1:3000")
+    max_concurrent_generations: int = Field(default=1, ge=1, le=2)
+    max_messages_per_request: int = Field(default=32, ge=1, le=128)
+    max_message_chars: int = Field(default=2000, ge=32, le=8000)
+
+
 class ProjectConfig(BaseModel):
     """Configuración integral resuelta e inmutable de CIRYN-1."""
 
@@ -461,6 +499,7 @@ class ProjectConfig(BaseModel):
     training: TrainConfig | None = None
     evaluation: EvalConfig | None = None
     sft: SFTConfig | None = None
+    inference: InferenceConfig | None = None
 
     @model_validator(mode="after")
     def validate_cross_sections(self) -> ProjectConfig:
@@ -491,5 +530,14 @@ class ProjectConfig(BaseModel):
             raise ValueError(
                 f"sft.seq_len ({self.sft.seq_len}) no puede exceder "
                 f"model.max_seq_len ({self.model.max_seq_len})."
+            )
+        if (
+            self.model is not None
+            and self.inference is not None
+            and self.inference.max_new_tokens >= self.model.max_seq_len
+        ):
+            raise ValueError(
+                f"inference.max_new_tokens ({self.inference.max_new_tokens}) debe ser "
+                f"estrictamente menor que model.max_seq_len ({self.model.max_seq_len})."
             )
         return self
