@@ -19,6 +19,7 @@ from ciryn.training import (
     MemmapDataset,
     SessionLock,
     WindowsSleepInhibitor,
+    compute_file_sha256,
     resolve_checkpoint_path,
 )
 from ciryn.utils import configure_cpu_threads, configure_logging, set_global_seed
@@ -26,6 +27,33 @@ from ciryn.utils import configure_cpu_threads, configure_logging, set_global_see
 
 def _resolve_path(repo_root: Path, candidate: Path) -> Path:
     return candidate if candidate.is_absolute() else (repo_root / candidate).resolve()
+
+
+def _load_verified_release_weights(model: CIRYNTransformer, release_dir: Path) -> str:
+    """Verifica SHA-256 de un release inmutable `.safetensors` y carga sus pesos."""
+    checksums_path = release_dir / "checksums.json"
+    if not checksums_path.exists():
+        raise FileNotFoundError(f"Falta checksums.json en release origen: {release_dir}")
+    expected: dict[str, str] = json.loads(checksums_path.read_text(encoding="utf-8"))
+    for filename, expected_sha in expected.items():
+        fpath = release_dir / filename
+        if not fpath.exists():
+            raise FileNotFoundError(f"Archivo listado en checksums.json ausente: {fpath}")
+        actual_sha = compute_file_sha256(fpath)
+        if actual_sha != expected_sha:
+            raise ValueError(
+                f"Corrupción SHA-256 en release origen {release_dir.name}/{filename}: "
+                f"esperado {expected_sha}, obtenido {actual_sha}."
+            )
+    model_sha = expected.get("model.safetensors")
+    if not model_sha:
+        raise ValueError(f"checksums.json en {release_dir} no contiene 'model.safetensors'.")
+    model.load_safetensors(
+        release_dir / "model.safetensors",
+        device="cpu",
+        expected_sha256=model_sha,
+    )
+    return model_sha
 
 
 def main() -> int:
@@ -61,6 +89,15 @@ def main() -> int:
         type=str,
         default=None,
         help="Reanuda desde 'latest', 'best' o una ruta de checkpoint existente.",
+    )
+    parser.add_argument(
+        "--init-from-release",
+        type=Path,
+        default=None,
+        help=(
+            "Inicializa pesos desde un release `.safetensors` inmutable (solo paso 0; "
+            "se ignora si se pasa --resume)."
+        ),
     )
     parser.add_argument(
         "--max-session-steps",
@@ -133,6 +170,11 @@ def main() -> int:
     )
 
     tokenized_dir = _resolve_path(repo_root, cfg.training.tokenized_dir)
+    eval_tokenized_dir = (
+        _resolve_path(repo_root, cfg.training.eval_tokenized_dir)
+        if cfg.training.eval_tokenized_dir is not None
+        else tokenized_dir
+    )
     tokenizer_dir = _resolve_path(repo_root, cfg.training.tokenizer_dir)
     checkpoint_root = cfg.paths.checkpoint_dir / args.experiment_id
     stop_file = (
@@ -149,12 +191,29 @@ def main() -> int:
     if args.no_diagnostic_samples:
         train_cfg = train_cfg.model_copy(update={"diagnostic_max_new_tokens": 0})
 
+    init_release_arg = args.init_from_release or train_cfg.init_from_release
+    init_release_dir = (
+        _resolve_path(repo_root, init_release_arg) if init_release_arg is not None else None
+    )
+
+    model = CIRYNTransformer(cfg.model)
+    init_model_sha: str | None = None
+    if args.resume is None and init_release_dir is not None:
+        init_model_sha = _load_verified_release_weights(model, init_release_dir)
+        logger.info(
+            "Pesos inicializados desde release inmutable %s (SHA-256=%s...)",
+            init_release_dir.name,
+            init_model_sha[:16],
+        )
+
     config_resolved: dict[str, Any] = cfg.model_dump(mode="json")
     config_resolved["effective_runtime"] = {
         "experiment_id": args.experiment_id,
         "seed": seed,
         "active_threads": active_threads,
         "resume_arg": args.resume,
+        "init_from_release": str(init_release_dir) if init_release_dir is not None else None,
+        "init_model_sha256": init_model_sha,
         "max_session_steps": args.max_session_steps,
         "max_session_minutes": args.max_session_minutes,
         "model_config_file": str(args.model_config),
@@ -166,8 +225,6 @@ def main() -> int:
         args.experiment_id,
         repo_root=repo_root,
     )
-
-    model = CIRYNTransformer(cfg.model)
 
     eff_minutes = (
         args.max_session_minutes
@@ -188,8 +245,8 @@ def main() -> int:
         train_ds = stack.enter_context(
             MemmapDataset(tokenized_dir / "train.bin", seq_len=train_cfg.seq_len)
         )
-        val_es_path = tokenized_dir / "val_es.bin"
-        val_en_path = tokenized_dir / "val_en.bin"
+        val_es_path = eval_tokenized_dir / "val_es.bin"
+        val_en_path = eval_tokenized_dir / "val_en.bin"
         val_es_ds = (
             stack.enter_context(MemmapDataset(val_es_path, seq_len=train_cfg.seq_len))
             if val_es_path.exists()

@@ -1,0 +1,93 @@
+# Configuracion oficial del corpus educativo fresco anneal_v1 (Fase 13 - ADR-007)
+# ~40M tokens limpios (55% ES / 45% EN, ~68% Wikipedia + Cosmopedia OpenStax)
+# shard_num=2 / shard_index=1 lee exclusivamente shards Parquet impares {1,3,5,...},
+# 100% disjuntos del shard 0 ingerido en dataset_v1 (mitigacion INC-019).
+data_pipeline:
+  version: "anneal_v1"
+  tokenizer_dir: "artifacts/tokenizer/ciryn_tok_v1"
+  raw_dir: "data/raw/anneal_v1"
+  processed_dir: "data/processed/anneal_v1"
+  tokenized_dir: "data/tokenized/anneal_v1"
+  shuffle_buckets: 16
+  val_tokens_per_lang: 100
+  test_tokens_per_lang: 100
+  quality:
+    min_chars: 450
+    max_chunk_chars: 25000
+    max_chunks_per_doc: 8
+    min_alpha_ratio: 0.72
+    max_symbol_ratio: 0.08
+    min_mean_word_len: 3.2
+    max_mean_word_len: 13.5
+    max_dup_line_ratio: 0.15
+    lang_snippet_chars: 300
+    lang_confidence_threshold: 0.88
+    max_pii_matches_per_doc: 3
+  dedup:
+    minhash_num_perm: 64
+    minhash_ngram_size: 5
+    minhash_threshold: 0.80
+    minhash_max_shingles_per_doc: 500
+    decontam_ngram_size: 13
+    decontam_index_stride: 6
+  sources:
+    - id: "wikipedia_es_anneal"
+      hf_repo: "wikimedia/wikipedia"
+      hf_config: "20231101.es"
+      split: "train"
+      text_field: "text"
+      category: "conocimiento_general"
+      language: "es"
+      license: "CC BY-SA 4.0 + GFDL"
+      raw_target_mb: 98.0
+      clean_target_mb: 58.0
+      shard_num: 2
+      shard_index: 1
+    - id: "fineweb2_es_anneal"
+      hf_repo: "HuggingFaceFW/fineweb-2"
+      hf_config: "spa_Latn"
+      split: "train"
+      text_field: "text"
+      category: "web_curada_estricta"
+      language: "es"
+      license: "ODC-By 1.0"
+      raw_target_mb: 75.0
+      clean_target_mb: 32.0
+      shard_num: 2
+      shard_index: 1
+    - id: "wikipedia_en_anneal"
+      hf_repo: "wikimedia/wikipedia"
+      hf_config: "20231101.en"
+      split: "train"
+      text_field: "text"
+      category: "conocimiento_general"
+      language: "en"
+      license: "CC BY-SA 4.0 + GFDL"
+      raw_target_mb: 46.0
+      clean_target_mb: 24.0
+      shard_num: 2
+      shard_index: 1
+    - id: "cosmopedia_openstax_anneal"
+      hf_repo: "HuggingFaceTB/cosmopedia"
+      hf_config: "openstax"
+      split: "train"
+      text_field: "text"
+      category: "educativo_libros"
+      language: "en"
+      license: "Apache 2.0"
+      raw_target_mb: 42.0
+      clean_target_mb: 24.0
+      shard_num: 2
+      shard_index: 1
+    - id: "fineweb_edu_en_anneal"
+      hf_repo: "HuggingFaceFW/fineweb-edu"
+      hf_config: "sample-10BT"
+      split: "train"
+      text_field: "text"
+      category: "educativo_web"
+      language: "en"
+      license: "ODC-By 1.0"
+      raw_target_mb: 46.0
+      clean_target_mb: 24.0
+      shard_num: 2
+      shard_index: 1

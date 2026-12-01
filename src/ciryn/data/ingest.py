@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import itertools
 import json
 import logging
 import time
@@ -55,10 +56,13 @@ def _ingest_single_source(
         load_kwargs["name"] = src.hf_config
 
     logger.info(
-        "Ingesta streaming %s (%s / %s) -> objetivo crudo %.2f MB",
+        "Ingesta streaming %s (%s / %s, shard=%d/%d, skip=%d) -> objetivo crudo %.2f MB",
         src.id,
         src.hf_repo,
         src.hf_config,
+        src.shard_index,
+        src.shard_num,
+        src.skip_rows,
         raw_target_mb,
     )
 
@@ -70,11 +74,17 @@ def _ingest_single_source(
     for attempt in range(1, max_retries + 1):
         try:
             stream = load_dataset(src.hf_repo, **load_kwargs)
-            if scanned_rows > 0:
-                stream = stream.skip(scanned_rows)
+            if src.shard_num > 1:
+                stream = stream.shard(num_shards=src.shard_num, index=src.shard_index)
+            skip_offset = src.skip_rows + scanned_rows
+            row_iter = (
+                itertools.islice(stream, skip_offset, None)
+                if skip_offset > 0
+                else iter(stream)
+            )
             mode: Literal["at", "wt"] = "at" if attempt > 1 and tmp_path.exists() else "wt"
             with gzip.open(tmp_path, mode=mode, encoding="utf-8", compresslevel=1) as fh:
-                for row in stream:
+                for row in row_iter:
                     if written_utf8_bytes >= target_bytes:
                         break
                     scanned_rows += 1
@@ -116,6 +126,9 @@ def _ingest_single_source(
         "language": src.language,
         "license": src.license,
         "file": out_path.name,
+        "shard_num": src.shard_num,
+        "shard_index": src.shard_index,
+        "skip_rows": src.skip_rows,
         "scanned_rows": scanned_rows,
         "written_docs": written_docs,
         "utf8_bytes": written_utf8_bytes,

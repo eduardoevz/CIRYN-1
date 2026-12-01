@@ -562,3 +562,59 @@ def test_session_lock_blocks_active_pid_and_recovers_stale_lock(tmp_path: Path) 
 
     assert read_active_lock(ckpt_root) is None
     assert not lock_file.exists()
+
+
+def test_anneal_config_and_init_from_release_verifies_sha256(tmp_path: Path) -> None:
+    import importlib.util
+    import json
+
+    from ciryn.config import load_project_config
+    from ciryn.training import compute_file_sha256
+
+    repo = Path(__file__).resolve().parent.parent
+    cfg = load_project_config(
+        repo / "configs" / "base.yaml",
+        override_paths=(
+            repo / "configs" / "model" / "small_10m.yaml",
+            repo / "configs" / "train" / "anneal_small_v1.yaml",
+        ),
+        env={},
+    )
+    assert cfg.training is not None
+    assert cfg.training.max_steps == 1220
+    assert cfg.training.total_planned_tokens == 39_976_960
+    assert cfg.training.eval_tokenized_dir == Path("data/tokenized/v1")
+    assert cfg.training.init_from_release == Path("checkpoints/releases/CIRYN-1-small-v0.5.0-alpha")
+    assert cfg.training.lr_max == pytest.approx(1.0e-4)
+    assert cfg.training.lr_min == pytest.approx(5.0e-6)
+
+    # Cargar helper _load_verified_release_weights de scripts/train.py
+    spec = importlib.util.spec_from_file_location("ciryn_train_script", repo / "scripts/train.py")
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    mcfg = _tiny_model_config(vocab_size=256, max_seq_len=32)
+    src_model = CIRYNTransformer(mcfg)
+    rel_dir = tmp_path / "CIRYN-1-tiny-v0.5.0-alpha"
+    rel_dir.mkdir()
+    sha = src_model.save_safetensors(rel_dir / "model.safetensors")
+    (rel_dir / "checksums.json").write_text(
+        json.dumps({"model.safetensors": sha}), encoding="utf-8"
+    )
+
+    dst_model = CIRYNTransformer(mcfg)
+    loaded_sha = mod._load_verified_release_weights(dst_model, rel_dir)
+    assert loaded_sha == sha
+    assert compute_file_sha256(rel_dir / "model.safetensors") == sha
+    for (_, p1), (_, p2) in zip(
+        src_model.named_parameters(), dst_model.named_parameters(), strict=True
+    ):
+        assert torch.equal(p1, p2)
+
+    # Corrupción de 1 byte debe abortar inmediatamente
+    raw = bytearray((rel_dir / "model.safetensors").read_bytes())
+    raw[-1] ^= 0xFF
+    (rel_dir / "model.safetensors").write_bytes(bytes(raw))
+    with pytest.raises(ValueError, match="Corrupción SHA-256"):
+        mod._load_verified_release_weights(dst_model, rel_dir)

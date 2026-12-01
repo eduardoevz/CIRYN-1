@@ -286,3 +286,30 @@ def test_built_dataset_v1_meets_phase_03_contract() -> None:
     for split_name in ("train", "val_es", "val_en", "test_es", "test_en"):
         assert (DATASET_V1_META.parent / f"{split_name}.bin").exists()
         assert meta["splits"][split_name]["tokens"] > 0
+
+
+def test_anneal_v1_config_and_skip_rows_contract() -> None:
+    from ciryn.config import load_project_config
+
+    repo = Path(__file__).resolve().parent.parent
+    cfg = load_project_config(
+        repo / "configs" / "base.yaml",
+        override_paths=(repo / "configs" / "data" / "anneal_v1.yaml",),
+        env={},
+    )
+    assert cfg.data_pipeline is not None
+    dp = cfg.data_pipeline
+    assert dp.version == "anneal_v1"
+    assert len(dp.sources) == 5
+    assert all(s.shard_num >= 2 and s.shard_index >= 1 for s in dp.sources)
+    assert dp.quality.min_chars >= 450
+    assert dp.quality.lang_confidence_threshold >= 0.85
+
+    anneal_meta_path = repo / "data" / "tokenized" / "anneal_v1" / "meta.json"
+    if anneal_meta_path.exists():
+        meta = json.loads(anneal_meta_path.read_text(encoding="utf-8"))
+        assert meta["dtype"] == "uint16"
+        assert meta["anti_contamination"]["verified_remaining_overlap"] == 0
+        tr = meta["splits"]["train"]
+        assert tr["tokens"] >= 30_000_000
+        assert 48.0 <= tr["es_token_share_pct"] <= 62.0

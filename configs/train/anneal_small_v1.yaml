@@ -1,0 +1,37 @@
+# Configuracion oficial congelada - Fase 13: Mid-Training Annealing Educativo (~40M tokens)
+# Experimento: EXP-13-ANNEAL-SMALL-001 (ADR-007 aprobado)
+# Base inmutable: checkpoints/releases/CIRYN-1-small-v0.5.0-alpha (SHA-256 2fbc89cf...)
+# Volumen exacto: 1,220 pasos x 32,768 tok/paso = 39,976,960 tokens (~6.0 - 7.3 h CPU en 2-3 sesiones)
+project:
+  seed: 1342
+
+training:
+  tokenized_dir: "data/tokenized/anneal_v1"
+  eval_tokenized_dir: "data/tokenized/v1"
+  init_from_release: "checkpoints/releases/CIRYN-1-small-v0.5.0-alpha"
+  tokenizer_dir: "artifacts/tokenizer/ciryn_tok_v1"
+  seq_len: 512
+  micro_batch_size: 2
+  grad_accum_steps: 32
+  max_steps: 1220
+  lr_max: 1.0e-4
+  lr_min: 5.0e-6
+  warmup_steps: 80
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+  grad_clip: 1.0
+  log_interval: 10
+  eval_interval: 100
+  eval_batches: 24
+  checkpoint_interval: 100
+  keep_last_k: 3
+  # Hitos protegidos: 20M (610), 40M Final (1220)
+  milestone_steps: [610, 1220]
+  max_session_steps: null
+  max_session_minutes: 180.0
+  diagnostic_max_new_tokens: 48
+  diagnostic_prompts:
+    - "La capital de Francia es París y su historia"
+    - "Water is a fundamental chemical compound made of"

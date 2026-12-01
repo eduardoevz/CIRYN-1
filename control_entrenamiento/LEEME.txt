@@ -27,3 +27,21 @@ Hitos importantes para respaldar en Google Drive (03_Checkpoints_Pretraining):
   - 100M tokens -> paso 3,052 (~20 h, candidato Alpha)
   - 150M tokens -> paso 4,578 (~30 h)
   - 212M tokens -> paso 6,470 (~41-46 h, objetivo Chinchilla / cierre Fase 06)
+
+=======================================================================
+CIRYN-1 — CONTROL DE ANNEALING FASE 13 (40M TOKENS, CIRYN-1-Small)
+=======================================================================
+
+1. INICIAR_ENTRENAMIENTO_FASE13.bat
+   - Parte del release inmutable CIRYN-1-small-v0.5.0-alpha (verificado SHA-256)
+     y entrena sobre el corpus educativo fresco anneal_v1 (~40M tokens, 1,220 pasos).
+   - En sesiones siguientes reanuda AUTOMATICAMENTE con --resume latest.
+   - Guarda checkpoints cada 100 pasos (~30 min) y protege hitos 20M (610) y 40M (1220).
+
+2. DETENER_ENTRENAMIENTO_FASE13.bat
+   - Detiene el paso actual limpiamente (~20-30 s), verifica SHA-256 y confirma
+     en pantalla cuando ya es seguro apagar o reiniciar la computadora.
+
+3. VER_PROGRESO_FASE13.bat
+   - Muestra avance / 1,220 pasos, tokens / 40M, val_es/val_en comparados frente
+     a la referencia v0.5.0-alpha (val_es=3.8136, val_en=3.9904) y tiempo restante.

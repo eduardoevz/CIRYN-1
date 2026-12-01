@@ -138,6 +138,9 @@ class DataSourceConfig(BaseModel):
     license: str = Field(min_length=1)
     raw_target_mb: float = Field(gt=0.0, le=5000.0)
     clean_target_mb: float = Field(gt=0.0, le=5000.0)
+    skip_rows: int = Field(default=0, ge=0)
+    shard_num: int = Field(default=1, ge=1, le=1024)
+    shard_index: int = Field(default=0, ge=0, le=1023)
 
     @model_validator(mode="after")
     def validate_targets(self) -> DataSourceConfig:
@@ -145,6 +148,11 @@ class DataSourceConfig(BaseModel):
             raise ValueError(
                 f"raw_target_mb ({self.raw_target_mb}) debe ser >= "
                 f"clean_target_mb ({self.clean_target_mb}) en {self.id}."
+            )
+        if self.shard_index >= self.shard_num:
+            raise ValueError(
+                f"shard_index ({self.shard_index}) debe ser < shard_num ({self.shard_num}) "
+                f"en {self.id}."
             )
         return self
 
@@ -281,6 +289,8 @@ class TrainConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     tokenized_dir: Path = Field(default=Path("data/tokenized/v1"))
+    eval_tokenized_dir: Path | None = None
+    init_from_release: Path | None = None
     tokenizer_dir: Path = Field(default=Path("artifacts/tokenizer/ciryn_tok_v1"))
     seq_len: int = Field(default=256, ge=16, le=32768)
     micro_batch_size: int = Field(default=4, ge=1, le=256)
