@@ -1,0 +1,100 @@
+# ARQUITECTURA DEL MOTOR DE INFERENCIA LOCAL Y API — CIRYN-1
+## Documento Obligatorio #12 — `Documentacion/01_Arquitectura/`
+
+- **Versión:** `1.0.0` (Implementado, verificado y perfilado en Fase 09)
+- **Fecha:** 2026-12-01
+- **Gobernanza:** `ADR-001`, `ADR-003`, `ADR-004`, Regla 7, Regla 8, Regla 10, Regla 12, Regla 16 y Regla 17
+- **Módulos:** `src/ciryn/inference/` (`loader.py`, `sampling.py`, `chat_manager.py`, `generator.py`, `cli.py`), `src/ciryn/api/` (`schemas.py`, `app.py`, `server.py`), `configs/infer/default.yaml`, `scripts/chat_cli.py`, `scripts/run_api.py`, `scripts/benchmark_inference.py`
+- **Release por defecto:** **`CIRYN-1-small-v0.6.1-sft`** (`40.52 MB`, SHA-256 `12b864fade8b1c973396f5e53d5fc75513c13be20547dbea39b350cc01914119`)
+
+---
+
+## 1. Principios Arquitectónicos y Separación de Capas (Regla 7)
+
+El sistema de inferencia local de CIRYN-1 se estructura en tres capas estrictamente desacopladas:
+
+```mermaid
+flowchart LR
+    CLI["CLI Interactiva<br/>ciryn-chat / scripts/chat_cli.py"] --> GEN
+    WEB["Frontend Next.js (Fase 10)<br/>localhost:3000"] -->|HTTP/SSE| API["API FastAPI Local<br/>127.0.0.1:8000<br/>src/ciryn/api/"]
+    API --> LOCK["asyncio.Lock (1 gen CPU)<br/>429 si ocupado + Cancel Event"]
+    LOCK --> GEN["CIRYNGenerator<br/>torch.inference_mode()<br/>src/ciryn/inference/"]
+    GEN --> CTX["ChatContextManager<br/>ChatML v1 <= 512 tok"]
+    GEN --> SAMP["sampling.py<br/>CTRL + N-gram=4 + Top-k/p"]
+    GEN --> LOAD["loader.py<br/>Zero-Pickle .safetensors<br/>+ SHA-256"]
+```
+
+1. **Aislamiento del motor (`src/ciryn/inference/`):** 100% agnóstico a FastAPI y CLI. Toda la lógica de decodificación (`sampling.py`) actúa además como única fuente de verdad compartida con `src/ciryn/evaluation/generation_metrics.py`.
+2. **Seguridad zero-pickle y trazabilidad (`loader.py`):** Carga exclusivamente `model.safetensors` y `CIRYN-Tok-v1` validando todos los archivos listados en `checksums.json` por SHA-256 antes de instanciar el modelo en `eval()` con `requires_grad_(False)` (Regla 12 y Regla 17).
+3. **Ejecución 100% local y offline:** Sin dependencias de APIs externas; el servidor vincula por defecto a `127.0.0.1:8000` (`workers = 1`) con CORS limitado a `http://localhost:3000` y `http://127.0.0.1:3000`.
+
+---
+
+## 2. Componentes Técnicos del Motor (`src/ciryn/inference/`)
+
+### 2.1. Estrategias de Decodificación y Filtro Anti-Bucle (`sampling.py`)
+- **`GenerationParams`:** valida rangos seguros (`max_new_tokens ∈ [1, 384]`, `temperature ∈ [0.0, 2.0]`, `top_k ∈ [0, 1000]`, `top_p ∈ (0.0, 1.0]`, `repetition_penalty ∈ [1.0, 2.0]`, `no_repeat_ngram_size ∈ [0, 8]`).
+- **Penalización de repetición CTRL:** divide logits positivos y multiplica logits negativos por `repetition_penalty` sobre tokens vistos en el contexto.
+- **Filtro `no_repeat_ngram_size = 4` (activado por defecto en `configs/infer/default.yaml`, desactivable con `0`):** enmascara con `-inf` cualquier token que repetiría un 4-grama ya emitido por el asistente (con salvaguarda numérica contra enmascaramiento total/NaN). En `EXP-09-INFER-BENCH-001` eliminó el bucle residual de `non_en_03` (`rep-4: 58.06% → 0.00%`, cierre limpio `im_end`) manteniendo inalteradas las respuestas normales.
+- **Muestreo determinista:** `temperature == 0.0` usa `argmax` puro; `temperature > 0` combina escalado, `top_k` y `top_p` (nucleus preservando siempre el token más probable) mediante un `torch.Generator` local por petición.
+
+### 2.2. Gestión de Contexto Multi-Turno `<= 512` Tokens (`chat_manager.py` — Mitiga R9.1)
+1. Si la conversación no comienza con un mensaje `system`, `ChatContextManager` antepone el `system_prompt` oficial (`es` o `en`) alineado con el entrenamiento SFT de Fase 08.
+2. Calcula el presupuesto exacto `prompt_budget = max_seq_len - desired_max_new`.
+3. Si el historial formateado en `CIRYN ChatML v1` supera `prompt_budget`, descarta los pares `(user, assistant)` más antiguos conservando siempre `system` y el turno `user` actual.
+4. Si incluso `system + último user` supera `max_seq_len - 16`, recorta únicamente el prefijo del mensaje `user` manteniendo intactas todas las etiquetas `<|im_start|>...<|im_end|><|im_start|><|assistant|>\n`.
+5. Cada turno ejecuta un prefill limpio desde posición `0` (`pos_offset = 0`), eliminando cualquier riesgo de desincronización de ángulos RoPE.
+
+### 2.3. Generador Autoregresivo con KV-Cache y Streaming UTF-8 Lossless (`generator.py`)
+- Opera estrictamente dentro de **`torch.inference_mode()`**.
+- **Prefill + paso incremental:** En el paso 0 procesa todo `prompt_ids` obteniendo `past_key_values` para las 8 capas; en los pasos `1..N-1` alimenta solo el último token `[1, 1]` reutilizando la caché.
+- **Decodificación incremental segura (`_IncrementalUTF8Decoder`):** Dado que `CIRYN-Tok-v1` es Byte-Level BPE, un carácter acentuado en español (`áéíóúüñ¿¡`) puede dividirse entre dos tokens. El decodificador acumula IDs, retiene cualquier `\ufffd` incompleto al final hasta que llegue el siguiente token y emite deltas UTF-8 limpios garantizando `"".join(deltas) == reply` sin caracteres corruptos.
+- **Condiciones de parada y cancelación:** Detiene limpiamente ante `<|im_end|>` (`finish_reason = "im_end"`), `<|eos|>` (`"eos"`), `max_new_tokens` (`"length"`) o `cancel_event.is_set()` (`"aborted"`).
+
+---
+
+## 3. Contrato Congelado de la API Local FastAPI (para Fase 10 — Next.js)
+
+Servidor local en **`http://127.0.0.1:8000`** (`scripts/run_api.py` / `uv run ciryn-api`):
+
+| Endpoint | Método | Códigos | Descripción y contrato |
+| :--- | :---: | :---: | :--- |
+| **`/health`** | `GET` | `200`, `503` | Estado de vida (`status`, `model_loaded`, `release_version`, `busy`, `ram_rss_mb`, `uptime_seconds`). Responde inmediato incluso durante generación activa. |
+| **`/model/info`** | `GET` | `200`, `503` | Metadatos completos (`model_name`, `release_version`, `stage`, `parameters`, `max_seq_len`, `vocab_size`, `model_sha256`, `model_size_mb`, `tokenizer_version`, `tokenizer_sha256`, `device`, `dtype`, `num_threads`, `load_seconds`, `supported_languages`, `default_system_prompts`, `default_generation`, `disclaimer_es`, `disclaimer_en`). |
+| **`/v1/chat`** | `POST` | `200`, `422`, `429`, `503` | Inferencia conversacional con `ChatRequest` (`messages`, `language`, `stream`, hiperparámetros opcionales). `stream=false` devuelve `ChatResponse` JSON; `stream=true` devuelve `text/event-stream` (`Cache-Control: no-cache`, `X-Accel-Buffering: no`). |
+
+### Eventos SSE (`POST /v1/chat` con `"stream": true`)
+1. **`event: delta`** — `{"index": 0, "token_id": 123, "text": "Hola"}` (emitido token a token desde hilo productor vía `asyncio.Queue` sin bloquear el *event loop* — mitiga **R9.2**).
+2. **`event: done`** — `{"model_version": "CIRYN-1-small-v0.6.1-sft", "reply": "...", "finish_reason": "im_end", "usage": {...}, "timing": {"ttft_ms": ..., "elapsed_seconds": ..., "tokens_per_sec": ...}}`.
+3. **`event: error`** — `{"error": "..."}` en caso de excepción inesperada del hilo productor.
+
+### Protección de Concurrencia y Cancelación (R9.2 y R9.3)
+- **Semáforo CPU (`asyncio.Lock`):** Si llega una segunda petición `POST /v1/chat` mientras hay una generación en curso, la API responde inmediatamente **`429 Too Many Requests`** con cabecera `Retry-After: 2`.
+- **Cancelación cliente (`AbortController`):** El bucle SSE verifica `await request.is_disconnected()` cada `150 ms` y activa `cancel_event.set()`, deteniendo la generación CPU en el siguiente token (~`6–10 ms`) y liberando el candado en `finally`.
+
+---
+
+## 4. Benchmarks Reales Medidos en Hardware Objetivo (`EXP-09-INFER-BENCH-001`)
+
+Hardware medido: Dell Inspiron 15 3520, **Intel Core i5-1135G7** (4C/8T, `4` hilos CPU FP32, `torch 2.9.1+cpu`, AVX-512), release **`CIRYN-1-small-v0.6.1-sft`** (`40.52 MB`):
+
+| Métrica medida | Valor real (`EXP-09-INFER-BENCH-001`) | Estado / Umbral |
+| :--- | :---: | :---: |
+| **Carga fría `.safetensors` + verificación SHA-256** | **`0.363 s`** | Cumplido (`< 1 s`) |
+| **TTFT (`32` / `128` / `256` tokens)** | **`12.39 ms` / `25.13 ms` / `41.49 ms`** | Cumplido (`< 100 ms`) |
+| **Velocidad KV-cache vs sin cache (`64` tok)** | **`165.86 tok/s`** vs `69.91 tok/s` (**`2.37×`**) | Paridad exacta **`True`** |
+| **Impacto `no_repeat_ngram_size = 4` (casos borde)** | `rep-4`: `0.1161 → 0.0000` (`non_en_03`: `58.1% → 0.0%`, cierra `im_end`) | Adoptado por defecto (`4`) |
+| **Resistencia `100` generaciones consecutivas** | **`100/100` (`0` fallos)**, media **`231.2 ms`**, p95 **`386.3 ms`**, **`134.35 tok/s`** | Cumplido |
+| **Memoria RAM RSS (100 generaciones / API viva)** | Pico **`408.62 MB`**, delta **`-2.22 MB`** (`0` fugas); API viva **`364.51 MB`** | Cumplido (`<< 3.0 GB`) |
+| **Verificación en vivo CLI + API (`127.0.0.1:8000`)** | CLI ES/EN **`113.5–122.3 tok/s`** (`TTFT 19–21 ms`); API JSON **`108.3 tok/s`** + SSE `20` líneas | 100% operativo |
+
+---
+
+## 5. Evaluación Empírica de Cuantización Dinámica INT8 en CPU (`PLAN_FASE_09` §4)
+
+| Régimen (`CIRYN-1-small-v0.6.1-sft`) | Velocidad (`tok/s`) | TTFT (`ms`) | `test_es` PPL (32 bl.) | Paridad greedy | Decisión (`>= +15%` y `<= 3%` PPL) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **FP32 nativo (AVX-512 MKL)** | **`152.50`** | **`11.52`** | **`60.37`** | `100.0%` | **MANTENER FP32 (`KEEP_FP32`)** |
+| INT8 dinámico (`torch.ao.quantization`, `nn.Linear`) | `80.35` (**`-47.31%`**) | `12.28` | `65.07` (**`+7.79%`**) | `18.18%` | **Descartado con evidencia empírica** |
+
+**Análisis técnico:** En un modelo compacto (`d_model = 256`, `6.43M` pesos lineales fuera de embeddings), el sobrecoste por paso de cuantizar dinámicamente activaciones FP32→INT8 en `B=1` penaliza la latencia en casi la mitad respecto al kernel FP32 AVX-512 de Intel MKL-DNN, además de degradar la perplejidad en `+7.79%`. Por tanto, **FP32 nativo** es objetivamente superior en velocidad y fidelidad para `CIRYN-1-Small`.

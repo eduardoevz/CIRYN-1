@@ -37,6 +37,15 @@ Toda versión publicada del modelo debe enlazar explícitamente a:
 
 ## 2. Historial de Cambios (Changelog)
 
+### `[0.9.0-infer]` — 2026-12-01 (Fase 09: Motor de Inferencia Local, CLI `ciryn-chat` y API FastAPI SSE)
+- **Estado:** Fase 09 completada y verificada (`77/77` tests `pytest`, `ruff` y `mypy` 0 errores en 50 archivos, `EXP-09-INFER-BENCH-001` con `100/100` generaciones sin fugas, verificación en vivo CLI + API en `127.0.0.1:8000`).
+- **Añadido:**
+  - Dependencias `api` (`fastapi==0.165.0`, `uvicorn==0.54.0`, `sse-starlette==3.7.1`, `httpx==0.29.0`) instaladas en `.venv`/`uv.lock` y entrypoints `ciryn-chat` y `ciryn-api` en `pyproject.toml`.
+  - Esquema `InferenceConfig` en `src/ciryn/config/schema.py` y perfil oficial `configs/infer/default.yaml` (`CIRYN-1-small-v0.6.1-sft`, `no_repeat_ngram_size = 4`, `127.0.0.1:8000`, CORS para `localhost:3000`).
+  - Motor agnóstico `src/ciryn/inference/` (`loader.py` zero-pickle SHA-256, `sampling.py` como única fuente de verdad compartida con `ciryn.evaluation`, `chat_manager.py` con recorte seguro `<= 512`, `generator.py` con `torch.inference_mode()`, KV-cache, decodificación incremental UTF-8 libre de `\ufffd` y cancelación cooperativa, y `cli.py` + `scripts/chat_cli.py`).
+  - Servidor FastAPI local `src/ciryn/api/` (`schemas.py`, `app.py`, `server.py`, `scripts/run_api.py`): `GET /health`, `GET /model/info`, `POST /v1/chat` (JSON + SSE no bloqueante con `Cache-Control: no-cache`, `X-Accel-Buffering: no`, cancelación `is_disconnected()` y semáforo `asyncio.Lock` devolviendo `429` ante concurrencia).
+  - Pruebas `tests/test_inference.py` y `tests/test_api.py`, benchmark `scripts/benchmark_inference.py` (`EXP-09-INFER-BENCH-001`: `165.9 tok/s` KV-cache `2.37×`, `100/100` sin fugas `-2.22 MB`, decisión empírica `KEEP_FP32` sobre INT8 dinámico), Documento Obligatorio #12 (`ARQUITECTURA_INFERENCIA.md`), actualización de #14, #16, #19, `AGENTS.md` e `INFORME_CIERRE_FASE_09.md`.
+
 ### `[0.6.1-sft]` — 2026-12-01 (Fase 08: Ajuste Conversacional Bilingüe SFT — `CIRYN-1-small-v0.6.1-sft`)
 - **Estado:** Fase 08 completada y verificada (`63/63` tests `pytest`, `ruff` y `mypy` sin errores); ambos releases SFT (`v0.6.0-sft` y ganador `v0.6.1-sft`) respaldados y verificados en Google Drive (`04_Checkpoints_SFT/`); `v0.5.0-alpha` preservado bit-a-bit intacto (Regla 17).
 - **Añadido:**

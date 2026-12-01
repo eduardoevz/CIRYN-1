@@ -205,3 +205,21 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
   - Rendimiento CPU real: **`98.65 tok/s`**, **`412.9 MB` RSS**.
 - **Release ganador exportado y respaldado (Reglas 17 y 18):** **`CIRYN-1-small-v0.6.1-sft`** (`40.52 MB`, SHA-256 `12b864fade8b1c973396f5e53d5fc75513c13be20547dbea39b350cc01914119`), respaldado y verificado (`8/8` archivos) en Google Drive `CIRYN-1-Backups/04_Checkpoints_SFT/CIRYN-1-small-v0.6.1-sft/` (`ID: 1Rinevwb8-RLVnObY8Wazo9GndmHOmOrZ`, `model.safetensors` ID `14aDi_YAw5tBGKlG7odE2zZAad8JmekhN`).
 - **Veredicto:** **Fase 08 APROBADA** → listo para revisión humana y autorización de **Fase 09 (Motor de Inferencia CLI + API FastAPI)**.
+
+---
+
+## Ficha Detallada: `EXP-09-INFER-BENCH-001` (Benchmark de Inferencia Local, 100 Generaciones y FP32 vs INT8)
+
+- **Identificador:** `EXP-09-INFER-BENCH-001` (`2026-12-01T01:16:22Z`)
+- **Configuración y script:** `configs/base.yaml` + `configs/infer/default.yaml` (`scripts/benchmark_inference.py`)
+- **Release evaluado:** **`CIRYN-1-small-v0.6.1-sft`** (`40.52 MB`, SHA-256 `12b864fade8b1c973396f5e53d5fc75513c13be20547dbea39b350cc01914119`, `CIRYN-Tok-v1`)
+- **Hardware real:** Intel Core i5-1135G7 (`4` hilos CPU FP32, `torch 2.9.1+cpu`, AVX-512)
+- **Métricas medidas:**
+  - **Carga fría `.safetensors` + SHA-256:** **`0.363 s`**.
+  - **TTFT (`32 / 128 / 256` tokens):** **`12.39 ms` / `25.13 ms` / `41.49 ms`**.
+  - **KV-cache vs sin cache (`64` tok):** **`165.86 tok/s`** vs `69.91 tok/s` (**`2.37×`**, `exact_token_parity = true`).
+  - **Filtro `no_repeat_ngram_size = 4` vs `0`:** `mean_rep4` cayó de **`0.1161 → 0.0000`** (caso borde `non_en_03`: `rep-4` `58.06% → 0.00%`, cierre `length → im_end`), sin alterar respuestas normales.
+  - **Prueba de resistencia `100` generaciones consecutivas:** **`100/100` (`0` fallos)**, latencia media **`231.2 ms`**, p95 **`386.3 ms`**, **`134.35 tok/s`**, RAM pico **`408.62 MB`**, `rss_delta = -2.22 MB` (`0` fugas).
+  - **Comparativa controlada FP32 vs INT8 dinámico (`torch.ao.quantization`):** FP32 **`152.50 tok/s`** (`test_es PPL 60.37`) vs INT8 `80.35 tok/s` (`-47.31%`, `test_es PPL 65.07`, `+7.79%`) → decisión empírica **`KEEP_FP32`**.
+  - **Verificación en vivo CLI y API (`127.0.0.1:8000`):** CLI `113.5–122.3 tok/s` (`TTFT 19–21 ms`, `im_end`), API `/health` (`364.5 MB` RSS), `/model/info`, `/v1/chat` JSON (`108.3 tok/s`) y SSE streaming operativo.
+- **Artefactos:** `experiments/EXP-09-INFER-BENCH-001/` (`summary.json`, `config_resolved.json`, `git_commit.txt`, `hardware_snapshot.json`).

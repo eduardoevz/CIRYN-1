@@ -78,3 +78,32 @@ La instalación se considera válida únicamente cuando los cuatro comandos term
 - **Error de versión de Python (`3.14` detectado en lugar de `3.11`):** Ejecuta siempre con `--python 3.11` o a través de `uv run`, que respeta `.python-version`.
 - **Consumo alto de CPU durante trabajo normal en Windows:** Ajusta `CIRYN_CPU_THREADS=3` en tu `.env` local para dejar un núcleo físico libre al sistema operativo.
 - **Advertencias de espacio o bloqueos:** Verifica que el proyecto no resida dentro de OneDrive, Dropbox o carpetas con sincronización continua en tiempo real.
+
+---
+
+## 6. Ejecución Local del Motor de Inferencia (CLI y API FastAPI — Fase 09)
+
+Asegúrate de tener sincronizado el extra `api` y el release SFT en `checkpoints/releases/CIRYN-1-small-v0.6.1-sft/` (o descargado desde el respaldo en Google Drive `04_Checkpoints_SFT/`):
+
+```powershell
+# 1. Instalar extras de tokenizador, API y desarrollo
+uv sync --python 3.11 --extra tokenizer --extra data --extra api --extra dev
+
+# 2. Conversar en terminal interactiva (español o inglés)
+uv run ciryn-chat --lang es
+# o directamente:
+uv run python scripts/chat_cli.py --lang es
+
+# 3. Consulta rápida de un solo turno
+uv run ciryn-chat --once "Hola, ¿quién eres?" --lang es
+
+# 4. Levantar servidor API local FastAPI (127.0.0.1:8000, SSE listo para Fase 10)
+uv run ciryn-api
+# o directamente:
+uv run python scripts/run_api.py --host 127.0.0.1 --port 8000
+```
+
+Endpoints locales disponibles una vez iniciado el servidor:
+- `GET http://127.0.0.1:8000/health`
+- `GET http://127.0.0.1:8000/model/info`
+- `POST http://127.0.0.1:8000/v1/chat` (`"stream": false` JSON o `"stream": true` SSE)
