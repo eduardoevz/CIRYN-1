@@ -1,0 +1,71 @@
+{
+  "experiment_id": "EXP-13-ANNEAL-DATA-001",
+  "timestamp": "2026-12-01T11:14:33.299085+00:00",
+  "git_commit": "0f32a4d",
+  "seed": 1342,
+  "timings_seconds": {
+    "ingest": 96.89,
+    "process": 273.47,
+    "decontam_and_pack_uint16": 223.51,
+    "total": 593.87
+  },
+  "disk_usage_mb": {
+    "raw_mb": 135.491,
+    "processed_mb": 75.232,
+    "tokenized_mb": 83.478,
+    "total_anneal_mb": 294.201
+  },
+  "raw_summary": {
+    "total_sources": 5,
+    "total_docs": 102037,
+    "total_utf8_mb": 307.169,
+    "total_compressed_mb": 135.487
+  },
+  "processed_summary": {
+    "total_kept_docs": 49319,
+    "es_mb": 90.002,
+    "en_mb": 72.01,
+    "total_mb": 162.012,
+    "es_share_pct": 55.55,
+    "en_share_pct": 44.45
+  },
+  "tokenized_summary": {
+    "anti_contamination": {
+      "decontam_ngram_size": 13,
+      "indexed_frozen_v1_eval_ngrams": 2169006,
+      "indexed_chat_eval_snippets": 105,
+      "indexed_v1_processed_hashes": 215984,
+      "dropped_v1_exact_duplicates": 0,
+      "dropped_eval_ngram_overlap": 246,
+      "dropped_chat_eval_overlap": 0,
+      "verified_remaining_overlap": 0
+    },
+    "train": {
+      "docs": 49073,
+      "docs_es": 28777,
+      "docs_en": 20296,
+      "tokens_es": 24468532,
+      "tokens_en": 19297134,
+      "es_token_share_pct": 55.91,
+      "en_token_share_pct": 44.09,
+      "eos_tokens": 49073,
+      "tokens": 43765666,
+      "bytes_on_disk": 87531332,
+      "max_token_id": 16383,
+      "sha256": "ae096c3965584f9877647bd06a8b4d501e08f931c4ac99dc562f719d93e0cfb7"
+    }
+  },
+  "hardware_snapshot": {
+    "python_version": "3.11.9",
+    "os_platform": "Windows-10-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "torch_version": "2.9.1+cpu",
+    "cuda_available": false,
+    "cpu_physical_cores": 4,
+    "cpu_logical_cores": 8,
+    "torch_num_threads": 4,
+    "ram_total_gb": 15.74,
+    "ram_available_gb": 3.59,
+    "process_rss_mb": 1233.45
+  }
+}

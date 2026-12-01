@@ -1,0 +1,40 @@
+{
+  "version": "anneal_v1",
+  "created_at": "2026-12-01T11:14:33.255939+00:00",
+  "seed": 1342,
+  "dtype": "uint16",
+  "eval_splits_reference": "data/tokenized/v1/{val_es,val_en,test_es,test_en}.bin",
+  "tokenizer": {
+    "name": "CIRYN-Tok-v1",
+    "version": "1.0.0",
+    "vocab_size": 16384,
+    "eos_id": 2
+  },
+  "anti_contamination": {
+    "decontam_ngram_size": 13,
+    "indexed_frozen_v1_eval_ngrams": 2169006,
+    "indexed_chat_eval_snippets": 105,
+    "indexed_v1_processed_hashes": 215984,
+    "dropped_v1_exact_duplicates": 0,
+    "dropped_eval_ngram_overlap": 246,
+    "dropped_chat_eval_overlap": 0,
+    "verified_remaining_overlap": 0
+  },
+  "splits": {
+    "train": {
+      "docs": 49073,
+      "docs_es": 28777,
+      "docs_en": 20296,
+      "tokens_es": 24468532,
+      "tokens_en": 19297134,
+      "es_token_share_pct": 55.91,
+      "en_token_share_pct": 44.09,
+      "eos_tokens": 49073,
+      "tokens": 43765666,
+      "bytes_on_disk": 87531332,
+      "max_token_id": 16383,
+      "sha256": "ae096c3965584f9877647bd06a8b4d501e08f931c4ac99dc562f719d93e0cfb7",
+      "decode_preview": "While residents of the lower 48 United States have shivered for weeks since the Arctic Vortex brought in a deep freeze, Alaska has been baking.\nSpringlike tempe"
+    }
+  }
+}
