@@ -1,7 +1,7 @@
 # ARQUITECTURA DE LA APLICACIÓN CONVERSACIONAL LOCAL — CIRYN-1 STUDIO
 ## Documento Obligatorio #13 — `Documentacion/01_Arquitectura/`
 
-- **Versión:** `1.0.0` (Implementada, compilada y verificada E2E en Fase 10)
+- **Versión:** `1.1.0` *(Implementada en Fase 10; ampliada en Fase 12 con control `Min-p` y defaults calibrados `T=0.45, k=20, p=0.85, min_p=0.08`)*
 - **Fecha:** 2026-12-01
 - **Gobernanza:** `ADR-001`, `ADR-005`, Regla 7, Regla 8, Regla 10, Regla 12, Regla 14 y Regla 16
 - **Directorio aislado:** `frontend/` (Next.js `15.5` App Router + React `19` + TypeScript `5.8` `strict: true` + Tailwind CSS v4 + `@phosphor-icons/react`)
@@ -19,11 +19,11 @@ flowchart TB
         Page --> Coordinator["CirynApp.tsx ('use client')<br/>Estado de conversaciones · AbortController · Polling /health"]
         Coordinator --> Sidebar["Sidebar.tsx (264px)<br/>Historial local · Renombrar/Eliminar · Export MD/JSON · Estado API"]
         Coordinator --> Chat["ChatWorkspace.tsx (1fr)<br/>Multi-turno · Streaming SSE · Stop · Telemetría · Aviso experimental"]
-        Coordinator --> Inspector["InspectorPanel.tsx (304px)<br/>Idioma ES/EN · 6 Sliders + Seed · Modelo Activo · Barra 512 tok"]
+        Coordinator --> Inspector["InspectorPanel.tsx (304px)<br/>Idioma ES/EN · 7 Sliders (incl. Min-p) + Seed · Modelo Activo · Barra 512 tok"]
         Coordinator <--> Storage["lib/storage.ts<br/>localStorage v1 (ciryn1.conversations.v1)"]
         Coordinator <--> ApiClient["lib/cirynApi.ts<br/>Fetch SSE ReadableStream · Errores tipados 429/503/network/aborted"]
     end
-    ApiClient -->|HTTP/SSE localhost| FastAPI["FastAPI Local (127.0.0.1:8000)<br/>CIRYN-1-small-v0.6.1-sft (40.52 MB FP32)"]
+    ApiClient -->|HTTP/SSE localhost| FastAPI["FastAPI Local (127.0.0.1:8000)<br/>CIRYN-1-small-v1.0.0-beta (40.52 MB FP32 + Prefix KV-Cache)"]
 ```
 
 ### Separación estricta de responsabilidades

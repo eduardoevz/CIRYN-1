@@ -37,6 +37,15 @@ Toda versión publicada del modelo debe enlazar explícitamente a:
 
 ## 2. Historial de Cambios (Changelog)
 
+### `[1.1.0-dev.12]` — 2026-12-01 (Fase 12: Optimización de Decodificación `min_p` y Caché KV de Sistema)
+- **Estado:** Fase 12 completada y verificada (`79/79` `pytest`, `0` `ruff`/`mypy`, `6/6` frontend `node --test`, `0` `tsc`/`eslint`, `next build` `19.6 kB` / `122 kB`, E2E en vivo `576.83 MB` RAM combinada); pesos `CIRYN-1-small-v1.0.0-beta` preservados 100 % intactos.
+- **Añadido y calibrado (`ADR-006`):**
+  - Filtro probabilístico `apply_min_p_filter` en `src/ciryn/inference/sampling.py` (única fuente de verdad compartida entre CLI, API y evaluación) y soporte retrocompatible `min_p` en `GenerationParams`, `InferenceConfig`, `ciryn-chat` (`--min-p`, `/set min_p`), `POST /v1/chat` y `GET /model/info`.
+  - Caché KV in-memory del prefijo `system_prompt` (`use_prefix_cache = true`, precalentamiento automático ES/EN en `lifespan` de FastAPI en `31.69 ms`, prefill único en frío con extracción causal): **`60/60` paridad exacta** y reducción de TTFT medio de **`-27.98 %`** (`18.24 → 13.14 ms`).
+  - Calibración empírica `scripts/calibrate_decoding.py` (`EXP-12-DECODE-CALIB-001`): perfil ganador `minp_balanced_045` (`T=0.45, top_k=20, top_p=0.85, min_p=0.08`) adoptado en `configs/infer/default.yaml` y `frontend/src/lib/storage.ts` (`im_end 92.50% → 96.25%`, `language_match 88.75% → 90.00%`, `keyword_hit 30.0% → 40.0%`, `rep-4 = 0.00%`, anomalías en control `-75%`).
+  - Control deslizante `Min-p` en `InspectorPanel.tsx` de **CIRYN-1 Studio** con migración transparente de preferencias previas en `localStorage`.
+  - Actualización de `ADRS_EXTENSION_V1_1.md` (`ADR-006`–`ADR-009` aprobados), Docs #12, #13, #14, #19, #20, `AGENTS.md` e `INFORME_CIERRE_FASE_12.md`.
+
 ### `[1.1.0-plan]` — 2026-12-01 (Planificación Formal de Extensión CPU: Fases 12 a 15 — `CIRYN-1 v1.1.0-beta`)
 - **Estado:** Planificación completada bajo Reglas 3, 5, 6 y 20 — **Pendiente de aprobación humana** (cero código modificado, cero descargas y cero entrenamientos ejecutados).
 - **Añadido:**

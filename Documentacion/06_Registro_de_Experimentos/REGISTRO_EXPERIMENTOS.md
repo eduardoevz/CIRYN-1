@@ -20,6 +20,7 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-08-SFT-SMALL-001/002`** | 2026-11-30 / 12-01 | 08 | `1958486` | Ajuste Conversacional SFT (Stage-1 + Stage-2 `15%` replay) | `v0.6.0-sft` → ganador **`CIRYN-1-small-v0.6.1-sft`** | `sft_v1` (`12,273`) + `sft_v1_stage2` (`8,411` conv., `0` fuga) | `2.09 h` + `49 min` | `im_end@96 = 95.0%` (`95% ES / 95% EN`), idioma `90.0%`, `keyword_hit 30.0%`, `rep-2 4.80%`, `test_es/en PPL 60.60/68.14` (drift `+0.2426` nats) | **Exitoso y respaldado** |
 | **`EXP-09-INFER-BENCH-001`** | 2026-12-01 | 09 | `9f56d28` | Benchmark Inferencia CPU + 100 Gens + FP32 vs INT8 | **`CIRYN-1-small-v0.6.1-sft`** (`CIRYNGenerator`) | Prompts ES/EN + `test_es` (`64` bloques) | `~2.5 min` | Carga `0.363 s`, TTFT `12.4–41.5 ms`, KV-cache **`165.9 tok/s`** (`2.37×`), `100/100` (`-2.22 MB`), **`KEEP_FP32`** (INT8 `-47.3%` vel, `+7.8%` PPL) | **Exitoso y verificado** |
 | **`EXP-11-EVAL-BETA-FINAL`** | 2026-12-01 | 11 | `81eb68e` | Auditoría Integral, Drive SHA-256 y Certificación Beta | **`CIRYN-1-small-v1.0.0-beta`** (`ngram=4`, `FP32`) | `CIRYN-Eval-Chat-v1` (80) + `test_es`/`test_en` + Git `322` rutas + Drive | `~4.5 min` | `im_end = 92.5%`, **`rep-4 = 0.00%`**, `rep-2 = 2.96%`, `distinct-2 = 97.04%`, `123.0 tok/s`, `20/20` docs, `0` secretos, `3/3` Drive SHA-256, E2E `571.2 MB` | **Puerta Beta `BETA_APPROVED` (`4/4`)** |
+| **`EXP-12-DECODE-CALIB-001`** | 2026-12-01 | 12 | `9375b21` | Calibración `min_p` (5 perfiles) + Caché KV `system_prompt` | **`CIRYN-1-small-v1.0.0-beta`** (sin cambiar pesos) | `CIRYN-Eval-Chat-v1` (80) + 10 controles + 60 turnos caché KV | `121.9 s` | Caché KV: **`60/60` paridad**, **TTFT `-27.98%`** (`18.24→13.14 ms`). Ganador `minp_balanced_045` (`T=0.45, k=20, p=0.85, min_p=0.08`): **`im_end 96.25%`**, **`lang 90.0%`**, **`kw 40.0%`**, **`rep-4 0.00%`**, `anom10: 4→1` (`-75%`) | **Exitoso y adoptado por defecto** |
 
 ---
 
@@ -244,3 +245,22 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 - **Verificación E2E en vivo de `CIRYN-1-small-v1.0.0-beta` (`e2e_beta_verification.json`):** CLI `ciryn-chat` OK + FastAPI (`127.0.0.1:8000`) + Next.js (`127.0.0.1:3000`, SSR `200`, CORS OK, SSE multi-turno ES `92.2–105.2 tok/s`, EN `117.2 tok/s`, `AbortController` liberando candado CPU, RAM combinada **`571.22 MB`**).
 - **Veredicto:** **Puerta `CIRYN-1 Beta` (§30.2) `BETA_APPROVED` (`4/4` criterios)** → release etiquetado como **`v1.0.0-beta`** en GitHub.
 - **Artefactos:** `experiments/EXP-11-EVAL-BETA-FINAL/` (`summary.json`, `release_manifest_CIRYN-1-small-v1.0.0-beta.json`, `drive_backup_beta_manifest.json`, `e2e_beta_verification.json`, `config_resolved.json`, `git_commit.txt`, `hardware_snapshot.json`).
+
+---
+
+## Ficha Detallada: `EXP-12-DECODE-CALIB-001` (Calibración `min_p` y Caché KV de `system_prompt` — Fase 12)
+
+- **Identificador:** `EXP-12-DECODE-CALIB-001` (`2026-12-01T10:10:16Z`, duración `121.93 s`, pico `403.96 MB` RSS)
+- **Script y configuración:** `scripts/calibrate_decoding.py` sobre **`CIRYN-1-small-v1.0.0-beta`** (`SHA-256 4098affb...`, pesos sin modificar)
+- **Benchmark de caché KV de `system_prompt` (60 turnos ES/EN, `47` tok ES / `45` tok EN):**
+  - Arranque pre-calentamiento ES+EN: **`31.69 ms`**.
+  - Paridad exacta de tokens: **`60 / 60` (`100 %`)**.
+  - TTFT medio: **`18.24 ms → 13.14 ms` (`-27.98 %`)** | TTFT p95: **`22.45 ms → 16.02 ms`**.
+- **Comparativa de 5 perfiles (`CIRYN-Eval-Chat-v1` 80 prompts + 10 controles, `rep=1.15`, `ngram=4`):**
+  - `baseline_v1_0` (`T=0.70, k=40, p=0.90, min_p=0.00`): `im_end 92.50%`, `lang 88.75%`, `kw 30.00%`, `rep-2 2.96%`, `rep-4 0.00%`, `anom80=28`, `anom10=4` (en *"¿Cuál es la capital de Francia?"* respondió *"La capital de Inglaterra es París."*).
+  - `minp_warm_060` (`T=0.60, k=30, p=0.90, min_p=0.08`): `im_end 93.75%`, `lang 88.75%`, `kw 30.00%`, `rep-2 3.46%`, `rep-4 0.00%`, `anom80=25`, `anom10=4`.
+  - **`minp_balanced_045` (GANADOR ADOPTADO — `T=0.45, k=20, p=0.85, min_p=0.08`):** **`im_end 96.25%`** (`+3.75 pp`), **`lang 90.00%`**, **`kw 40.00%`** (`+10 pp`), `rep-2 4.11%`, **`rep-4 0.00%`**, `distinct-2 95.89%`, `TTFT 15.72 ms`, `115.83 tok/s`, **`anom10=1` (`-75%`)** (respondió exacto **`"La capital de Francia es París."`** y **`"The capital of France is Paris."`**).
+  - `minp_sober_035` (`T=0.35, k=20, p=0.85, min_p=0.10`): `im_end 96.25%`, `lang 88.75%`, `kw 45.00%`, `rep-2 4.92%`, `rep-4 0.00%`, `anom80=23`, `anom10=1`.
+  - `greedy_ref` (`T=0.00`): `im_end 98.75%`, `lang 86.25%`, `kw 60.00%`, `rep-2 5.32%`, `anom80=41`, `anom10=3`.
+- **Verificación E2E en vivo (`e2e_phase12_verification.json`):** CLI + FastAPI + Next.js `next start`: `"La capital de Francia es París."` (`19.2 ms` TTFT, `94.4 tok/s`), `"The capital of France is Paris."` (`12.0 ms` TTFT, `113.7 tok/s`), `AbortController` liberando candado CPU, RAM combinada **`576.83 MB`**.
+- **Artefactos:** `experiments/EXP-12-DECODE-CALIB-001/` (`summary.json`, `e2e_phase12_verification.json`, `config_resolved.json`, `git_commit.txt`, `hardware_snapshot.json`).

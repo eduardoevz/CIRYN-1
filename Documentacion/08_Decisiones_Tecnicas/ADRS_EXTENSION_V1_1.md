@@ -3,12 +3,12 @@
 
 Este documento registra las decisiones arquitectónicas propuestas para las **Fases 12 a 15 (`CIRYN-1 v1.1.0-beta`)** conforme a la **Regla 6**, la **Regla 7** y la **Regla 20**.
 
-- **Estado general:** **Propuesta técnica pendiente de aprobación humana (2026-12-01)** — No iniciar implementación hasta recibir autorización expresa.
+- **Estado general:** **APROBADO por la dirección humana (2026-12-01)** — Bloque completo `ADR-006` a `ADR-009` aprobado para las Fases 12 a 15 (`CIRYN-1 v1.1.0-beta`), con Fase 12 en ejecución.
 
 ---
 
 ## ADR-006: Adopción de Muestreo `min_p`, Calibración de Defaults y Caché KV del `system_prompt` (Fase 12)
-- **Estado:** Propuesta (pendiente de aprobación humana)
+- **Estado:** Aprobada e implementada (Fase 12 — 2026-12-01)
 - **Contexto:** En `CIRYN-1-small-v1.0.0-beta` (`10.62M` parámetros), la configuración `temperature = 0.7`, `top_k = 40`, `top_p = 0.9` permite que en distribuciones planas se muestreen sub-tokens de cola larga de bajísima probabilidad relativa, generando neologismos rotos (p. ej. `"Zelticatedcht"`). Además, cada turno re-procesa el `system_prompt` (~35–40 tokens) en el prefill.
 - **Alternativas evaluadas:**
   1. Bajar `temperature` a `0.0` (greedy puro) por defecto: elimina neologismos pero reduce drásticamente la variedad conversacional y favorece respuestas repetitivas cortas.
@@ -20,7 +20,7 @@ Este documento registra las decisiones arquitectónicas propuestas para las **Fa
 ---
 
 ## ADR-007: Fase de Enfriamiento Educativo (*Mid-Training Annealing*) de `~40M` Tokens en CPU (Fase 13)
-- **Estado:** Propuesta (pendiente de aprobación humana)
+- **Estado:** Aprobada (2026-12-01 — pendiente de inicio de su fase correspondiente)
 - **Contexto:** El modelo base `CIRYN-1-small-v0.5.0-alpha` se entrenó con `212M` tokens de mezcla web general (`FineWeb-2`, `FineWeb-Edu`, `Wikipedia`, `Cosmopedia`). En la literatura de modelos pequeños (*MiniCPM*, *SmolLM*, *Phi*), una etapa corta de enfriamiento (*annealing*) al final del pretraining sobre datos educativos ultra-limpios con tasa de aprendizaje decreciente hasta un mínimo bajo produce mejoras desproporcionadas en perplejidad y coherencia sin cambiar el tamaño del modelo.
 - **Alternativas evaluadas:**
   1. Saltar el *annealing* e ir directo a SFT v2 sobre `v0.5.0-alpha`: más rápido, pero el modelo base mantiene ruido léxico de la web general.
@@ -32,7 +32,7 @@ Este documento registra las decisiones arquitectónicas propuestas para las **Fa
 ---
 
 ## ADR-008: SFT v2 Orientado a Lectura Extractiva, Abstención Honesta y `language_switch` (Fase 14)
-- **Estado:** Propuesta (pendiente de aprobación humana)
+- **Estado:** Aprobada (2026-12-01 — pendiente de inicio de su fase correspondiente)
 - **Contexto:** `v1.0.0-beta` domina el formato `<|im_end|>` (`92.5 %–95.0 %`) pero obtuvo `30 %` en `language_switch`, `40 %` en `context_memory` y tiende a inventar datos con seguridad ante preguntas factuales desconocidas.
 - **Alternativas evaluadas:**
   1. Entrenar al modelo de `10.62M` a memorizar millones de hechos enciclopédicos por SFT: físicamente imposible (~2 bits/parámetro) y provoca olvido catastrófico severo.
@@ -44,7 +44,7 @@ Este documento registra las decisiones arquitectónicas propuestas para las **Fa
 ---
 
 ## ADR-009: Mini-RAG 100 % Local con SQLite FTS5 / BM25 Sin GPU ni Modelos Externos (Fase 15)
-- **Estado:** Propuesta (pendiente de aprobación humana)
+- **Estado:** Aprobada (2026-12-01 — pendiente de inicio de su fase correspondiente)
 - **Contexto:** Para responder preguntas factuales concretas (*"¿Cuál es la capital de Francia?"*) o consultar documentos del usuario sin GPU y preservando el principio de **cero modelos preentrenados de terceros**, se requiere un motor de recuperación ultrarrápido y ligero.
 - **Alternativas evaluadas:**
   1. RAG vectorial con embeddings preentrenados (`sentence-transformers` / `bge` / `nomic-embed` + `FAISS`/`Chroma`): **viola el espíritu de autonomía de CIRYN-1** (introduciría un modelo preentrenado de terceros de 100M–500M parámetros mucho mayor que el propio CIRYN-1) y añadiría +400–800 MB de RAM.

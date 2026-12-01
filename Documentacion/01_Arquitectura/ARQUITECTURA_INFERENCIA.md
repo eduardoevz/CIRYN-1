@@ -1,11 +1,11 @@
 # ARQUITECTURA DEL MOTOR DE INFERENCIA LOCAL Y API — CIRYN-1
 ## Documento Obligatorio #12 — `Documentacion/01_Arquitectura/`
 
-- **Versión:** `1.0.0` (Implementado, verificado y perfilado en Fase 09)
+- **Versión:** `1.1.0` *(Implementado en Fase 09; ampliado en Fase 12 con `min_p`, caché KV de `system_prompt` y calibración `EXP-12-DECODE-CALIB-001`)*
 - **Fecha:** 2026-12-01
-- **Gobernanza:** `ADR-001`, `ADR-003`, `ADR-004`, Regla 7, Regla 8, Regla 10, Regla 12, Regla 16 y Regla 17
-- **Módulos:** `src/ciryn/inference/` (`loader.py`, `sampling.py`, `chat_manager.py`, `generator.py`, `cli.py`), `src/ciryn/api/` (`schemas.py`, `app.py`, `server.py`), `configs/infer/default.yaml`, `scripts/chat_cli.py`, `scripts/run_api.py`, `scripts/benchmark_inference.py`
-- **Release por defecto:** **`CIRYN-1-small-v0.6.1-sft`** (`40.52 MB`, SHA-256 `12b864fade8b1c973396f5e53d5fc75513c13be20547dbea39b350cc01914119`)
+- **Gobernanza:** `ADR-001`, `ADR-003`, `ADR-004`, `ADR-006`, Regla 7, Regla 8, Regla 10, Regla 12, Regla 16 y Regla 17
+- **Módulos:** `src/ciryn/inference/` (`loader.py`, `sampling.py`, `chat_manager.py`, `generator.py`, `cli.py`), `src/ciryn/api/` (`schemas.py`, `app.py`, `server.py`), `configs/infer/default.yaml`, `scripts/chat_cli.py`, `scripts/run_api.py`, `scripts/benchmark_inference.py`, `scripts/calibrate_decoding.py`
+- **Release por defecto:** **`CIRYN-1-small-v1.0.0-beta`** (`40.52 MB`, SHA-256 `4098affbec386f84f5b843f8561b480611e257a26da048666b71a2fb519d9869`)
 
 ---
 
@@ -98,3 +98,16 @@ Hardware medido: Dell Inspiron 15 3520, **Intel Core i5-1135G7** (4C/8T, `4` hil
 | INT8 dinámico (`torch.ao.quantization`, `nn.Linear`) | `80.35` (**`-47.31%`**) | `12.28` | `65.07` (**`+7.79%`**) | `18.18%` | **Descartado con evidencia empírica** |
 
 **Análisis técnico:** En un modelo compacto (`d_model = 256`, `6.43M` pesos lineales fuera de embeddings), el sobrecoste por paso de cuantizar dinámicamente activaciones FP32→INT8 en `B=1` penaliza la latencia en casi la mitad respecto al kernel FP32 AVX-512 de Intel MKL-DNN, además de degradar la perplejidad en `+7.79%`. Por tanto, **FP32 nativo** es objetivamente superior en velocidad y fidelidad para `CIRYN-1-Small`.
+
+---
+
+## 6. Optimizaciones de Decodificación (`min_p`) y Caché KV de Sistema (Fase 12 — `ADR-006`)
+
+1. **Filtro `apply_min_p_filter` (`sampling.py`):** Ejecutado inmediatamente después de `logits / temperature` y antes de `top_k`/`top_p`. Poda cualquier token con $p < \text{min\_p} \cdot p_{\max}$ garantizando siempre la supervivencia de `argmax` (`min_tokens_to_keep = 1`, cero `NaN` incluso en `min_p = 1.0`, identidad exacta con `min_p = 0.0`).
+2. **Caché KV del prefijo `system_prompt` (`generator.py`):**
+   - Almacena hasta 4 prefijos de sistema inmutables en RAM (~`0.65 MB` por idioma, `1.3 MB` para ES + EN) precalentados en `lifespan` de FastAPI (`31.69 ms` al arranque).
+   - En frío realiza un único prefill completo y extrae por causalidad los primeros `N` tokens (`47` ES / `45` EN); en caliente procesa únicamente los tokens posteriores al `system_prompt` mediante el régimen multi-token de `CausalSelfAttention`.
+   - Verificado en `EXP-12-DECODE-CALIB-001` (`60/60` turnos): **`exact_token_parity = true`**, TTFT medio **`18.24 ms → 13.14 ms` (`-27.98 %`)**, p95 **`22.45 ms → 16.02 ms`**.
+3. **Calibración empírica `EXP-12-DECODE-CALIB-001` (perfil ganador `minp_balanced_045` adoptado en `configs/infer/default.yaml`):**
+   - Parámetros por defecto actualizados: `temperature = 0.45`, `top_k = 20`, `top_p = 0.85`, **`min_p = 0.08`**, `repetition_penalty = 1.15`, `no_repeat_ngram_size = 4`, `use_prefix_cache = true`.
+   - Mejoras medidas frente a `baseline_v1_0` (`T=0.70, k=40, p=0.90, min_p=0.00`) sobre `CIRYN-Eval-Chat-v1` (80) + 10 controles: `im_end` **`92.50% → 96.25%`**, `language_match` **`88.75% → 90.00%`**, `keyword_hit` **`30.00% → 40.00%`**, `rep-4 = 0.00%`, `TTFT 17.00 → 15.72 ms` y anomalías léxicas en control **`4 → 1` (`-75%`)**.
