@@ -37,6 +37,14 @@ Toda versión publicada del modelo debe enlazar explícitamente a:
 
 ## 2. Historial de Cambios (Changelog)
 
+### `[1.1.0-plan]` — 2026-12-01 (Planificación Formal de Extensión CPU: Fases 12 a 15 — `CIRYN-1 v1.1.0-beta`)
+- **Estado:** Planificación completada bajo Reglas 3, 5, 6 y 20 — **Pendiente de aprobación humana** (cero código modificado, cero descargas y cero entrenamientos ejecutados).
+- **Añadido:**
+  - `Fases de implementacion/00_Plan_Maestro/ANEXO_V1_1_MEJORAS_CPU.md`: Anexo formal al Plan Maestro con arquitectura de mejoras CPU sin GPU, diagrama Mermaid de dependencias y Puerta de Certificación `v1.1.0-beta` (§30.3, `5/5` criterios).
+  - `Documentacion/08_Decisiones_Tecnicas/ADRS_EXTENSION_V1_1.md`: Propuestas `ADR-006` (`min_p` + caché KV de sistema), `ADR-007` (*Mid-Training Annealing* educativo `~40M` tok), `ADR-008` (`SFT v2` extractivo + abstención + `language_switch`) y `ADR-009` (Mini-RAG local SQLite FTS5/BM25 sin modelos externos).
+  - Planes individuales de 18 apartados (Regla 3): `12_Optimizacion_Inferencia/PLAN_FASE_12_OPTIMIZACION_INFERENCIA.md`, `13_Annealing_Educativo/PLAN_FASE_13_ANNEALING_EDUCATIVO.md`, `14_SFT_v2_Extractivo_Abstencion/PLAN_FASE_14_SFT_V2.md` y `15_Mini_RAG_y_Beta_v1_1/PLAN_FASE_15_MINI_RAG_BETA_V1_1.md`.
+  - Actualización de memoria viva en `AGENTS.md`.
+
 ### `[1.0.0-beta]` — 2026-12-01 (Fase 11: Integración Final, Auditoría Integral y Certificación `CIRYN-1 Beta`)
 - **Estado:** **Puerta oficial `CIRYN-1 Beta` (§30.2) APROBADA (`4/4` criterios — `BETA_APPROVED`)**; release **`CIRYN-1-small-v1.0.0-beta`** promovido, verificado en vivo (CLI + FastAPI SSE + `CIRYN-1 Studio`), respaldado y comprobado por SHA-256 físico en Google Drive (`05_Releases_Safetensors/CIRYN-1-small-v1.0.0-beta/`), y etiquetado con el tag anotado **`v1.0.0-beta`** en GitHub.
 - **Añadido y certificado:**
