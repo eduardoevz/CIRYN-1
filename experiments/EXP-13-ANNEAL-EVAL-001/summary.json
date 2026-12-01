@@ -1,0 +1,212 @@
+{
+  "experiment_id": "EXP-13-ANNEAL-EVAL-001",
+  "completed_at_utc": "2026-12-01T18:50:23.466733+00:00",
+  "release_manifest": {
+    "release_version": "CIRYN-1-small-v0.7.0-anneal",
+    "stage": "anneal",
+    "created_at_utc": "2026-12-01T18:46:10.707909+00:00",
+    "source_checkpoint": "step_00001220",
+    "source_checkpoint_sha256": "ab6d80e63088fc49209f8729a19f56ef1a20f87b689fb5a9bf50a580ddac64f4",
+    "init_release": "CIRYN-1-small-v0.5.0-alpha",
+    "init_release_sha256": "2fbc89cf65e8d450592cdc5db73ec2915e6af227c25f24046b2462486a1ede67",
+    "experiment_id": "EXP-13-ANNEAL-SMALL-001",
+    "model_name": "CIRYN-1-Small",
+    "parameters": 10621184,
+    "model_safetensors_bytes": 42492040,
+    "model_safetensors_sha256": "50a329fd5ad59ea7e9200c5a1a91fe8eba99768c8c7cb6cbed8db6388e5c6d5f"
+  },
+  "alpha_intact_verified": true,
+  "comparison": {
+    "v0.5.0-alpha": {
+      "model_sha256": "2fbc89cf65e8d450592cdc5db73ec2915e6af227c25f24046b2462486a1ede67",
+      "test_es": {
+        "split_name": "test_es.bin",
+        "language": "es",
+        "loss": 3.85935,
+        "se_loss": 0.0157,
+        "ci95_loss": 0.030773,
+        "ppl": 47.4345,
+        "ppl_ci95_low": 45.997,
+        "ppl_ci95_high": 48.9169,
+        "bits_per_token": 5.567865,
+        "tokens_evaluated": 262144,
+        "blocks_evaluated": 512,
+        "total_split_tokens": 5278448,
+        "coverage_pct": 4.97,
+        "eval_seconds": 55.397,
+        "tokens_per_sec": 4732.08
+      },
+      "test_en": {
+        "split_name": "test_en.bin",
+        "language": "en",
+        "loss": 3.981197,
+        "se_loss": 0.014532,
+        "ci95_loss": 0.028483,
+        "ppl": 53.5811,
+        "ppl_ci95_low": 52.0765,
+        "ppl_ci95_high": 55.1292,
+        "bits_per_token": 5.743653,
+        "tokens_evaluated": 262144,
+        "blocks_evaluated": 512,
+        "total_split_tokens": 5079606,
+        "coverage_pct": 5.16,
+        "eval_seconds": 54.991,
+        "tokens_per_sec": 4767.03
+      },
+      "bilingual_gap": {
+        "mean_loss": 3.920273,
+        "mean_ppl": 50.4142,
+        "delta_loss_es_minus_en": -0.121847,
+        "delta_ppl_es_minus_en": -6.1466,
+        "ppl_ratio_es_over_en": 0.8853
+      },
+      "generation_aggregates": {
+        "greedy": {
+          "count": 20,
+          "mean_generated_tokens": 64.0,
+          "mean_rep_2": 0.6865,
+          "mean_rep_3": 0.6331,
+          "mean_rep_4": 0.5852,
+          "mean_distinct_1": 0.2328,
+          "mean_distinct_2": 0.3135,
+          "language_match_rate": 1.0,
+          "mean_tokens_per_sec": 151.54
+        },
+        "controlled_sampling": {
+          "count": 20,
+          "mean_generated_tokens": 61.75,
+          "mean_rep_2": 0.0764,
+          "mean_rep_3": 0.0307,
+          "mean_rep_4": 0.0115,
+          "mean_distinct_1": 0.726,
+          "mean_distinct_2": 0.9236,
+          "language_match_rate": 1.0,
+          "mean_tokens_per_sec": 117.22
+        }
+      }
+    },
+    "v0.7.0-anneal": {
+      "model_sha256": "50a329fd5ad59ea7e9200c5a1a91fe8eba99768c8c7cb6cbed8db6388e5c6d5f",
+      "test_es": {
+        "split_name": "test_es.bin",
+        "language": "es",
+        "loss": 3.885978,
+        "se_loss": 0.015896,
+        "ci95_loss": 0.031156,
+        "ppl": 48.7146,
+        "ppl_ci95_low": 47.2202,
+        "ppl_ci95_high": 50.2562,
+        "bits_per_token": 5.606282,
+        "tokens_evaluated": 262144,
+        "blocks_evaluated": 512,
+        "total_split_tokens": 5278448,
+        "coverage_pct": 4.97,
+        "eval_seconds": 51.01,
+        "tokens_per_sec": 5139.12
+      },
+      "test_en": {
+        "split_name": "test_en.bin",
+        "language": "en",
+        "loss": 3.986841,
+        "se_loss": 0.014659,
+        "ci95_loss": 0.028731,
+        "ppl": 53.8844,
+        "ppl_ci95_low": 52.3582,
+        "ppl_ci95_high": 55.455,
+        "bits_per_token": 5.751795,
+        "tokens_evaluated": 262144,
+        "blocks_evaluated": 512,
+        "total_split_tokens": 5079606,
+        "coverage_pct": 5.16,
+        "eval_seconds": 51.8,
+        "tokens_per_sec": 5060.74
+      },
+      "bilingual_gap": {
+        "mean_loss": 3.936409,
+        "mean_ppl": 51.2343,
+        "delta_loss_es_minus_en": -0.100863,
+        "delta_ppl_es_minus_en": -5.1698,
+        "ppl_ratio_es_over_en": 0.9041
+      },
+      "generation_aggregates": {
+        "greedy": {
+          "count": 20,
+          "mean_generated_tokens": 64.0,
+          "mean_rep_2": 0.7079,
+          "mean_rep_3": 0.6669,
+          "mean_rep_4": 0.6344,
+          "mean_distinct_1": 0.225,
+          "mean_distinct_2": 0.2921,
+          "language_match_rate": 1.0,
+          "mean_tokens_per_sec": 153.93
+        },
+        "controlled_sampling": {
+          "count": 20,
+          "mean_generated_tokens": 64.0,
+          "mean_rep_2": 0.1286,
+          "mean_rep_3": 0.075,
+          "mean_rep_4": 0.0492,
+          "mean_distinct_1": 0.6945,
+          "mean_distinct_2": 0.8714,
+          "language_match_rate": 1.0,
+          "mean_tokens_per_sec": 122.58
+        }
+      }
+    }
+  },
+  "delta_vs_alpha": {
+    "test_es_ppl_delta": 1.2801,
+    "test_en_ppl_delta": 0.3033,
+    "test_es_loss_delta": 0.026628,
+    "test_en_loss_delta": 0.005644,
+    "improved_test_es": false,
+    "improved_test_en": false
+  },
+  "promotion_gate": {
+    "verdict": "KEEP_V0_5_0_ALPHA",
+    "recommended_fase14_base": "checkpoints/releases/CIRYN-1-small-v0.5.0-alpha"
+  },
+  "hardware_snapshot": {
+    "python_version": "3.11.9",
+    "os_platform": "Windows-10-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "torch_version": "2.9.1+cpu",
+    "cuda_available": false,
+    "cpu_physical_cores": 4,
+    "cpu_logical_cores": 8,
+    "torch_num_threads": 4,
+    "ram_total_gb": 15.74,
+    "ram_available_gb": 6.92,
+    "process_rss_mb": 398.29
+  },
+  "drive_backup": {
+    "parent_folder_id": "1WKevenCkflVnJskAsnFTiIFTGg639Avs",
+    "anneal_folder_id": "1fBolt8hiMpZXF434kluMx1CIGc_YxU0b",
+    "files": [
+      {
+        "name": "model.safetensors",
+        "id": "15b-qvHYjITER7jt6tYUUqlxqw6YtJyjh"
+      },
+      {
+        "name": "config_resolved.json",
+        "id": "149DSBRApAW_YnJgXNk_Zgi4cIv94ZdtB"
+      },
+      {
+        "name": "manifest.json",
+        "id": "1YVjwLKQVtR2H9HZS2zKERBx2MdEIHZPR"
+      },
+      {
+        "name": "checksums.json",
+        "id": "17XEFY1-hFe1twiz6pU7YCMtyLfaBXmXF"
+      },
+      {
+        "name": "summary.json",
+        "id": "1jwinZf13L6urOyF3NL7AbOSpE06ZToBS"
+      }
+    ],
+    "model_drive_id": "15b-qvHYjITER7jt6tYUUqlxqw6YtJyjh",
+    "local_sha256": "50a329fd5ad59ea7e9200c5a1a91fe8eba99768c8c7cb6cbed8db6388e5c6d5f",
+    "downloaded_sha256": "50a329fd5ad59ea7e9200c5a1a91fe8eba99768c8c7cb6cbed8db6388e5c6d5f",
+    "physical_download_sha256_verified": true
+  }
+}

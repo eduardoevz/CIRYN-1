@@ -1,0 +1,78 @@
+{
+  "experiment_id": "EXP-13-ANNEAL-SMALL-001",
+  "completed_at_utc": "2026-12-01T17:58:49.553166+00:00",
+  "git_commit": "bd4d49d3cb35ff7de9f4e9e50f0a19870f189087",
+  "model_name": "CIRYN-1-Small",
+  "parameters": 10621184,
+  "optimizer_stats": {
+    "decay_tensors": 57,
+    "decay_params": 10616832,
+    "no_decay_tensors": 17,
+    "no_decay_params": 4352,
+    "total_unique_params": 10621184
+  },
+  "seed": 1342,
+  "stop_reason": "completed",
+  "finished_target_steps": true,
+  "global_step": 1220,
+  "max_steps": 1220,
+  "tokens_seen": 39976960,
+  "tokens_per_step": 32768,
+  "session_steps": 159,
+  "session_tokens": 5210112,
+  "session_wall_seconds": 6173.59,
+  "session_train_seconds": 6121.25,
+  "cumulative_train_seconds": 23041.09,
+  "session_avg_tokens_per_sec": 851.15,
+  "avg_tokens_per_sec": 1735.03,
+  "first_session_train_loss": 3.39858,
+  "last_train_loss": 3.550545,
+  "initial_eval": {
+    "val_es_loss": 3.813646,
+    "val_es_ppl": 45.3153,
+    "val_en_loss": 3.990394,
+    "val_en_ppl": 54.0762,
+    "val_mean_loss": 3.90202,
+    "val_mean_ppl": 49.5023,
+    "eval_seconds": 6.905
+  },
+  "last_eval": {
+    "val_es_loss": 3.839765,
+    "val_es_ppl": 46.5145,
+    "val_en_loss": 3.998722,
+    "val_en_ppl": 54.5284,
+    "val_mean_loss": 3.919244,
+    "val_mean_ppl": 50.3623,
+    "eval_seconds": 17.108
+  },
+  "best_val_loss": 3.90202,
+  "peak_rss_mb": 732.74,
+  "diagnostic_samples": [
+    {
+      "prompt": "La capital de Francia es París y su historia",
+      "prompt_tokens": 9,
+      "generated_tokens": 48,
+      "continuation": " es la de la ciudad de París, donde se encuentra en la ciudad de París, donde se encuentra en la ciudad de París, donde se encuentra en la ciudad de París.\n\nEn 1902, se fundó la ciudad de París,"
+    },
+    {
+      "prompt": "Water is a fundamental chemical compound made of",
+      "prompt_tokens": 9,
+      "generated_tokens": 48,
+      "continuation": " a chemical compound that is a chemical compound that is a chemical compound that is a chemical compound that is a chemical compound that is a chemical compound that is a chemical compound that is a chemical compound that is a chemical compound that is a chemical compound"
+    }
+  ],
+  "hardware_snapshot": {
+    "python_version": "3.11.9",
+    "os_platform": "Windows-10-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "torch_version": "2.9.1+cpu",
+    "cuda_available": false,
+    "cpu_physical_cores": 4,
+    "cpu_logical_cores": 8,
+    "torch_num_threads": 3,
+    "ram_total_gb": 15.74,
+    "ram_available_gb": 6.83,
+    "process_rss_mb": 497.04,
+    "recorded_at_utc": "2026-12-01T16:15:55.945321+00:00"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "parent_folder_id": "1WKevenCkflVnJskAsnFTiIFTGg639Avs",
+  "anneal_folder_id": "1fBolt8hiMpZXF434kluMx1CIGc_YxU0b",
+  "files": [
+    {
+      "name": "model.safetensors",
+      "id": "15b-qvHYjITER7jt6tYUUqlxqw6YtJyjh"
+    },
+    {
+      "name": "config_resolved.json",
+      "id": "149DSBRApAW_YnJgXNk_Zgi4cIv94ZdtB"
+    },
+    {
+      "name": "manifest.json",
+      "id": "1YVjwLKQVtR2H9HZS2zKERBx2MdEIHZPR"
+    },
+    {
+      "name": "checksums.json",
+      "id": "17XEFY1-hFe1twiz6pU7YCMtyLfaBXmXF"
+    },
+    {
+      "name": "summary.json",
+      "id": "1jwinZf13L6urOyF3NL7AbOSpE06ZToBS"
+    }
+  ],
+  "model_drive_id": "15b-qvHYjITER7jt6tYUUqlxqw6YtJyjh",
+  "local_sha256": "50a329fd5ad59ea7e9200c5a1a91fe8eba99768c8c7cb6cbed8db6388e5c6d5f",
+  "downloaded_sha256": "50a329fd5ad59ea7e9200c5a1a91fe8eba99768c8c7cb6cbed8db6388e5c6d5f",
+  "physical_download_sha256_verified": true
+}

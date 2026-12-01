@@ -1,0 +1,93 @@
+{
+  "project": {
+    "name": "CIRYN-1",
+    "version": "1.0.0-beta",
+    "seed": 1342,
+    "languages": [
+      "es",
+      "en"
+    ]
+  },
+  "paths": {
+    "data_dir": "C:\\Projects\\CIRYN-1\\data",
+    "checkpoint_dir": "C:\\Projects\\CIRYN-1\\checkpoints",
+    "experiments_dir": "C:\\Projects\\CIRYN-1\\experiments",
+    "logs_dir": "C:\\Projects\\CIRYN-1\\logs"
+  },
+  "hardware": {
+    "device": "cpu",
+    "dtype": "float32",
+    "num_threads": 4,
+    "max_ram_gb": 3.0
+  },
+  "backup": {
+    "provider": "gdrive",
+    "folder_name": "CIRYN-1-Backups"
+  },
+  "model": {
+    "name": "CIRYN-1-Small",
+    "vocab_size": 16384,
+    "n_layers": 8,
+    "d_model": 256,
+    "n_heads": 4,
+    "n_kv_heads": 4,
+    "d_ff": 704,
+    "max_seq_len": 512,
+    "rope_theta": 10000.0,
+    "rms_norm_eps": 1e-06,
+    "tie_word_embeddings": true,
+    "bias": false,
+    "dropout": 0.0
+  },
+  "tokenizer": null,
+  "data_pipeline": null,
+  "training": {
+    "tokenized_dir": "data\\tokenized\\anneal_v1",
+    "eval_tokenized_dir": "data\\tokenized\\v1",
+    "init_from_release": "checkpoints\\releases\\CIRYN-1-small-v0.5.0-alpha",
+    "tokenizer_dir": "artifacts\\tokenizer\\ciryn_tok_v1",
+    "seq_len": 512,
+    "micro_batch_size": 2,
+    "grad_accum_steps": 32,
+    "max_steps": 1220,
+    "lr_max": 0.0001,
+    "lr_min": 5e-06,
+    "warmup_steps": 80,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "eps": 1e-08,
+    "grad_clip": 1.0,
+    "log_interval": 10,
+    "eval_interval": 100,
+    "eval_batches": 24,
+    "checkpoint_interval": 100,
+    "keep_last_k": 3,
+    "milestone_steps": [
+      610,
+      1220
+    ],
+    "max_session_steps": null,
+    "max_session_minutes": 180.0,
+    "diagnostic_max_new_tokens": 48,
+    "diagnostic_prompts": [
+      "La capital de Francia es París y su historia",
+      "Water is a fundamental chemical compound made of"
+    ]
+  },
+  "evaluation": null,
+  "sft": null,
+  "inference": null,
+  "effective_runtime": {
+    "experiment_id": "EXP-13-ANNEAL-SMALL-001",
+    "seed": 1342,
+    "active_threads": 3,
+    "resume_arg": "latest",
+    "init_from_release": "C:\\Projects\\CIRYN-1\\checkpoints\\releases\\CIRYN-1-small-v0.5.0-alpha",
+    "init_model_sha256": null,
+    "max_session_steps": null,
+    "max_session_minutes": 180.0,
+    "model_config_file": "configs\\model\\small_10m.yaml",
+    "train_config_file": "configs\\train\\anneal_small_v1.yaml"
+  }
+}
