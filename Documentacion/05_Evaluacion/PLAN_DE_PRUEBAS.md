@@ -1,7 +1,7 @@
 # PLAN DE PRUEBAS — CIRYN-1
 ## Documento Obligatorio #14 — `Documentacion/05_Evaluacion/`
 
-- **Versión:** `1.0.0-beta` *(Cerrado al completar Fase 11 — 2026-12-01)*
+- **Versión:** `1.1.0-beta` *(Actualizado al cierre de Fase 15 — 2026-12-01)*
 - **Gobernanza:** Regla 8 (Calidad del Código y Pruebas) y Regla 16 (Integridad de los Resultados)
 
 ---
@@ -31,6 +31,7 @@
 | **12** | `tests/test_inference.py`, `tests/test_api.py`, `frontend/tests/*`, `EXP-12-DECODE-CALIB-001` | Matemática y salvaguardas de `apply_min_p_filter` (`min_p=0.0/0.2/1.0`, cero `NaN`), paridad exacta (`atol=1e-5`, `60/60`) e inmutabilidad (`20` turnos) del caché KV de `system_prompt`, validación `422` de `min_p` en FastAPI, migración transparente `localStorage` sin `min_p`, `next build` (`19.6 kB` / `122 kB`) y E2E en vivo (`576.8 MB` RAM combinada). | `uv run pytest -v` + `npm run test && npm run build` | **Implementado y aprobado (79/79 Py + 6/6 Front + E2E)** |
 | **13** | `tests/test_training.py`, `tests/test_data_pipeline.py`, `EXP-13-ANNEAL-DATA/SMALL/EVAL-001` | Contrato `anneal_v1` (`shard_num>=2`, `>=30M` tokens, `0` solapamiento), carga inmutable `--init-from-release` con verificación SHA-256 y rechazo de corrupción de 1 byte, `eval_tokenized_dir` congelado, arranque aislado 1 paso (`val_es=3.8136`/`val_en=3.9904` idénticos a Alpha), corrida `1,220` pasos (`0` NaN, pico `1,022.6 MB` RSS), puerta comparativa `test_es`/`test_en` (`KEEP_V0_5_0_ALPHA`) y respaldo físico SHA-256 en Drive. | `uv run pytest -v` + `scripts/evaluate_anneal.py --backup-drive` | **Implementado y cerrado (81/81 Py + Puerta `KEEP_V0_5_0_ALPHA`)** |
 | **14** | `tests/test_evaluation.py`, `tests/test_sft.py`, `EXP-14-SFT-DATA/V2/EVAL-SFT2-FINAL` | Contrato `CIRYN-Eval-Factual-RAG-v1` (40 prompts, `0` overlap con `chat_eval_v1` y `data_curated/`), precisión del detector `is_abstention_response` (`300/300` TP, `0/440` FP sin colisión reflexiva ES `"no se "`), `detect_false_refusals`, plantilla compartida `[Contexto local]` + enmascaramiento exacto `-100` en `sft_dataset.py`, Model Soup convexo con paridad de recarga y evaluación comparativa oficial `v1.0.0-beta` vs **`CIRYN-1-small-v0.8.3-sft2`** + respaldo físico SHA-256 en Drive. | `uv run pytest -v` + `scripts/evaluate_factual.py --backup-drive` | **Implementado y aprobado (84/84 Py + `v0.8.3-sft2` respaldado)** |
+| **15** | `tests/test_rag.py`, `tests/test_inference.py`, `tests/test_api.py`, `tests/test_environment.py`, `frontend/tests/*`, `EXP-15-RAG-INDEX-001`, `EXP-15-EVAL-V1_1-FINAL` | Normalización ES/EN, sanitización FTS5/fuzzing SQL, ranking BM25, consistencia de años (`2042`), presupuesto `<= 140` tok, ingesta `user_docs` + limpieza Wikipedia, decodificación fundamentada (`penalize_prompt=False` + `assistant_prefix` con paridad KV-cache/streaming), API JSON/SSE `event: sources` + degradación sin `.sqlite`, protección `.gitignore` (`*.sqlite`/`*.db`), frontend RAG toggle/Top-k/`SourcesDisclosure`, auditoría integral `v1.1.0-beta` (`85.0%` factual RAG ON, `p95=6.24 ms`, `100/100`, `0` secretos, Drive SHA-256 `true`) y E2E en vivo (`587.05 MB` RAM). | `uv run pytest -v` + `scripts/evaluate_v1_1_release.py` + `npm run test && npm run build` | **Certificado `CIRYN-1-small-v1.1.0-beta` (`91/91` Py + `6/6` Front + E2E)** |
 
 ---
 

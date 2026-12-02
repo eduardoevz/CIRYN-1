@@ -134,3 +134,35 @@ El código modular de `src/ciryn/` (`CIRYNTransformer`, `CIRYNTokenizer`, `Memma
 2. **SFT bilingüe más rico + alineación de preferencias (`DPO` / `ORPO`):** Ampliar pares de cambio de idioma (`language_switch` actual `30%`), memoria multi-turno (`40%`) y calibración de abstención ("no lo sé" ante hechos desconocidos).
 3. **Evaluación automatizada ampliada:** Incorporar benchmarks estandarizados bilingües (p. ej. subconjuntos adaptados de `HellaSwag`, `ARC-Easy`, `PAWS-X` ES/EN) una vez que la capacidad supere el umbral de `100M` parámetros.
 4. **Empaquetado opcional `GGUF` / `llama.cpp` o `ONNX Runtime`:** Solo si en `CIRYN-2` (>100M params) el ancho de banda de memoria justifica cuantización Q4/Q8 (a diferencia de `10.62M`, donde FP32 AVX-512 superó a INT8 dinámico en `+89.8%` de velocidad).
+
+---
+
+## 7. Extensión CPU y Certificación `CIRYN-1-small-v1.1.0-beta` (Puerta §30.3 — Fase 15)
+
+- **Experimentos de certificación:** **`EXP-15-RAG-INDEX-001`** (`scripts/build_rag_index.py`) y **`EXP-15-EVAL-V1_1-FINAL`** (`scripts/evaluate_v1_1_release.py`)
+- **Release promovido:** **`CIRYN-1-small-v1.1.0-beta`** (`42,492,232` B, `SHA-256 451c91e4302b0ac9eb1c47346f7865a6380f513e899e60d174803571c1d646cd`, paridad bit-a-bit tensor a tensor con `CIRYN-1-small-v0.8.3-sft2`; **6/6 releases históricos** — incluidos `v0.5.0-alpha` y `v1.0.0-beta` — verificados bit-a-bit intactos).
+- **Respaldo externo verificado (Regla 18):** Google Drive `CIRYN-1-Backups/05_Releases_Safetensors/CIRYN-1-small-v1.1.0-beta/` (`folder_id: 1nz_-oM678t9ElQL9cT-LzOltY4YBerMw`, `model.safetensors ID: 1SvRLmM3kOKdoequH_tI0VKg15hHp0cd6`, **`physical_download_sha256_verified = true`**) y manifiesto KB en `02_Dataset_Manifests/` (`kb_manifest_ciryn_kb_v1.json ID: 1AHscKQT2BJqI7IwkRZ4d3LNQlM00zkTK`).
+- **Base de conocimiento local (`data/rag/ciryn_kb_v1.sqlite`, gitignored):** **`25,272` fichas** (`12,500` Wikipedia ES `CC BY-SA 4.0` + `12,500` Wikipedia EN `CC BY-SA 4.0` + `230` `CIRYN Reference` + `42` `CIRYN Docs` + soporte extensible `data/rag/user_docs/`), **`16.41 MB`**, `SHA-256 d2bca1edfc6380a0cdd1c978c5e346f9998e70f7a58bf100d284ea00c9bd03e7`, latencia `p50 = 1.60 ms`, **`p95 = 3.52 ms`** (`40` consultas KB) / `6.24 ms` (`40` prompts factuales).
+
+### 7.1. Comparativa Oficial Cara a Cara (`EXP-15-EVAL-V1_1-FINAL`, decodificación producción Fase 12)
+
+| Métrica | `v1.0.0-beta` (RAG OFF) | `v1.1.0-beta` (RAG OFF) | **`v1.1.0-beta` (RAG ON)** | Umbral §30.3 / Estado |
+| :--- | :---: | :---: | :---: | :---: |
+| **Precisión factual combinada (`20` prompts)** | `20.0 %` | `50.0 %` | **`85.0 %`** (`17/20`) | `>= 80.0 %` (**PASS**) |
+| **Hechos básicos del mundo (`10` prompts)** | `40.0 %` | `10.0 %` | **`80.0 %`** (**`100 %` ES** / `60 %` EN) | `>= 80.0 %` (**PASS**) |
+| **Lectura extractiva con contexto (`10` prompts)** | `0.0 %` | `90.0 %` | **`90.0 %`** (`100 %` ES / `80 %` EN) | `>= 70.0 %` (**PASS**) |
+| **Cambio estricto de idioma (`10` prompts)** | `10.0 %` | `100.0 %` | **`100.0 %`** (`chat_sw: 90.0 %`) | `>= 55.0 %` (**PASS**) |
+| **Cierre `<\|im_end\|>` (`CIRYN-Eval-Chat-v1`, 80)** | `96.25 %` | `100.0 %` | **`100.0 %`** (`80/80`) | `>= 90.0 %` (**PASS**) |
+| **Repetición `mean_rep_4` (80 prompts)** | `0.00 %` | `0.00 %` | **`0.00 %`** | `== 0.00 %` (**PASS**) |
+| **Falsos rechazos en chat normal (`50` prompts)** | `6.0 %` | `8.0 %` | **`8.0 %`** (`4/50`; `2/80` disparos RAG) | `< 10.0 %` (**PASS**) |
+| **Fidelidad de idioma en chat (`80` prompts)** | `92.50 %` | `96.25 %` | **`96.25 %`** (`77/80`) | **PASS** |
+| **Perplejidad `test_es` / `test_en` (drift vs Alpha)** | `60.60 / 68.14` (`+0.2426`) | **`56.11 / 63.75` (`+0.1708`)** | Idéntico (pesos iguales) | `<= +0.35` (**PASS, -5.3 PPL**) |
+| **Latencia Mini-RAG FTS5 (`p95`)** | N/A | N/A | **`6.24 ms`** (`3.52 ms` bench KB) | `< 15.0 ms` (**PASS**) |
+| **Resistencia `100/100` CPU FP32** | `100/100` (`134.4 tok/s`) | — | **`100/100` (`0` fallos, `117.94 tok/s`, TTFT `13.17 ms`)** | `>= 90 tok/s` (**PASS**) |
+| **RAM combinada E2E (FastAPI + Next.js Studio)** | `571.22 MB` | — | **`587.05 MB`** (`412.0 + 175.1 MB`) | `<= 700.0 MB` (**PASS**) |
+| **Abstención sin RAG (`10` prompts, Regla 16)** | `0.0 %` | `50.0 %` (`5/10`) | **`50.0 %`** (`5/10`; `0` inyecciones ruido) | **Parcial transparente (`50%` vs `60%` nominal)** |
+
+### 7.2. Seguridad, Documentación y Dictamen Final `v1.1.0-beta`
+- **Seguridad Git (Regla 12):** `382` rutas históricas únicas escaneadas, **`0`** binarios/bases `.sqlite`/`.safetensors`/`.bin` ni secretos rastreados; huella local **`8.12 GB <= 30 GB`**.
+- **Documentación y pruebas:** **`20/20`** documentos obligatorios vigentes + `ADRS_EXTENSION_V1_1.md` (`ADR-006..009`) + `INC-019..022` + `INFORME_CIERRE_FASE_12..15.md`; verificación E2E en vivo (`e2e_v1_1_verification.json`) confirmando SSE `event: sources`, ciclo vivo `ciryn-rag-index` (`"Proyecto Orión-99"` → `"DELTA-7741"`), CLI `ciryn-chat` y `AbortController`.
+- **Dictamen oficial Puerta §30.3 (con autorización humana explícita Opción A):** **`V1_1_BETA_CERTIFIED`** — **`CIRYN-1-small-v1.1.0-beta`** activado por defecto en `configs/infer/default.yaml` (`rag_enabled_default: true`), etiquetado con el tag anotado **`v1.1.0-beta`**, preservando intacto `v1.0.0-beta` y documentando con total transparencia el límite físico de `50.0 %` de abstención abierta sin RAG (Regla 16).

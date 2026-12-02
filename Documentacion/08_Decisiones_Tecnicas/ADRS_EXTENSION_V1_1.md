@@ -3,7 +3,7 @@
 
 Este documento registra las decisiones arquitectónicas propuestas para las **Fases 12 a 15 (`CIRYN-1 v1.1.0-beta`)** conforme a la **Regla 6**, la **Regla 7** y la **Regla 20**.
 
-- **Estado general:** **APROBADO por la dirección humana (2026-12-01)** — Bloque completo `ADR-006` a `ADR-009` aprobado para las Fases 12 a 15 (`CIRYN-1 v1.1.0-beta`). Fases 12, 13 y 14 cerradas; última fase pendiente de autorización: **Fase 15 (`ADR-009`)**.
+- **Estado general:** **COMPLETADO Y CERTIFICADO (`CIRYN-1-small-v1.1.0-beta`, 2026-12-01)** — Bloque completo `ADR-006` a `ADR-009` aprobado y ejecutado íntegramente en las Fases 12 a 15 (`EXP-15-EVAL-V1_1-FINAL`, etiqueta Git `v1.1.0-beta`).
 
 ---
 
@@ -44,7 +44,7 @@ Este documento registra las decisiones arquitectónicas propuestas para las **Fa
 ---
 
 ## ADR-009: Mini-RAG 100 % Local con SQLite FTS5 / BM25 Sin GPU ni Modelos Externos (Fase 15)
-- **Estado:** Aprobada (2026-12-01 — pendiente de inicio de su fase correspondiente)
+- **Estado:** Aprobada, implementada y certificada (Fase 15 — 2026-12-01; `ciryn_kb_v1.sqlite` `25,272` fichas `16.41 MB`, latencia `p95 = 3.52 ms` / `6.24 ms`, precisión factual RAG ON **`85.0 %`** [`100 %` ES], `CIRYN-1-small-v1.1.0-beta` promovido, respaldado en Drive y etiquetado como `v1.1.0-beta`)
 - **Contexto:** Para responder preguntas factuales concretas (*"¿Cuál es la capital de Francia?"*) o consultar documentos del usuario sin GPU y preservando el principio de **cero modelos preentrenados de terceros**, se requiere un motor de recuperación ultrarrápido y ligero.
 - **Alternativas evaluadas:**
   1. RAG vectorial con embeddings preentrenados (`sentence-transformers` / `bge` / `nomic-embed` + `FAISS`/`Chroma`): **viola el espíritu de autonomía de CIRYN-1** (introduciría un modelo preentrenado de terceros de 100M–500M parámetros mucho mayor que el propio CIRYN-1) y añadiría +400–800 MB de RAM.

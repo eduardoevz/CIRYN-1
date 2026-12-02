@@ -111,3 +111,30 @@ Hardware medido: Dell Inspiron 15 3520, **Intel Core i5-1135G7** (4C/8T, `4` hil
 3. **Calibración empírica `EXP-12-DECODE-CALIB-001` (perfil ganador `minp_balanced_045` adoptado en `configs/infer/default.yaml`):**
    - Parámetros por defecto actualizados: `temperature = 0.45`, `top_k = 20`, `top_p = 0.85`, **`min_p = 0.08`**, `repetition_penalty = 1.15`, `no_repeat_ngram_size = 4`, `use_prefix_cache = true`.
    - Mejoras medidas frente a `baseline_v1_0` (`T=0.70, k=40, p=0.90, min_p=0.00`) sobre `CIRYN-Eval-Chat-v1` (80) + 10 controles: `im_end` **`92.50% → 96.25%`**, `language_match` **`88.75% → 90.00%`**, `keyword_hit` **`30.00% → 40.00%`**, `rep-4 = 0.00%`, `TTFT 17.00 → 15.72 ms` y anomalías léxicas en control **`4 → 1` (`-75%`)**.
+
+---
+
+## 7. Motor Mini-RAG 100 % Local SQLite FTS5 / BM25 y Decodificación Fundamentada (Fase 15 — `ADR-009`)
+
+Para superar el techo físico de memorización factual de `10.62M` parámetros **sin GPU, sin Internet en inferencia y sin modelos preentrenados de terceros**, `CIRYN-1-small-v1.1.0-beta` incorpora el paquete `src/ciryn/rag/`:
+
+1. **Arquitectura de recuperación (`normalizer.py`, `store.py`, `retriever.py`, `ingest.py`):**
+   - **Motor léxico:** `sqlite3` nativo de Python 3.11 (`SQLite 3.45.1`) con tabla virtual `FTS5` (`unicode61 remove_diacritics 2`) y ranking `bm25(documents_fts, 4.0, 1.0)` (título ponderado `4×`), multiplicado por la prioridad de fuente y bonificación de coincidencia exacta de título.
+   - **Base local (`data/rag/ciryn_kb_v1.sqlite`, gitignored, `16.41 MB`, `25,272` fichas):**
+     - `12,500` fichas de Wikipedia ES + `12,500` de Wikipedia EN (`wikimedia/wikipedia`, `CC BY-SA 4.0 / GFDL`, cobertura equilibrada A–Z por shards Parquet).
+     - `230` fichas declarativas bilingües de referencia general e identidad CIRYN-1 (`data_curated/ciryn_world_reference_es_en.jsonl`).
+     - `42` fragmentos de documentación oficial del proyecto + carpeta extensible local `data/rag/user_docs/*.{md,txt}` reindexable en `< 1 s` vía `uv run ciryn-rag-index`.
+   - **Compuerta anti-ruido y seguridad:**
+     - Omisión determinista (`should_skip_retrieval`) en saludos/chat casual, directivas `language_switch`, memoria personal y turnos que ya incluyen `[Contexto local]`.
+     - Sanitización entre comillas dobles inmune a inyección FTS5/SQL, evaluación de cobertura real sobre todos los términos de la consulta (`true_cov`), requisito de anclaje en título para enciclopedia y validación de consistencia de años de 4 dígitos (`_YEAR_4D_RE`).
+     - Presupuesto estricto **`<= 140` tokens** (`CIRYN-Tok-v1`) dentro de la ventana `T = 512`.
+2. **Acoplamiento de decodificación fundamentada (`generator.py`, `INC-022`):**
+   - Cuando el turno contiene `[Contexto local]` / `[Local context]` o `assistant_prefix`, `CIRYNGenerator` establece `penalize_prompt = False` (aplicando `repetition_penalty = 1.15` solo a los tokens ya generados, sin penalizar las entidades del pasaje recuperado) y utiliza el prefijo BPE-exacto sin espacio final (`"Según el contexto:"` / `"Based on the context:"`), preservando paridad exacta con `use_prefix_cache = true` y streaming SSE.
+3. **Contrato API SSE y CLI:**
+   - `POST /v1/chat` acepta `rag_enabled` (por defecto `true` si existe `ciryn_kb_v1.sqlite`) y `rag_top_k` (`1..5`); en streaming SSE emite `event: sources` (lista de fuentes + `retrieval_ms`) **antes** del primer `event: delta`.
+   - `GET /model/info` expone metadatos en vivo (`rag.available`, `document_count`, `db_size_mb`, `enabled_default`).
+   - `ciryn-chat` incorpora `--rag` / `--no-rag`, `--rag-top-k` y el comando interactivo `/rag on|off|status`.
+4. **Métricas verificadas (`EXP-15-RAG-INDEX-001` y `EXP-15-EVAL-V1_1-FINAL`):**
+   - Latencia FTS5: **`p50 = 1.60 ms`**, **`p95 = 3.52 ms`** (`6.24 ms` en suite de 40 prompts, `<< 15 ms`).
+   - Precisión factual combinada con RAG ON: **`85.0 %`** (`basic_world_facts = 80.0 %`, **`100 %` en español**; `extractive = 90.0 %`) frente a `20.0 %` en `v1.0.0-beta`.
+   - Resistencia `100/100` (`0` fallos): **`117.94 tok/s`** (máx `151.65 tok/s`), `TTFT = 13.17 ms`, `rss_delta = -15.24 MB`.

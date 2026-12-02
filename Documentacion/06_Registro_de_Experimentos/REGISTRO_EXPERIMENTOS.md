@@ -311,3 +311,24 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
   - Integridad `v0.5.0-alpha` y `v1.0.0-beta`: **`true / true`** (`configs/infer/default.yaml` se mantiene en `v1.0.0-beta` hasta certificación `v1.1.0-beta` en Fase 15).
 - **Respaldo externo verificado (Regla 18):** Google Drive `CIRYN-1-Backups/04_Checkpoints_SFT/CIRYN-1-small-v0.8.3-sft2/` (`folder_id: 1UEIF1x-ml8pOlQ7z-MmlIW9phXklY6hx`, `model.safetensors ID: 10eY8ejk0DMLjyYeQ4SrNhmU61mt4nDUd`, **`physical_download_sha256_verified: true`**).
 - **Artefactos:** `experiments/EXP-14-SFT-DATA-001..003/`, `experiments/EXP-14-SFT-V2-001..003/`, `experiments/EXP-14-EVAL-SFT2-001..003/`, `experiments/EXP-14-EVAL-SFT2-FINAL/`, `REPORTE_EVALUACION_SFT_V2.md`, `REGISTRO_INCIDENCIAS_FASE_14.md`.
+
+---
+
+## Ficha Detallada: `EXP-15-RAG-INDEX-001` y `EXP-15-EVAL-V1_1-FINAL` (Mini-RAG Local y Certificación `CIRYN-1-small-v1.1.0-beta` — Fase 15)
+
+- **Identificadores y fechas (UTC 2026-12-02):**
+  - `EXP-15-RAG-INDEX-001` (`scripts/build_rag_index.py`, `configs/rag/local_kb_v1.yaml`): construcción atómica del índice **`data/rag/ciryn_kb_v1.sqlite`** (`114.0 s`, **`25,272` fichas**, `16.41 MB`, `17,211,392` B, `SHA-256 d2bca1edfc6380a0cdd1c978c5e346f9998e70f7a58bf100d284ea00c9bd03e7`): `12,500` Wikipedia ES (`CC BY-SA 4.0`) + `12,500` Wikipedia EN (`CC BY-SA 4.0`) + `230` `CIRYN Reference` (`data_curated/ciryn_world_reference_es_en.jsonl`) + `42` `CIRYN Docs` + soporte `data/rag/user_docs/`. Benchmark de `40` consultas ES/EN: **`p50 = 1.60 ms`**, **`p95 = 3.52 ms`**, máx `5.33 ms` (`p95 < 15 ms` **PASS**). Manifiesto respaldado en Drive `02_Dataset_Manifests/` (`kb_manifest_ciryn_kb_v1.json ID: 1AHscKQT2BJqI7IwkRZ4d3LNQlM00zkTK`).
+  - `EXP-15-EVAL-V1_1-FINAL` (`scripts/evaluate_v1_1_release.py`, `2026-12-02T01:52:45Z → 01:57:00Z`): promoción inmutable `CIRYN-1-small-v0.8.3-sft2` → **`CIRYN-1-small-v1.1.0-beta`** (`42,492,232` B, `SHA-256 451c91e4302b0ac9eb1c47346f7865a6380f513e899e60d174803571c1d646cd`, paridad bit-a-bit tensor a tensor `true`; **6/6 releases históricos intactos**).
+- **Evaluación oficial de 3 brazos (`v1.0.0-beta` RAG OFF vs `v1.1.0-beta` RAG OFF vs `v1.1.0-beta` RAG ON, perfil producción `T=0.45, k=20, p=0.85, min_p=0.08, rep=1.15, ngram=4`):**
+  - **Precisión factual combinada (`20` prompts):** `20.0 %` (`v1.0.0-beta`) → `50.0 %` (`v1.1.0-beta` OFF) → **`85.0 %`** (`v1.1.0-beta` **RAG ON**: **`basic_world_facts = 80.0 %`** [`100 %` ES / `60 %` EN], **`extractive = 90.0 %`**; **PASS `>= 80 %`**).
+  - **Latencia Mini-RAG FTS5 en suite factual (40 prompts):** `p50 = 0.34 ms`, **`p95 = 6.24 ms`** (`< 15 ms`, **PASS**).
+  - **`language_switch_strict` (`10`):** `10.0 %` → **`100.0 %`** (`chat_sw`: `50.0 % → 90.0 %`; **PASS**).
+  - **`CIRYN-Eval-Chat-v1` (`80` prompts, RAG ON):** **`im_end = 100.0 %`** (`80/80`), **`language_match = 96.25 %`**, **`rep-4 = 0.00 %`**, **`false_ref = 8.0 %`** (`4/50 < 10 %`, solo `2/80` disparos RAG en chat normal).
+  - **Retención `test_es` / `test_en` (`512+512` bloques):** **`56.11 / 63.75` PPL** (`drift = +0.1708 <= 0.35` nats; >5 puntos PPL mejor que `v1.0.0-beta`).
+  - **Resistencia `100/100` CPU FP32:** **`100/100`** (`0` fallos), **`117.94 tok/s`** (máx `151.65 tok/s`), `TTFT = 13.17 ms`, `rss_delta = -15.24 MB`.
+  - **Abstención abierta sin RAG (`10` prompts, Regla 16):** `0.0 %` (`v1.0.0-beta`) → **`50.0 %`** (`5/10`, `0` inyecciones de ruido con RAG ON; 1 prompt bajo el `60 %` nominal, documentado transparentemente conforme a Opción A aprobada).
+- **Seguridad, E2E en vivo y Respaldo Drive:**
+  - Auditoría Git/Docs: `382` rutas históricas únicas, **`0`** binarios/secretos/`.sqlite`, **`20/20`** docs obligatorios, disco `8.12 GB`.
+  - E2E en vivo (`e2e_v1_1_verification.json`): FastAPI (`412.00 MB`) + `CIRYN-1 Studio` `next start` (`175.05 MB`) = **`587.05 MB` (`<= 700 MB`)**; SSE ES (`"Francia"` → `"París"`, `2.82 ms`, `97.7 tok/s`), SSE EN (`Water (H2O)`, `2.92 ms`, `113.8 tok/s`), saludo sin fuentes, `AbortController` OK, ciclo vivo `ciryn-rag-index` (`"Proyecto Orión-99"` → `"DELTA-7741"`), CLI `ciryn-chat` OK.
+  - Respaldo Google Drive: `05_Releases_Safetensors/CIRYN-1-small-v1.1.0-beta/` (`folder_id: 1nz_-oM678t9ElQL9cT-LzOltY4YBerMw`, `model.safetensors ID: 1SvRLmM3kOKdoequH_tI0VKg15hHp0cd6`, **`physical_download_sha256_verified: true`**).
+- **Artefactos:** `experiments/EXP-15-RAG-INDEX-001/`, `experiments/EXP-15-EVAL-V1_1-FINAL/`, `REGISTRO_INCIDENCIAS_FASE_15.md` (`INC-022`), `INFORME_CIERRE_FASE_15.md`.

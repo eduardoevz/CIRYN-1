@@ -1,7 +1,7 @@
 # MANUAL DE INSTALACIÓN — CIRYN-1
 ## Documento Obligatorio #16 — `Documentacion/00_Gobierno_del_Proyecto/`
 
-- **Versión:** `1.0.0-beta` *(Actualizado al cierre de Fase 11 — 2026-12-01)*
+- **Versión:** `1.1.0-beta` *(Actualizado al cierre de Fase 15 — 2026-12-01)*
 - **Plataforma verificada:** Windows 11 x64 (CPU Intel Core i5-1135G7, 16 GB RAM, SSD NVMe)
 - **Ruta recomendada del repositorio:** `C:\Projects\CIRYN-1` (fuera de carpetas sincronizadas como OneDrive)
 
@@ -81,9 +81,9 @@ La instalación se considera válida únicamente cuando los cuatro comandos term
 
 ---
 
-## 6. Ejecución Local del Motor de Inferencia (CLI y API FastAPI — Fases 09 y 11)
+## 6. Ejecución Local del Motor de Inferencia (CLI y API FastAPI — Fases 09, 12 y 15)
 
-Asegúrate de tener sincronizado el extra `api` y el release certificado Beta en `checkpoints/releases/CIRYN-1-small-v1.0.0-beta/` (o descargado desde el respaldo verificado en Google Drive `CIRYN-1-Backups/05_Releases_Safetensors/CIRYN-1-small-v1.0.0-beta/`):
+Asegúrate de tener sincronizado el extra `api` y el release certificado **`CIRYN-1-small-v1.1.0-beta`** en `checkpoints/releases/CIRYN-1-small-v1.1.0-beta/` (o descargado desde el respaldo verificado en Google Drive `CIRYN-1-Backups/05_Releases_Safetensors/CIRYN-1-small-v1.1.0-beta/`):
 
 ```powershell
 # 1. Instalar extras de tokenizador, API y desarrollo
@@ -141,4 +141,27 @@ npm run test
 npm run typecheck
 npm run lint
 npm run build
+```
+
+---
+
+## 8. Mini-RAG Local SQLite FTS5 / BM25 y Documentos Propios (`data/rag/` — Fase 15)
+
+`CIRYN-1-small-v1.1.0-beta` utiliza de forma predeterminada (`rag_enabled_default: true`) el índice local 100 % offline `data/rag/ciryn_kb_v1.sqlite` (gitignored, `16.41 MB`, `25,272` fichas).
+
+```powershell
+# 1. (Solo la primera vez en un equipo nuevo) Construir la base completa (25k Wikipedia ES/EN + almanaque + docs):
+uv run python scripts/build_rag_index.py
+
+#    Alternativa 100 % offline sin descargar Wikipedia (~272 fichas en < 1 s):
+uv run python scripts/build_rag_index.py --skip-wikipedia
+
+# 2. Agregar tus propios apuntes o documentos (.md o .txt) a la carpeta local:
+#    C:\Projects\CIRYN-1\data\rag\user_docs\
+#    y reindexarlos en < 1 segundo sin tocar las fichas de Wikipedia:
+uv run ciryn-rag-index
+
+# 3. Controlar el Mini-RAG desde la CLI (o desde el switch en CIRYN-1 Studio):
+uv run ciryn-chat --once "¿Cuál es la capital de Francia?" --lang es
+uv run ciryn-chat --no-rag --once "Hola, ¿cómo estás?" --lang es
 ```
