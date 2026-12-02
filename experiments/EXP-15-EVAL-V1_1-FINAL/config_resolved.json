@@ -1,0 +1,18 @@
+{
+  "experiment_id": "EXP-15-EVAL-V1_1-FINAL",
+  "source_release": "CIRYN-1-small-v0.8.3-sft2",
+  "evaluated_release": "CIRYN-1-small-v1.1.0-beta",
+  "production_decoding": {
+    "max_new_tokens": 96,
+    "temperature": 0.45,
+    "top_k": 20,
+    "top_p": 0.85,
+    "min_p": 0.08,
+    "repetition_penalty": 1.15,
+    "no_repeat_ngram_size": 4,
+    "seed": null,
+    "use_cache": true
+  },
+  "rag_kb_sha256": "d2bca1edfc6380a0cdd1c978c5e346f9998e70f7a58bf100d284ea00c9bd03e7",
+  "ppl_blocks": 512
+}

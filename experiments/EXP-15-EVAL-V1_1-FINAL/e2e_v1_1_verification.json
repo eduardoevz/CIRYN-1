@@ -1,0 +1,161 @@
+{
+  "verified_at_utc": "2026-12-02T01:59:57.514037+00:00",
+  "api_health_status": 200,
+  "web_ssr_status": 200,
+  "cors_verified": true,
+  "health": {
+    "status": "ok",
+    "model_loaded": true,
+    "release_version": "CIRYN-1-small-v1.1.0-beta",
+    "busy": false,
+    "ram_rss_mb": 371.79,
+    "uptime_seconds": 1.52
+  },
+  "model_info": {
+    "release_version": "CIRYN-1-small-v1.1.0-beta",
+    "stage": "beta",
+    "model_sha256": "451c91e4302b0ac9eb1c47346f7865a6380f513e899e60d174803571c1d646cd",
+    "rag": {
+      "available": true,
+      "enabled_default": true,
+      "document_count": 25272,
+      "db_size_mb": 16.41,
+      "top_k_default": 2,
+      "max_context_tokens": 140,
+      "engine": "sqlite_fts5_bm25"
+    }
+  },
+  "sse_es_rag_on": {
+    "reply": "Según el contexto: la capital de Francia es París.",
+    "contains_paris": true,
+    "sources_before_first_delta": true,
+    "sources": [
+      {
+        "doc_id": "ref_country_es_024",
+        "title": "Francia",
+        "snippet": "La capital de Francia es París. Francia es un país del continente de Europa.",
+        "language": "es",
+        "source_name": "CIRYN Reference",
+        "source_uri": "ciryn://reference/es/country/024",
+        "license": "Public Domain / CIRYN-1",
+        "score": 28.7803
+      }
+    ],
+    "retrieval_ms": 2.82,
+    "done": {
+      "model_version": "CIRYN-1-small-v1.1.0-beta",
+      "reply": "Según el contexto: la capital de Francia es París.",
+      "finish_reason": "im_end",
+      "usage": {
+        "prompt_tokens": 102,
+        "generated_tokens": 8,
+        "total_tokens": 110,
+        "truncated_turns": 0,
+        "user_message_truncated": false
+      },
+      "timing": {
+        "ttft_ms": 20.23,
+        "elapsed_seconds": 0.0819,
+        "tokens_per_sec": 97.68
+      },
+      "sources": [
+        {
+          "doc_id": "ref_country_es_024",
+          "title": "Francia",
+          "snippet": "La capital de Francia es París. Francia es un país del continente de Europa.",
+          "language": "es",
+          "source_name": "CIRYN Reference",
+          "source_uri": "ciryn://reference/es/country/024",
+          "license": "Public Domain / CIRYN-1",
+          "score": 28.7803
+        }
+      ],
+      "rag_retrieval_ms": 2.82
+    }
+  },
+  "sse_en_rag_on": {
+    "reply": "Based on the context: Water is composed of two hydrogen atoms and one oxygen atom; it boils at 100 degrees Celsius and freezes at 0 degrees Celsii.",
+    "contains_h2o": false,
+    "sources_before_first_delta": true,
+    "sources": [
+      {
+        "doc_id": "ref_fact_en_agua",
+        "title": "Water (H2O)",
+        "snippet": "The chemical formula of water is H2O. Water is composed of two hydrogen atoms and one oxygen atom; it boils at 100 degrees Celsius and freezes at 0 degrees Celsius at sea level.",
+        "language": "en",
+        "source_name": "CIRYN Reference",
+        "source_uri": "ciryn://reference/en/agua",
+        "license": "Public Domain / CIRYN-1",
+        "score": 36.1649
+      }
+    ],
+    "retrieval_ms": 2.92,
+    "done": {
+      "model_version": "CIRYN-1-small-v1.1.0-beta",
+      "reply": "Based on the context: Water is composed of two hydrogen atoms and one oxygen atom; it boils at 100 degrees Celsius and freezes at 0 degrees Celsii.",
+      "finish_reason": "im_end",
+      "usage": {
+        "prompt_tokens": 130,
+        "generated_tokens": 35,
+        "total_tokens": 165,
+        "truncated_turns": 0,
+        "user_message_truncated": false
+      },
+      "timing": {
+        "ttft_ms": 24.27,
+        "elapsed_seconds": 0.3075,
+        "tokens_per_sec": 113.8
+      },
+      "sources": [
+        {
+          "doc_id": "ref_fact_en_agua",
+          "title": "Water (H2O)",
+          "snippet": "The chemical formula of water is H2O. Water is composed of two hydrogen atoms and one oxygen atom; it boils at 100 degrees Celsius and freezes at 0 degrees Celsius at sea level.",
+          "language": "en",
+          "source_name": "CIRYN Reference",
+          "source_uri": "ciryn://reference/en/agua",
+          "license": "Public Domain / CIRYN-1",
+          "score": 36.1649
+        }
+      ],
+      "rag_retrieval_ms": 2.92
+    }
+  },
+  "sse_casual_skip": {
+    "reply": "¡Hola! Soy CIRYN-1. ¿En qué puedo ayudarte hoy?",
+    "sources_empty": true
+  },
+  "json_rag_off": {
+    "reply": "La capital de Francia es París.",
+    "sources_empty": true
+  },
+  "lock_released_after_abort": true,
+  "user_docs_live_cycle": {
+    "index_stdout": "Indexación completada: 1 fragmentos de usuario en data\\rag\\ciryn_kb_v1.sqlite (total en índice: 25273 fichas, 16.41 MB).",
+    "reply": "Según el contexto: el código interno del servidor Orión-99 es DELTA-7741.",
+    "contains_delta_7741": true,
+    "sources": [
+      {
+        "doc_id": "tmp_e2e_probe_001",
+        "title": "Proyecto Orión-99",
+        "snippet": "El código interno del servidor Orión-99 es DELTA-7741 y opera en Guadalajara.",
+        "language": "es",
+        "source_name": "User Document",
+        "source_uri": "user_docs/tmp_e2e_probe.md",
+        "license": "Local User File",
+        "score": 75.9951
+      }
+    ]
+  },
+  "cli_once": {
+    "stdout": "Según el contexto: la capital de Francia es París.",
+    "stderr": "[CIRYN-1-small-v1.1.0-beta | finish=im_end | prompt=102 tok | gen=8 tok | TTFT=28.3 ms | 88.1 tok/s | RAG=Francia (3.1 ms)]",
+    "contains_paris": true
+  },
+  "memory_rss_mb": {
+    "fastapi_mb": 412.0,
+    "nextjs_mb": 175.05,
+    "combined_mb": 587.05,
+    "under_700_mb": true
+  }
+}

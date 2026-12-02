@@ -1,0 +1,31 @@
+{
+  "parent_folder_id": "1pGyGIJequhujXkHZuQUCSphsI6wlcMEF",
+  "release_folder_name": "CIRYN-1-small-v1.1.0-beta",
+  "release_folder_id": "1nz_-oM678t9ElQL9cT-LzOltY4YBerMw",
+  "files": [
+    {
+      "name": "model.safetensors",
+      "id": "1SvRLmM3kOKdoequH_tI0VKg15hHp0cd6"
+    },
+    {
+      "name": "config_resolved.json",
+      "id": "1tECyH4OncVBsksbFQSDJBarTuOBUPift"
+    },
+    {
+      "name": "manifest.json",
+      "id": "1z879wLnx4J7SGaTOOdKiipvUh8s8i5Hx"
+    },
+    {
+      "name": "checksums.json",
+      "id": "1RQZSgQ4AnU3_w8wkC0-sYvHJ7hh6XMkM"
+    },
+    {
+      "name": "summary.json",
+      "id": "1v3qvLYIu0qXqZV-cn845D1LqkV-6zbUU"
+    }
+  ],
+  "model_drive_id": "1SvRLmM3kOKdoequH_tI0VKg15hHp0cd6",
+  "local_sha256": "451c91e4302b0ac9eb1c47346f7865a6380f513e899e60d174803571c1d646cd",
+  "downloaded_sha256": "451c91e4302b0ac9eb1c47346f7865a6380f513e899e60d174803571c1d646cd",
+  "physical_download_sha256_verified": true
+}

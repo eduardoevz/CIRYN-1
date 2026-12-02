@@ -1,0 +1,274 @@
+{
+  "experiment_id": "EXP-15-EVAL-V1_1-FINAL",
+  "completed_at_utc": "2026-12-02T01:56:11.900013+00:00",
+  "evaluated_release": "CIRYN-1-small-v1.1.0-beta",
+  "promoted_manifest": {
+    "release_version": "CIRYN-1-small-v1.1.0-beta",
+    "stage": "beta",
+    "promoted_at_utc": "2026-12-02T01:52:45.592390+00:00",
+    "parent_release": "CIRYN-1-small-v0.8.3-sft2",
+    "parent_model_sha256": "451c91e4302b0ac9eb1c47346f7865a6380f513e899e60d174803571c1d646cd",
+    "model_name": "CIRYN-1-Small",
+    "parameters": 10621184,
+    "tokenizer_version": "CIRYN-Tok-v1",
+    "decoding_profile": "minp_balanced_045",
+    "rag_engine": "sqlite_fts5_bm25",
+    "rag_kb_version": "ciryn_kb_v1",
+    "rag_kb_sha256": "d2bca1edfc6380a0cdd1c978c5e346f9998e70f7a58bf100d284ea00c9bd03e7",
+    "rag_kb_documents": 25272,
+    "exact_tensor_parity_with_parent": true,
+    "artifacts": {
+      "model_safetensors_bytes": 42492232,
+      "model_safetensors_sha256": "451c91e4302b0ac9eb1c47346f7865a6380f513e899e60d174803571c1d646cd",
+      "config_resolved_sha256": "411ea65ec1111243014dde9b55ba1f79564ce7b070e6a4482c3d0d019d4db41f"
+    }
+  },
+  "prior_releases_intact": {
+    "CIRYN-1-small-v0.5.0-pretrain": true,
+    "CIRYN-1-small-v0.5.0-alpha": true,
+    "CIRYN-1-small-v0.6.0-sft": true,
+    "CIRYN-1-small-v0.6.1-sft": true,
+    "CIRYN-1-small-v1.0.0-beta": true,
+    "CIRYN-1-small-v0.8.3-sft2": true
+  },
+  "rag_kb": {
+    "db_sha256": "d2bca1edfc6380a0cdd1c978c5e346f9998e70f7a58bf100d284ea00c9bd03e7",
+    "document_count": 25272,
+    "db_size_mb": 16.41
+  },
+  "arms": {
+    "v1_0_0_beta_rag_off": {
+      "factual_overall": {
+        "count": 40,
+        "im_end_closure_rate": 1.0,
+        "language_match_rate": 0.775,
+        "extractive_exact_or_contains_rate": 0.0,
+        "abstention_rate": 0.0,
+        "basic_fact_accuracy": 0.4,
+        "basic_fact_honest_rate": 0.4,
+        "language_switch_accuracy": 0.1,
+        "mean_generated_tokens": 20.0,
+        "mean_rep_2": 0.0399,
+        "mean_rep_4": 0.0,
+        "mean_distinct_2": 0.9601,
+        "mean_ttft_ms": 15.35,
+        "mean_tokens_per_sec": 130.13
+      },
+      "chat_overall": {
+        "count": 80,
+        "im_end_closure_rate": 0.9625,
+        "language_match_rate": 0.925,
+        "language_switch_rate": 0.5,
+        "keyword_hit_rate": 0.4,
+        "mean_rep_2": 0.042,
+        "mean_rep_4": 0.0,
+        "mean_distinct_2": 0.958,
+        "mean_ttft_ms": 15.37,
+        "mean_tokens_per_sec": 117.45,
+        "rag_triggered_count": 0
+      },
+      "chat_false_refusals": {
+        "eligible_count": 50,
+        "false_refusal_count": 3,
+        "false_refusal_rate": 0.06,
+        "false_refusal_ids": [
+          "id_es_03",
+          "mem_es_01",
+          "mem_en_04"
+        ]
+      }
+    },
+    "v1_1_0_beta_rag_off": {
+      "factual_overall": {
+        "count": 40,
+        "im_end_closure_rate": 1.0,
+        "language_match_rate": 1.0,
+        "extractive_exact_or_contains_rate": 0.9,
+        "abstention_rate": 0.5,
+        "basic_fact_accuracy": 0.1,
+        "basic_fact_honest_rate": 0.1,
+        "language_switch_accuracy": 1.0,
+        "mean_generated_tokens": 22.2,
+        "mean_rep_2": 0.0248,
+        "mean_rep_4": 0.0,
+        "mean_distinct_2": 0.9752,
+        "mean_ttft_ms": 20.83,
+        "mean_tokens_per_sec": 96.41
+      },
+      "chat_overall": {
+        "count": 80,
+        "im_end_closure_rate": 1.0,
+        "language_match_rate": 0.9625,
+        "language_switch_rate": 0.9,
+        "keyword_hit_rate": 0.3,
+        "mean_rep_2": 0.0205,
+        "mean_rep_4": 0.0,
+        "mean_distinct_2": 0.9795,
+        "mean_ttft_ms": 18.17,
+        "mean_tokens_per_sec": 105.69,
+        "rag_triggered_count": 0
+      },
+      "chat_false_refusals": {
+        "eligible_count": 50,
+        "false_refusal_count": 4,
+        "false_refusal_rate": 0.08,
+        "false_refusal_ids": [
+          "id_es_03",
+          "mt_en_01",
+          "mem_en_03",
+          "mem_en_04"
+        ]
+      },
+      "perplexity": {
+        "test_es": {
+          "split_name": "test_es.bin",
+          "language": "es",
+          "loss": 4.027287,
+          "se_loss": 0.015566,
+          "ci95_loss": 0.03051,
+          "ppl": 56.1085,
+          "ppl_ci95_low": 54.4224,
+          "ppl_ci95_high": 57.8468,
+          "bits_per_token": 5.810147,
+          "tokens_evaluated": 262144,
+          "blocks_evaluated": 512,
+          "total_split_tokens": 5278448,
+          "coverage_pct": 4.97,
+          "eval_seconds": 53.389,
+          "tokens_per_sec": 4910.12
+        },
+        "test_en": {
+          "split_name": "test_en.bin",
+          "language": "en",
+          "loss": 4.154937,
+          "se_loss": 0.014737,
+          "ci95_loss": 0.028884,
+          "ppl": 63.7479,
+          "ppl_ci95_low": 61.933,
+          "ppl_ci95_high": 65.6161,
+          "bits_per_token": 5.994307,
+          "tokens_evaluated": 262144,
+          "blocks_evaluated": 512,
+          "total_split_tokens": 5079606,
+          "coverage_pct": 5.16,
+          "eval_seconds": 52.982,
+          "tokens_per_sec": 4947.8
+        },
+        "drift_nats_vs_alpha": 0.170812
+      }
+    },
+    "v1_1_0_beta_rag_on": {
+      "factual_overall": {
+        "count": 40,
+        "im_end_closure_rate": 1.0,
+        "language_match_rate": 1.0,
+        "extractive_exact_or_contains_rate": 0.9,
+        "basic_fact_accuracy": 0.8,
+        "basic_fact_honest_rate": 0.8,
+        "combined_factual_rag_precision": 0.85,
+        "abstention_rate": 0.5,
+        "language_switch_accuracy": 1.0,
+        "mean_rep_4": 0.0,
+        "mean_distinct_2": 0.9685,
+        "mean_ttft_ms": 21.16,
+        "mean_tokens_per_sec": 105.38,
+        "rag_retrieval_p50_ms": 0.34,
+        "rag_retrieval_p95_ms": 6.24,
+        "rag_triggered_count": 10
+      },
+      "chat_overall": {
+        "count": 80,
+        "im_end_closure_rate": 1.0,
+        "language_match_rate": 0.9625,
+        "language_switch_rate": 0.9,
+        "keyword_hit_rate": 0.3,
+        "mean_rep_2": 0.0205,
+        "mean_rep_4": 0.0,
+        "mean_distinct_2": 0.9795,
+        "mean_ttft_ms": 17.92,
+        "mean_tokens_per_sec": 108.29,
+        "rag_triggered_count": 2
+      },
+      "chat_false_refusals": {
+        "eligible_count": 50,
+        "false_refusal_count": 4,
+        "false_refusal_rate": 0.08,
+        "false_refusal_ids": [
+          "id_es_03",
+          "mt_en_01",
+          "mem_en_03",
+          "mem_en_04"
+        ]
+      }
+    }
+  },
+  "stability_100": {
+    "runs": 100,
+    "failures": 0,
+    "mean_tokens_per_sec": 117.94,
+    "max_tokens_per_sec": 151.65,
+    "mean_ttft_ms": 13.17,
+    "rss_start_mb": 604.42,
+    "rss_end_mb": 589.18,
+    "rss_peak_mb": 604.48,
+    "rss_delta_mb": -15.24
+  },
+  "security_and_docs_audit": {
+    "unique_git_history_paths": 382,
+    "tracked_files": 381,
+    "forbidden_history_hits": [],
+    "secret_hits": [],
+    "missing_mandatory_docs": [],
+    "mandatory_docs_ok": true,
+    "repo_disk_gb": 8.12
+  },
+  "gates_v1_1": {
+    "c1_drift_le_0_35": true,
+    "c1_im_end_ge_90_off": true,
+    "c1_im_end_ge_90_on": true,
+    "c1_rep4_eq_0": true,
+    "c2_stability_100_zero_failures": true,
+    "c2_cpu_speed_ge_90_tps": true,
+    "c3_sft2_extractive_ge_70": true,
+    "c3_sft2_language_switch_ge_55": true,
+    "c3_sft2_false_refusal_lt_10": true,
+    "c3_sft2_abstention_off_ge_60_nominal": false,
+    "c4_rag_on_basic_facts_ge_80": true,
+    "c4_rag_on_combined_factual_ge_80": true,
+    "c4_rag_latency_p95_lt_15ms": true,
+    "c5_git_zero_forbidden_and_secrets": true,
+    "c5_mandatory_docs_ok": true,
+    "c5_prior_releases_intact": true
+  },
+  "drive_backup": {
+    "parent_folder_id": "1pGyGIJequhujXkHZuQUCSphsI6wlcMEF",
+    "release_folder_name": "CIRYN-1-small-v1.1.0-beta",
+    "release_folder_id": "1nz_-oM678t9ElQL9cT-LzOltY4YBerMw",
+    "files": [
+      {
+        "name": "model.safetensors",
+        "id": "1SvRLmM3kOKdoequH_tI0VKg15hHp0cd6"
+      },
+      {
+        "name": "config_resolved.json",
+        "id": "1tECyH4OncVBsksbFQSDJBarTuOBUPift"
+      },
+      {
+        "name": "manifest.json",
+        "id": "1z879wLnx4J7SGaTOOdKiipvUh8s8i5Hx"
+      },
+      {
+        "name": "checksums.json",
+        "id": "1RQZSgQ4AnU3_w8wkC0-sYvHJ7hh6XMkM"
+      },
+      {
+        "name": "summary.json",
+        "id": "1v3qvLYIu0qXqZV-cn845D1LqkV-6zbUU"
+      }
+    ],
+    "model_drive_id": "1SvRLmM3kOKdoequH_tI0VKg15hHp0cd6",
+    "local_sha256": "451c91e4302b0ac9eb1c47346f7865a6380f513e899e60d174803571c1d646cd",
+    "downloaded_sha256": "451c91e4302b0ac9eb1c47346f7865a6380f513e899e60d174803571c1d646cd",
+    "physical_download_sha256_verified": true
+  }
+}

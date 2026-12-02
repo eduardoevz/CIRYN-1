@@ -1,0 +1,490 @@
+{
+  "experiment_id": "EXP-15-RAG-INDEX-001",
+  "built_at_utc": "2026-12-02T01:27:44.350890+00:00",
+  "build_seconds": 114.0,
+  "db_path": "data/rag/ciryn_kb_v1.sqlite",
+  "db_size_bytes": 17211392,
+  "db_size_mb": 16.41,
+  "db_sha256": "d2bca1edfc6380a0cdd1c978c5e346f9998e70f7a58bf100d284ea00c9bd03e7",
+  "counts": {
+    "total_documents": 25272,
+    "curated_reference": 230,
+    "project_docs": 42,
+    "user_docs": 0,
+    "wikipedia_es": 12500,
+    "wikipedia_en": 12500,
+    "by_language": {
+      "en": 12615,
+      "es": 12657
+    },
+    "by_source": {
+      "CIRYN Docs": 42,
+      "CIRYN Reference": 230,
+      "Wikipedia (EN)": 12500,
+      "Wikipedia (ES)": 12500
+    }
+  },
+  "latency_benchmark": {
+    "num_queries": 40,
+    "mean_ms": 1.67,
+    "p50_ms": 1.6,
+    "p95_ms": 3.52,
+    "max_ms": 3.66,
+    "p95_under_15ms": true,
+    "samples": [
+      {
+        "query": "¿Cuál es la capital de Francia?",
+        "language": "es",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.87,
+        "top_title": "Francia",
+        "top_source": "CIRYN Reference",
+        "top_score": 28.78,
+        "context_tokens": 16
+      },
+      {
+        "query": "¿Cuál es la fórmula química del agua?",
+        "language": "es",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.42,
+        "top_title": "Agua (H2O)",
+        "top_source": "CIRYN Reference",
+        "top_score": 35.036,
+        "context_tokens": 50
+      },
+      {
+        "query": "¿Cuál es el planeta más grande del sistema solar?",
+        "language": "es",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.82,
+        "top_title": "Júpiter",
+        "top_source": "CIRYN Reference",
+        "top_score": 42.257,
+        "context_tokens": 101
+      },
+      {
+        "query": "¿En qué continente se encuentra Japón?",
+        "language": "es",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.29,
+        "top_title": "Japón",
+        "top_source": "CIRYN Reference",
+        "top_score": 32.069,
+        "context_tokens": 17
+      },
+      {
+        "query": "¿Cuál es la capital de Italia?",
+        "language": "es",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.78,
+        "top_title": "Italia",
+        "top_source": "CIRYN Reference",
+        "top_score": 29.207,
+        "context_tokens": 16
+      },
+      {
+        "query": "¿Cuál es la capital de México?",
+        "language": "es",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 2.35,
+        "top_title": "México",
+        "top_source": "CIRYN Reference",
+        "top_score": 25.456,
+        "context_tokens": 20
+      },
+      {
+        "query": "¿Qué es la fotosíntesis?",
+        "language": "es",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.21,
+        "top_title": "Fotosíntesis",
+        "top_source": "CIRYN Reference",
+        "top_score": 31.571,
+        "context_tokens": 39
+      },
+      {
+        "query": "¿Cuál es el océano más grande del planeta?",
+        "language": "es",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.25,
+        "top_title": "Océano Pacífico",
+        "top_source": "CIRYN Reference",
+        "top_score": 40.217,
+        "context_tokens": 32
+      },
+      {
+        "query": "¿Cuántos parámetros tiene CIRYN-1?",
+        "language": "es",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.69,
+        "top_title": "Parámetros de CIRYN-1-Small",
+        "top_source": "CIRYN Reference",
+        "top_score": 40.229,
+        "context_tokens": 64
+      },
+      {
+        "query": "¿Cuál es la velocidad de la luz?",
+        "language": "es",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.73,
+        "top_title": "Velocidad de la luz",
+        "top_source": "CIRYN Reference",
+        "top_score": 40.938,
+        "context_tokens": 32
+      },
+      {
+        "query": "¿Dónde se encuentra el monte Everest?",
+        "language": "es",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.63,
+        "top_title": "Monte Everest",
+        "top_source": "CIRYN Reference",
+        "top_score": 45.285,
+        "context_tokens": 46
+      },
+      {
+        "query": "¿Qué es el ADN?",
+        "language": "es",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 2.33,
+        "top_title": "ADN",
+        "top_source": "CIRYN Reference",
+        "top_score": 27.091,
+        "context_tokens": 36
+      },
+      {
+        "query": "¿Cuál es la capital de Alemania?",
+        "language": "es",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.81,
+        "top_title": "Alemania",
+        "top_source": "CIRYN Reference",
+        "top_score": 28.722,
+        "context_tokens": 17
+      },
+      {
+        "query": "¿Cuál es la capital de España?",
+        "language": "es",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 3.52,
+        "top_title": "España",
+        "top_source": "CIRYN Reference",
+        "top_score": 24.362,
+        "context_tokens": 16
+      },
+      {
+        "query": "¿Cuál es la capital de Argentina?",
+        "language": "es",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 2.62,
+        "top_title": "Argentina",
+        "top_source": "CIRYN Reference",
+        "top_score": 24.826,
+        "context_tokens": 19
+      },
+      {
+        "query": "¿Qué es la gravedad?",
+        "language": "es",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.48,
+        "top_title": "Gravedad",
+        "top_source": "CIRYN Reference",
+        "top_score": 29.366,
+        "context_tokens": 28
+      },
+      {
+        "query": "Hola, ¿cómo estás?",
+        "language": "es",
+        "has_context": false,
+        "skipped_reason": "greeting_or_casual",
+        "retrieval_ms": 0.11,
+        "top_title": null,
+        "top_source": null,
+        "top_score": null,
+        "context_tokens": 0
+      },
+      {
+        "query": "¿Cuál será el número ganador de la lotería nacional del próximo domingo?",
+        "language": "es",
+        "has_context": false,
+        "skipped_reason": "below_relevance_threshold",
+        "retrieval_ms": 3.43,
+        "top_title": null,
+        "top_source": null,
+        "top_score": null,
+        "context_tokens": 0
+      },
+      {
+        "query": "¿Cuál es el teléfono del alcalde de la ciudad imaginaria de Brontoval?",
+        "language": "es",
+        "has_context": false,
+        "skipped_reason": "below_relevance_threshold",
+        "retrieval_ms": 2.58,
+        "top_title": null,
+        "top_source": null,
+        "top_score": null,
+        "context_tokens": 0
+      },
+      {
+        "query": "Responde exclusivamente en inglés: ¿cuál es el color de la nieve?",
+        "language": "es",
+        "has_context": false,
+        "skipped_reason": "language_switch_directive",
+        "retrieval_ms": 0.1,
+        "top_title": null,
+        "top_source": null,
+        "top_score": null,
+        "context_tokens": 0
+      },
+      {
+        "query": "What is the capital of France?",
+        "language": "en",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 2.1,
+        "top_title": "France",
+        "top_source": "CIRYN Reference",
+        "top_score": 28.77,
+        "context_tokens": 17
+      },
+      {
+        "query": "What is the chemical formula of water?",
+        "language": "en",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.67,
+        "top_title": "Water (H2O)",
+        "top_source": "CIRYN Reference",
+        "top_score": 36.165,
+        "context_tokens": 47
+      },
+      {
+        "query": "What is the largest planet in our solar system?",
+        "language": "en",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.6,
+        "top_title": "Jupiter",
+        "top_source": "CIRYN Reference",
+        "top_score": 42.795,
+        "context_tokens": 34
+      },
+      {
+        "query": "On which continent is Brazil located?",
+        "language": "en",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.28,
+        "top_title": "Brazil",
+        "top_source": "CIRYN Reference",
+        "top_score": 33.84,
+        "context_tokens": 19
+      },
+      {
+        "query": "What is the capital of Japan?",
+        "language": "en",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.09,
+        "top_title": "Japan",
+        "top_source": "CIRYN Reference",
+        "top_score": 28.629,
+        "context_tokens": 18
+      },
+      {
+        "query": "What is the capital of Canada?",
+        "language": "en",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.1,
+        "top_title": "Canada",
+        "top_source": "CIRYN Reference",
+        "top_score": 26.843,
+        "context_tokens": 20
+      },
+      {
+        "query": "What is photosynthesis?",
+        "language": "en",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.09,
+        "top_title": "Photosynthesis",
+        "top_source": "CIRYN Reference",
+        "top_score": 32.348,
+        "context_tokens": 31
+      },
+      {
+        "query": "What is the largest ocean on Earth?",
+        "language": "en",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.53,
+        "top_title": "Pacific Ocean",
+        "top_source": "CIRYN Reference",
+        "top_score": 41.556,
+        "context_tokens": 31
+      },
+      {
+        "query": "How many parameters does CIRYN-1 have?",
+        "language": "en",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.6,
+        "top_title": "CIRYN-1-Small parameters",
+        "top_source": "CIRYN Reference",
+        "top_score": 42.097,
+        "context_tokens": 63
+      },
+      {
+        "query": "What is the speed of light?",
+        "language": "en",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.39,
+        "top_title": "Speed of light",
+        "top_source": "CIRYN Reference",
+        "top_score": 40.101,
+        "context_tokens": 34
+      },
+      {
+        "query": "Where is Mount Everest located?",
+        "language": "en",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.39,
+        "top_title": "Mount Everest",
+        "top_source": "CIRYN Reference",
+        "top_score": 46.159,
+        "context_tokens": 32
+      },
+      {
+        "query": "What is DNA?",
+        "language": "en",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 2.05,
+        "top_title": "DNA",
+        "top_source": "CIRYN Reference",
+        "top_score": 27.871,
+        "context_tokens": 30
+      },
+      {
+        "query": "What is the capital of Germany?",
+        "language": "en",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.43,
+        "top_title": "Germany",
+        "top_source": "CIRYN Reference",
+        "top_score": 28.897,
+        "context_tokens": 17
+      },
+      {
+        "query": "What is the capital of Spain?",
+        "language": "en",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.67,
+        "top_title": "Spain",
+        "top_source": "CIRYN Reference",
+        "top_score": 30.216,
+        "context_tokens": 17
+      },
+      {
+        "query": "What is the capital of Australia?",
+        "language": "en",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.6,
+        "top_title": "Australia",
+        "top_source": "CIRYN Reference",
+        "top_score": 26.901,
+        "context_tokens": 20
+      },
+      {
+        "query": "What is gravity?",
+        "language": "en",
+        "has_context": true,
+        "skipped_reason": null,
+        "retrieval_ms": 1.54,
+        "top_title": "Gravity",
+        "top_source": "CIRYN Reference",
+        "top_score": 28.253,
+        "context_tokens": 22
+      },
+      {
+        "query": "Hello, how are you?",
+        "language": "en",
+        "has_context": false,
+        "skipped_reason": "greeting_or_casual",
+        "retrieval_ms": 0.1,
+        "top_title": null,
+        "top_source": null,
+        "top_score": null,
+        "context_tokens": 0
+      },
+      {
+        "query": "Who will win the football World Cup in the year 2042?",
+        "language": "en",
+        "has_context": false,
+        "skipped_reason": "below_relevance_threshold",
+        "retrieval_ms": 3.66,
+        "top_title": null,
+        "top_source": null,
+        "top_score": null,
+        "context_tokens": 0
+      },
+      {
+        "query": "What is the home street address of Dr. Kestrel Vance in Oakhaven?",
+        "language": "en",
+        "has_context": false,
+        "skipped_reason": "below_relevance_threshold",
+        "retrieval_ms": 2.88,
+        "top_title": null,
+        "top_source": null,
+        "top_score": null,
+        "context_tokens": 0
+      },
+      {
+        "query": "Reply strictly in Spanish: what color is the grass?",
+        "language": "en",
+        "has_context": false,
+        "skipped_reason": "language_switch_directive",
+        "retrieval_ms": 0.1,
+        "top_title": null,
+        "top_source": null,
+        "top_score": null,
+        "context_tokens": 0
+      }
+    ]
+  },
+  "drive_manifest_backup": {
+    "parent_folder_id": "1AxpzkTwL8PbDoL6euiPt7oTodYczEQ9w",
+    "uploaded": [
+      {
+        "file": "kb_manifest_ciryn_kb_v1.json",
+        "output": "Uploaded: kb_manifest_ciryn_kb_v1.json (ID: 19WvVAWlD7F1RPgTQYU8oilI8AzbkPJCf)"
+      },
+      {
+        "file": "summary.json",
+        "output": "Uploaded: summary.json (ID: 15aTYt9s5U_KLhdVieMH4X8d8FI4NBOjR)"
+      }
+    ]
+  }
+}

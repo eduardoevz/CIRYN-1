@@ -1,0 +1,25 @@
+{
+  "kb_version": "ciryn_kb_v1",
+  "built_at_utc": "2026-12-02T01:27:44.350890+00:00",
+  "db_sha256": "d2bca1edfc6380a0cdd1c978c5e346f9998e70f7a58bf100d284ea00c9bd03e7",
+  "db_size_bytes": 17211392,
+  "counts": {
+    "total_documents": 25272,
+    "curated_reference": 230,
+    "project_docs": 42,
+    "user_docs": 0,
+    "wikipedia_es": 12500,
+    "wikipedia_en": 12500,
+    "by_language": {
+      "en": 12615,
+      "es": 12657
+    },
+    "by_source": {
+      "CIRYN Docs": 42,
+      "CIRYN Reference": 230,
+      "Wikipedia (EN)": 12500,
+      "Wikipedia (ES)": 12500
+    }
+  },
+  "licenses": "Wikipedia ES/EN (CC BY-SA 4.0 + GFDL); CIRYN World Reference (Public Domain / CIRYN-1); CIRYN Docs; Local User Files"
+}
