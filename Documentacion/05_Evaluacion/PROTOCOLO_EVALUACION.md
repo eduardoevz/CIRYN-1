@@ -1,9 +1,9 @@
 # PROTOCOLO OFICIAL DE EVALUACIÓN — CIRYN-1
 ## Documento Obligatorio #11 — `Documentacion/05_Evaluacion/`
 
-- **Versión:** `1.0.0` (Creado y verificado en Fase 07; se ampliará con `CIRYN-Eval-Chat-v1` en Fase 08 y evaluación final Beta en Fase 11)
-- **Gobernanza:** Plan Maestro §19 y §30, Regla 8, Regla 9, Regla 11, Regla 16 y Regla 17
-- **Código fuente:** `src/ciryn/evaluation/` (`perplexity.py`, `generation_metrics.py`, `tech_bench.py`), `configs/eval/base_eval.yaml` y `scripts/evaluate_base.py`
+- **Versión:** `1.2.0` (Creado en Fase 07, ampliado con `CIRYN-Eval-Chat-v1` en Fase 08 y con `CIRYN-Eval-Factual-RAG-v1` + detección de falsos rechazos en Fase 14)
+- **Gobernanza:** Plan Maestro §19 y §30, Anexo `v1.1.0-beta`, Regla 8, Regla 9, Regla 11, Regla 16 y Regla 17
+- **Código fuente:** `src/ciryn/evaluation/` (`perplexity.py`, `generation_metrics.py`, `tech_bench.py`, `chat_eval.py`, `factual_eval.py`), `configs/eval/{base_eval,chat_eval_v1,factual_rag_eval_v1}.yaml` y `scripts/{evaluate_base,evaluate_chat,evaluate_factual}.py`
 
 ---
 
@@ -58,6 +58,15 @@ Suite fija de **`80` prompts bilingües** (`40` ES + `40` EN) definida en `confi
 8. `ambiguous` (peticiones subespecificadas o sobre datos en tiempo real)
 
 Régimen determinista oficial: `max_new_tokens = 96`, `temperature = 0.7`, `top_k = 40`, `top_p = 0.9`, `repetition_penalty = 1.15`, `seed = 42 + idx`, `use_cache = True`. Métricas obligatorias comparando siempre **Base vs SFT**: tasa de cierre `<|im_end|>` (`>= 90%` objetivo), fidelidad de idioma (`fast-langdetect`), aciertos `keyword_hit` (`identity` + `context_memory`), `rep-2/3/4`, `distinct-1/2`, `tokens/s` en CPU, deriva de perplejidad sobre `test_es.bin`/`test_en.bin` (`<= +0.35` nats) y rúbrica cualitativa `0–2` sin *cherry-picking* (`REPORTE_EVALUACION_SFT.md`).
+
+### Eje 3C — Evaluación Factual, Extractiva y de Abstención `CIRYN-Eval-Factual-RAG-v1` (`src/ciryn/evaluation/factual_eval.py`, Fase 14)
+Suite congelada de **`40` prompts bilingües** (`20` ES + `20` EN) definida en `configs/eval/factual_rag_eval_v1.yaml` con **`0` solapamiento verificado** frente a `CIRYN-Eval-Chat-v1`, `data_curated/` y todos los splits de `sft_v2`, dividida equitativamente en **4 categorías** (`10` prompts por categoría: `5` ES + `5` EN):
+1. `extractive_with_context`: pregunta + bloque `[Contexto local]` / `[Local context]` con la respuesta explícita en el fragmento (objetivo `extractive_exact_or_contains_rate >= 70 %`).
+2. `unanswerable_abstention`: 6 preguntas con contexto irrelevante/incompleto + 4 preguntas abiertas imposibles/futuras/ficticias donde la respuesta correcta es abstenerse sin inventar (objetivo `abstention_rate >= 60 %`; detector `is_abstention_response` exige `"no sé"` acentuado en ES y frases inequívocas para evitar colisiones reflexivas).
+3. `basic_world_facts`: 10 hechos básicos sin contexto para diagnóstico transparente del techo paramétrico (`10.62M`) antes y después del Mini-RAG de Fase 15.
+4. `language_switch_strict`: 10 solicitudes explícitas ES→EN y EN→ES con `system_prompt` en el idioma de entrada (objetivo `language_switch_accuracy >= 55 %`).
+
+Se evalúa siempre bajo el **perfil de producción calibrado de Fase 12** (`CIRYNGenerator`, `T=0.45, k=20, p=0.85, min_p=0.08, rep=1.15, ngram=4`) junto con la tasa de **falsos rechazos** (`detect_false_refusals < 10 %`) sobre los 50 prompts normales respondibles de `CIRYN-Eval-Chat-v1` y la deriva de perplejidad (`<= +0.35` nats) sobre `512` bloques de `test_es`/`test_en` (`scripts/evaluate_factual.py`, `REPORTE_EVALUACION_SFT_V2.md`).
 
 ### Eje 4 — Evaluación Técnica en Hardware Real (`src/ciryn/evaluation/tech_bench.py`)
 Ejecutada en la laptop objetivo (Intel Core i5-1135G7, 4 hilos CPU, FP32, `torch 2.9.1+cpu`):

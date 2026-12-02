@@ -91,3 +91,27 @@ Construido con `scripts/build_anneal_dataset.py` (`EXP-13-ANNEAL-DATA-001`, conf
 | 4 | `cosmopedia_openstax_anneal` | `HuggingFaceTB/cosmopedia` (`openstax`, impares) | **Apache 2.0** | EN | `7,195` | `24.001 MB` |
 | 5 | `fineweb_edu_en_anneal` | `HuggingFaceFW/fineweb-edu` (`sample-10BT`, impares) | **ODC-By 1.0** | EN | `5,623` | `24.006 MB` |
 | **Total** | **`anneal_v1/train.bin`** (`uint16`) | `49,073` docs tras descontaminación (`246` descartados por 13-gramas; `0` dup exactos vs `v1`; **`0` solapamiento restante**) | Verificable | **`55.91% ES / 44.09% EN`** | **`49,073`** | **`43,765,666` tokens** (`83.48 MB` `uint16`, SHA-256 `ae096c3965584f98...`, `294.2 MB` disco total) |
+
+---
+
+## 6. Corpus SFT v2 Extractivo, Abstención Honesta y `language_switch` — `sft_v2` (Fase 14, 2026-12-01)
+
+Construido con `scripts/prepare_sft_v2.py` (`EXP-14-SFT-DATA-001`, `002` y `003`) bajo el contrato de contexto compartido `[Contexto local] ... [/Contexto local]` / `[Local context] ... [/Local context]` (`src/ciryn/inference/chat_manager.py`). Tras detectar `INC-020` (rechazo de scripts `.py` heredados por `datasets==4.8.5` en `facebook/mlqa`, `ccasimiro/squad_es` y `PlanTL-GOB-ES/SQAC`), todas las fuentes QA se ingirieron desde repositorios **Parquet nativos con licencia abierta verificada (Regla 11)** más dos micro-corpora propios versionados en Git (`data_curated/`):
+
+| # | Fuente / Artefacto | Origen | Licencia | Idioma | Uso en `sft_v2` |
+| :-: | :--- | :--- | :--- | :---: | :--- |
+| 1 | `squad_es_v2` | `CarPeAs/squad-es-v2-1-filtrado` (Parquet) | **CC BY 4.0** | ES | QA extractivo respondible + abstención contextual no respondible (`68,731` / `34,407` disp.) |
+| 2 | `mlqa_es` | `AdaMLLab/mlqa_repaired` (`mlqa.es.es`, Parquet) | **CC BY-SA 3.0** | ES | QA extractivo en español (`5,253` disp.) |
+| 3 | `xquad_es_en` | `google/xquad` (`xquad.es` + `xquad.en`, Parquet) | **CC BY-SA 4.0** | ES / EN | QA extractivo paralelo de alta calidad (`1,190` ES + `1,190` EN) |
+| 4 | `squad_v2_en` | `rajpurkar/squad_v2` (Parquet) | **CC BY-SA 4.0** | EN | QA extractivo respondible + abstención contextual en inglés (`86,821` / `43,498` disp.) |
+| 5 | `sft_v1_stage2_core` | Derivado Fase 08 (`OASST2`/`Aya`/`Dolly-15k`/`ciryn_identity`) | **Apache 2.0 + CC BY-SA 3.0 + Prop.-CIRYN** | ES / EN | Núcleo conversacional conciso (`12` coincidencias legacy con `factual_rag_v1` filtradas automáticamente; `INC-021`) |
+| 6 | `ciryn_abstention_es_en.jsonl` | `data_curated/ciryn_abstention_es_en.jsonl` (Git) | **Proprietary-CIRYN** | ES / EN | **`300`** pares únicos (`75` ES abiertos + `75` EN abiertos + `75` ES contextuales + `75` EN contextuales; `100 %` verificados por `is_abstention_response`) |
+| 7 | `ciryn_basics_and_switch_es_en.jsonl` | `data_curated/ciryn_basics_and_switch_es_en.jsonl` (Git) | **Proprietary-CIRYN** | ES / EN | **`440`** pares únicos (`160` hechos básicos disjuntos + `180` `language_switch` ES↔EN con `system_prompt` origen + `100` extracción sintética; `0 %` falsa abstención) |
+
+### Resumen de variantes `sft_v2` generadas (gitignored en `data/sft/v2*`, `0` fuga verificada en las 3):
+
+| Variante (`EXP-ID`) | Perfil | `train.jsonl` (conv.) | Balance ES / EN | Extractivo / Abstención / Switch | `val_es` / `val_en` / `test` | Descontaminación verificada |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| `v2` (`EXP-14-SFT-DATA-001`) | `full` inicial | `12,222` | `53.54% / 46.46%` | `38.46% / 12.68% / 9.72%` | `400 / 400 / 400` (`test` byte-idéntico `v1`) | `chat=0`, `factual=0`, `heldout=0` (`12` legacy filtr.) |
+| `v2_c2` (`EXP-14-SFT-DATA-002`) | `full` calibrado (`75%` oración clave, `val` 50/50) | **`12,432`** | `53.64% / 46.36%` | `34.99% / 12.87% / 8.54%` | `400 / 400 / 400` (`test` byte-idéntico `v1`) | `chat=0`, `factual=0`, `heldout=0` (`12` legacy filtr.) |
+| `v2_c3` (`EXP-14-SFT-DATA-003`) | `polish` Stage-2 (`100%` oración completa `"Según el contexto:"` + 12 plantillas abst.) | **`6,436`** | `52.45% / 47.55%` | `45.06% / 11.03% / 10.07%` | `400 / 400 / 400` (`test` byte-idéntico `v1`) | `chat=0`, `factual=0`, `heldout=0` (`12` legacy filtr.) |

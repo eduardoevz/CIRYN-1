@@ -3,7 +3,7 @@
 
 Este documento registra las decisiones arquitectónicas propuestas para las **Fases 12 a 15 (`CIRYN-1 v1.1.0-beta`)** conforme a la **Regla 6**, la **Regla 7** y la **Regla 20**.
 
-- **Estado general:** **APROBADO por la dirección humana (2026-12-01)** — Bloque completo `ADR-006` a `ADR-009` aprobado para las Fases 12 a 15 (`CIRYN-1 v1.1.0-beta`). Fases 12 y 13 cerradas; siguiente pendiente de autorización: **Fase 14 (`ADR-008`)**.
+- **Estado general:** **APROBADO por la dirección humana (2026-12-01)** — Bloque completo `ADR-006` a `ADR-009` aprobado para las Fases 12 a 15 (`CIRYN-1 v1.1.0-beta`). Fases 12, 13 y 14 cerradas; última fase pendiente de autorización: **Fase 15 (`ADR-009`)**.
 
 ---
 
@@ -32,7 +32,7 @@ Este documento registra las decisiones arquitectónicas propuestas para las **Fa
 ---
 
 ## ADR-008: SFT v2 Orientado a Lectura Extractiva, Abstención Honesta y `language_switch` (Fase 14)
-- **Estado:** Aprobada (2026-12-01 — pendiente de inicio de su fase correspondiente)
+- **Estado:** Aprobada y ejecutada (Fase 14 — 2026-12-01; release ganador **`CIRYN-1-small-v0.8.3-sft2`** exportado y respaldado físicamente en Drive con `ext=80%`, `sw=100%`, `im_end=100%`, `rep-4=0%`, `false_ref=8%`, `drift=+0.1708` nats y `abs=50%` vs `0%` Beta; `v1.0.0-beta` conservado como default hasta integración Mini-RAG en Fase 15)
 - **Contexto:** `v1.0.0-beta` domina el formato `<|im_end|>` (`92.5 %–95.0 %`) pero obtuvo `30 %` en `language_switch`, `40 %` en `context_memory` y tiende a inventar datos con seguridad ante preguntas factuales desconocidas.
 - **Alternativas evaluadas:**
   1. Entrenar al modelo de `10.62M` a memorizar millones de hechos enciclopédicos por SFT: físicamente imposible (~2 bits/parámetro) y provoca olvido catastrófico severo.
