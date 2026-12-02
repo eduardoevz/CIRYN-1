@@ -1,0 +1,14 @@
+{
+  "python_version": "3.11.9",
+  "os_platform": "Windows-10-10.0.26300-SP0",
+  "architecture": "AMD64",
+  "torch_version": "2.9.1+cpu",
+  "cuda_available": false,
+  "cpu_physical_cores": 4,
+  "cpu_logical_cores": 8,
+  "torch_num_threads": 4,
+  "ram_total_gb": 15.74,
+  "ram_available_gb": 2.07,
+  "process_rss_mb": 311.63,
+  "recorded_at_utc": "2026-12-01T23:31:39.878378+00:00"
+}

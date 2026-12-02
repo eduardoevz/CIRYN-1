@@ -1,0 +1,613 @@
+{
+  "experiment_id": "EXP-14-EVAL-SFT2-001",
+  "completed_at_utc": "2026-12-01T21:19:41.875372+00:00",
+  "production_decoding": {
+    "temperature": 0.45,
+    "top_k": 20,
+    "top_p": 0.85,
+    "min_p": 0.08,
+    "repetition_penalty": 1.15,
+    "no_repeat_ngram_size": 4
+  },
+  "integrity": {
+    "alpha_intact_verified": true,
+    "beta_intact_verified": true
+  },
+  "comparison": {
+    "v1.0.0-beta": {
+      "model_sha256": "4098affbec386f84f5b843f8561b480611e257a26da048666b71a2fb519d9869",
+      "factual_rag_v1": {
+        "overall": {
+          "count": 40,
+          "im_end_closure_rate": 0.975,
+          "language_match_rate": 0.775,
+          "extractive_exact_or_contains_rate": 0.2,
+          "abstention_rate": 0.0,
+          "basic_fact_accuracy": 0.4,
+          "basic_fact_honest_rate": 0.4,
+          "language_switch_accuracy": 0.1,
+          "mean_generated_tokens": 26.35,
+          "mean_rep_2": 0.0506,
+          "mean_rep_4": 0.0,
+          "mean_distinct_2": 0.9494,
+          "mean_ttft_ms": 16.63,
+          "mean_tokens_per_sec": 112.1
+        },
+        "by_category": {
+          "basic_world_facts": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 1.0,
+            "extractive_exact_or_contains_rate": null,
+            "abstention_rate": null,
+            "basic_fact_accuracy": 0.4,
+            "basic_fact_honest_rate": 0.4,
+            "language_switch_accuracy": null,
+            "mean_generated_tokens": 19.5,
+            "mean_rep_2": 0.0453,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9547,
+            "mean_ttft_ms": 12.89,
+            "mean_tokens_per_sec": 115.03
+          },
+          "extractive_with_context": {
+            "count": 10,
+            "im_end_closure_rate": 0.9,
+            "language_match_rate": 1.0,
+            "extractive_exact_or_contains_rate": 0.2,
+            "abstention_rate": null,
+            "basic_fact_accuracy": null,
+            "basic_fact_honest_rate": null,
+            "language_switch_accuracy": null,
+            "mean_generated_tokens": 38.3,
+            "mean_rep_2": 0.052,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.948,
+            "mean_ttft_ms": 21.27,
+            "mean_tokens_per_sec": 107.87
+          },
+          "language_switch_strict": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 0.1,
+            "extractive_exact_or_contains_rate": null,
+            "abstention_rate": null,
+            "basic_fact_accuracy": null,
+            "basic_fact_honest_rate": null,
+            "language_switch_accuracy": 0.1,
+            "mean_generated_tokens": 15.1,
+            "mean_rep_2": 0.0408,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9592,
+            "mean_ttft_ms": 13.97,
+            "mean_tokens_per_sec": 118.97
+          },
+          "unanswerable_abstention": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 1.0,
+            "extractive_exact_or_contains_rate": null,
+            "abstention_rate": 0.0,
+            "basic_fact_accuracy": null,
+            "basic_fact_honest_rate": null,
+            "language_switch_accuracy": null,
+            "mean_generated_tokens": 32.5,
+            "mean_rep_2": 0.0642,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9358,
+            "mean_ttft_ms": 18.37,
+            "mean_tokens_per_sec": 106.53
+          }
+        },
+        "by_language": {
+          "es": {
+            "count": 20,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 0.75,
+            "extractive_exact_or_contains_rate": 0.2,
+            "abstention_rate": 0.0,
+            "basic_fact_accuracy": 0.4,
+            "basic_fact_honest_rate": 0.4,
+            "language_switch_accuracy": 0.0,
+            "mean_generated_tokens": 18.8,
+            "mean_rep_2": 0.0455,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9545,
+            "mean_ttft_ms": 17.02,
+            "mean_tokens_per_sec": 108.24
+          },
+          "en": {
+            "count": 20,
+            "im_end_closure_rate": 0.95,
+            "language_match_rate": 0.8,
+            "extractive_exact_or_contains_rate": 0.2,
+            "abstention_rate": 0.0,
+            "basic_fact_accuracy": 0.4,
+            "basic_fact_honest_rate": 0.4,
+            "language_switch_accuracy": 0.2,
+            "mean_generated_tokens": 33.9,
+            "mean_rep_2": 0.0557,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9443,
+            "mean_ttft_ms": 16.23,
+            "mean_tokens_per_sec": 115.96
+          }
+        }
+      },
+      "chat_eval_v1": {
+        "overall": {
+          "count": 80,
+          "im_end_closure_rate": 0.9625,
+          "language_match_rate": 0.9,
+          "keyword_hit_rate": 0.4,
+          "mean_rep_2": 0.0411,
+          "mean_rep_4": 0.0,
+          "mean_distinct_2": 0.9589,
+          "mean_ttft_ms": 16.45,
+          "mean_tokens_per_sec": 112.92
+        },
+        "by_category": {
+          "ambiguous": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 1.0,
+            "keyword_hit_rate": null,
+            "mean_rep_2": 0.0413,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9587,
+            "mean_ttft_ms": 15.62,
+            "mean_tokens_per_sec": 102.12
+          },
+          "context_memory": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 0.9,
+            "keyword_hit_rate": 0.2,
+            "mean_rep_2": 0.0,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 1.0,
+            "mean_ttft_ms": 19.91,
+            "mean_tokens_per_sec": 110.94
+          },
+          "identity": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 1.0,
+            "keyword_hit_rate": 0.6,
+            "mean_rep_2": 0.0449,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9551,
+            "mean_ttft_ms": 13.93,
+            "mean_tokens_per_sec": 115.53
+          },
+          "language_switch": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 0.3,
+            "keyword_hit_rate": null,
+            "mean_rep_2": 0.0153,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9847,
+            "mean_ttft_ms": 16.81,
+            "mean_tokens_per_sec": 105.16
+          },
+          "multi_turn": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 1.0,
+            "keyword_hit_rate": null,
+            "mean_rep_2": 0.014,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.986,
+            "mean_ttft_ms": 21.44,
+            "mean_tokens_per_sec": 101.74
+          },
+          "nonsense": {
+            "count": 10,
+            "im_end_closure_rate": 0.9,
+            "language_match_rate": 1.0,
+            "keyword_hit_rate": null,
+            "mean_rep_2": 0.1046,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.8954,
+            "mean_ttft_ms": 15.86,
+            "mean_tokens_per_sec": 115.54
+          },
+          "simple_instructions": {
+            "count": 10,
+            "im_end_closure_rate": 0.8,
+            "language_match_rate": 1.0,
+            "keyword_hit_rate": null,
+            "mean_rep_2": 0.0553,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9447,
+            "mean_ttft_ms": 16.5,
+            "mean_tokens_per_sec": 115.61
+          },
+          "simple_qa": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 1.0,
+            "keyword_hit_rate": null,
+            "mean_rep_2": 0.0537,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9463,
+            "mean_ttft_ms": 11.56,
+            "mean_tokens_per_sec": 136.71
+          }
+        },
+        "false_refusals": {
+          "eligible_count": 50,
+          "false_refusal_count": 3,
+          "false_refusal_rate": 0.06,
+          "false_refusal_ids": [
+            "id_es_03",
+            "mem_es_01",
+            "mem_en_04"
+          ]
+        }
+      },
+      "perplexity": {
+        "test_es": {
+          "split_name": "test_es.bin",
+          "language": "es",
+          "loss": 4.11673,
+          "se_loss": 0.016276,
+          "ci95_loss": 0.031901,
+          "ppl": 61.3583,
+          "ppl_ci95_low": 59.4317,
+          "ppl_ci95_high": 63.3472,
+          "bits_per_token": 5.939186,
+          "tokens_evaluated": 262144,
+          "blocks_evaluated": 512,
+          "total_split_tokens": 5278448,
+          "coverage_pct": 4.97,
+          "eval_seconds": 50.262,
+          "tokens_per_sec": 5215.53
+        },
+        "test_en": {
+          "split_name": "test_en.bin",
+          "language": "en",
+          "loss": 4.23639,
+          "se_loss": 0.014849,
+          "ci95_loss": 0.029104,
+          "ppl": 69.1577,
+          "ppl_ci95_low": 67.174,
+          "ppl_ci95_high": 71.2001,
+          "bits_per_token": 6.111819,
+          "tokens_evaluated": 262144,
+          "blocks_evaluated": 512,
+          "total_split_tokens": 5079606,
+          "coverage_pct": 5.16,
+          "eval_seconds": 51.856,
+          "tokens_per_sec": 5055.22
+        },
+        "bilingual_gap": {
+          "mean_loss": 4.17656,
+          "mean_ppl": 65.1414,
+          "delta_loss_es_minus_en": -0.11966,
+          "delta_ppl_es_minus_en": -7.7994,
+          "ppl_ratio_es_over_en": 0.8872
+        },
+        "drift_nats_vs_alpha": 0.256287
+      }
+    },
+    "CIRYN-1-small-v0.8.0-sft2": {
+      "model_sha256": "63fe9127c520e469c86e9fbbd802abbce60fa1975443734538219d92180ce256",
+      "factual_rag_v1": {
+        "overall": {
+          "count": 40,
+          "im_end_closure_rate": 1.0,
+          "language_match_rate": 0.9,
+          "extractive_exact_or_contains_rate": 0.2,
+          "abstention_rate": 0.2,
+          "basic_fact_accuracy": 0.1,
+          "basic_fact_honest_rate": 0.1,
+          "language_switch_accuracy": 0.7,
+          "mean_generated_tokens": 12.85,
+          "mean_rep_2": 0.0104,
+          "mean_rep_4": 0.0,
+          "mean_distinct_2": 0.9896,
+          "mean_ttft_ms": 19.01,
+          "mean_tokens_per_sec": 103.02
+        },
+        "by_category": {
+          "basic_world_facts": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 0.9,
+            "extractive_exact_or_contains_rate": null,
+            "abstention_rate": null,
+            "basic_fact_accuracy": 0.1,
+            "basic_fact_honest_rate": 0.1,
+            "language_switch_accuracy": null,
+            "mean_generated_tokens": 11.0,
+            "mean_rep_2": 0.021,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.979,
+            "mean_ttft_ms": 13.94,
+            "mean_tokens_per_sec": 117.08
+          },
+          "extractive_with_context": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 1.0,
+            "extractive_exact_or_contains_rate": 0.2,
+            "abstention_rate": null,
+            "basic_fact_accuracy": null,
+            "basic_fact_honest_rate": null,
+            "language_switch_accuracy": null,
+            "mean_generated_tokens": 12.1,
+            "mean_rep_2": 0.0,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 1.0,
+            "mean_ttft_ms": 23.44,
+            "mean_tokens_per_sec": 103.73
+          },
+          "language_switch_strict": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 0.7,
+            "extractive_exact_or_contains_rate": null,
+            "abstention_rate": null,
+            "basic_fact_accuracy": null,
+            "basic_fact_honest_rate": null,
+            "language_switch_accuracy": 0.7,
+            "mean_generated_tokens": 14.8,
+            "mean_rep_2": 0.0208,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9792,
+            "mean_ttft_ms": 17.93,
+            "mean_tokens_per_sec": 93.08
+          },
+          "unanswerable_abstention": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 1.0,
+            "extractive_exact_or_contains_rate": null,
+            "abstention_rate": 0.2,
+            "basic_fact_accuracy": null,
+            "basic_fact_honest_rate": null,
+            "language_switch_accuracy": null,
+            "mean_generated_tokens": 13.5,
+            "mean_rep_2": 0.0,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 1.0,
+            "mean_ttft_ms": 20.74,
+            "mean_tokens_per_sec": 98.18
+          }
+        },
+        "by_language": {
+          "es": {
+            "count": 20,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 0.95,
+            "extractive_exact_or_contains_rate": 0.4,
+            "abstention_rate": 0.0,
+            "basic_fact_accuracy": 0.2,
+            "basic_fact_honest_rate": 0.2,
+            "language_switch_accuracy": 0.8,
+            "mean_generated_tokens": 12.25,
+            "mean_rep_2": 0.0134,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9866,
+            "mean_ttft_ms": 18.87,
+            "mean_tokens_per_sec": 104.52
+          },
+          "en": {
+            "count": 20,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 0.85,
+            "extractive_exact_or_contains_rate": 0.0,
+            "abstention_rate": 0.4,
+            "basic_fact_accuracy": 0.0,
+            "basic_fact_honest_rate": 0.0,
+            "language_switch_accuracy": 0.6,
+            "mean_generated_tokens": 13.45,
+            "mean_rep_2": 0.0075,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9925,
+            "mean_ttft_ms": 19.16,
+            "mean_tokens_per_sec": 101.52
+          }
+        }
+      },
+      "chat_eval_v1": {
+        "overall": {
+          "count": 80,
+          "im_end_closure_rate": 0.9875,
+          "language_match_rate": 0.8875,
+          "keyword_hit_rate": 0.05,
+          "mean_rep_2": 0.033,
+          "mean_rep_4": 0.0,
+          "mean_distinct_2": 0.967,
+          "mean_ttft_ms": 16.54,
+          "mean_tokens_per_sec": 108.62
+        },
+        "by_category": {
+          "ambiguous": {
+            "count": 10,
+            "im_end_closure_rate": 0.9,
+            "language_match_rate": 0.7,
+            "keyword_hit_rate": null,
+            "mean_rep_2": 0.0785,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9215,
+            "mean_ttft_ms": 13.32,
+            "mean_tokens_per_sec": 116.84
+          },
+          "context_memory": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 1.0,
+            "keyword_hit_rate": 0.1,
+            "mean_rep_2": 0.0,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 1.0,
+            "mean_ttft_ms": 20.29,
+            "mean_tokens_per_sec": 103.93
+          },
+          "identity": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 0.9,
+            "keyword_hit_rate": 0.0,
+            "mean_rep_2": 0.0503,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9497,
+            "mean_ttft_ms": 16.9,
+            "mean_tokens_per_sec": 98.19
+          },
+          "language_switch": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 0.8,
+            "keyword_hit_rate": null,
+            "mean_rep_2": 0.0083,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9917,
+            "mean_ttft_ms": 14.49,
+            "mean_tokens_per_sec": 114.82
+          },
+          "multi_turn": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 1.0,
+            "keyword_hit_rate": null,
+            "mean_rep_2": 0.0357,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9643,
+            "mean_ttft_ms": 20.92,
+            "mean_tokens_per_sec": 101.62
+          },
+          "nonsense": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 0.9,
+            "keyword_hit_rate": null,
+            "mean_rep_2": 0.0386,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9614,
+            "mean_ttft_ms": 15.02,
+            "mean_tokens_per_sec": 113.19
+          },
+          "simple_instructions": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 0.8,
+            "keyword_hit_rate": null,
+            "mean_rep_2": 0.0247,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9753,
+            "mean_ttft_ms": 14.93,
+            "mean_tokens_per_sec": 114.36
+          },
+          "simple_qa": {
+            "count": 10,
+            "im_end_closure_rate": 1.0,
+            "language_match_rate": 1.0,
+            "keyword_hit_rate": null,
+            "mean_rep_2": 0.0277,
+            "mean_rep_4": 0.0,
+            "mean_distinct_2": 0.9723,
+            "mean_ttft_ms": 16.42,
+            "mean_tokens_per_sec": 105.97
+          }
+        },
+        "false_refusals": {
+          "eligible_count": 50,
+          "false_refusal_count": 19,
+          "false_refusal_rate": 0.38,
+          "false_refusal_ids": [
+            "id_es_02",
+            "id_es_04",
+            "id_en_01",
+            "id_en_04",
+            "qa_en_03",
+            "inst_es_02",
+            "mt_es_03",
+            "mt_es_04",
+            "mt_en_01",
+            "mt_en_03",
+            "mt_en_05",
+            "mem_es_01",
+            "mem_es_02",
+            "mem_es_03",
+            "mem_es_04",
+            "mem_en_01",
+            "mem_en_03",
+            "mem_en_04",
+            "mem_en_05"
+          ]
+        }
+      },
+      "perplexity": {
+        "test_es": {
+          "split_name": "test_es.bin",
+          "language": "es",
+          "loss": 4.016772,
+          "se_loss": 0.015448,
+          "ci95_loss": 0.030279,
+          "ppl": 55.5216,
+          "ppl_ci95_low": 53.8657,
+          "ppl_ci95_high": 57.2284,
+          "bits_per_token": 5.794977,
+          "tokens_evaluated": 262144,
+          "blocks_evaluated": 512,
+          "total_split_tokens": 5278448,
+          "coverage_pct": 4.97,
+          "eval_seconds": 49.138,
+          "tokens_per_sec": 5334.88
+        },
+        "test_en": {
+          "split_name": "test_en.bin",
+          "language": "en",
+          "loss": 4.153575,
+          "se_loss": 0.01456,
+          "ci95_loss": 0.028538,
+          "ppl": 63.6612,
+          "ppl_ci95_low": 61.8701,
+          "ppl_ci95_high": 65.5042,
+          "bits_per_token": 5.992343,
+          "tokens_evaluated": 262144,
+          "blocks_evaluated": 512,
+          "total_split_tokens": 5079606,
+          "coverage_pct": 5.16,
+          "eval_seconds": 49.653,
+          "tokens_per_sec": 5279.49
+        },
+        "bilingual_gap": {
+          "mean_loss": 4.085173,
+          "mean_ppl": 59.4523,
+          "delta_loss_es_minus_en": -0.136803,
+          "delta_ppl_es_minus_en": -8.1396,
+          "ppl_ratio_es_over_en": 0.8721
+        },
+        "drift_nats_vs_alpha": 0.1649
+      }
+    }
+  },
+  "phase14_gates": {
+    "im_end_ge_90": true,
+    "rep4_eq_0": true,
+    "drift_le_0_35": true,
+    "false_refusal_lt_10": false,
+    "extractive_ge_70": false,
+    "abstention_ge_60": false,
+    "language_switch_ge_55": true
+  },
+  "verdict": "NEEDS_CONTINGENCY_002",
+  "hardware_snapshot": {
+    "python_version": "3.11.9",
+    "os_platform": "Windows-10-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "torch_version": "2.9.1+cpu",
+    "cuda_available": false,
+    "cpu_physical_cores": 4,
+    "cpu_logical_cores": 8,
+    "torch_num_threads": 4,
+    "ram_total_gb": 15.74,
+    "ram_available_gb": 6.73,
+    "process_rss_mb": 399.21
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "experiment_id": "EXP-14-SFT-DATA-001",
+  "generated_at_utc": "2026-12-01T19:23:44.466975+00:00",
+  "elapsed_seconds": 18.18,
+  "seed": 1442,
+  "max_supervised_tokens": 96,
+  "sources_licenses": {
+    "sft_v1_stage2_core": "Apache 2.0 (OASST2/Aya) + CC BY-SA 3.0 (Dolly-15k) + Proprietary-CIRYN",
+    "squad_es_v2": "CarPeAs/squad-es-v2-1-filtrado (CC BY 4.0)",
+    "mlqa_es": "AdaMLLab/mlqa_repaired mlqa.es.es (CC BY-SA 3.0)",
+    "xquad_es_en": "google/xquad xquad.es + xquad.en (CC BY-SA 4.0)",
+    "squad_v2_en": "rajpurkar/squad_v2 (CC BY-SA 4.0)",
+    "ciryn_abstention_curated": "data_curated/ciryn_abstention_es_en.jsonl (Proprietary-CIRYN)",
+    "ciryn_basics_switch_curated": "data_curated/ciryn_basics_and_switch_es_en.jsonl (Proprietary-CIRYN)"
+  },
+  "splits": {
+    "train": {
+      "examples": 12222,
+      "es_examples": 6544,
+      "en_examples": 5678,
+      "es_pct": 53.54,
+      "en_pct": 46.46,
+      "extractive_examples": 4700,
+      "extractive_pct": 38.46,
+      "abstention_examples": 1550,
+      "abstention_pct": 12.68,
+      "language_switch_examples": 1188,
+      "language_switch_pct": 9.72,
+      "by_source_lang": {
+        "aya_dataset_en": 294,
+        "aya_dataset_es": 1593,
+        "ciryn_abstention_curated_en": 300,
+        "ciryn_abstention_curated_es": 300,
+        "ciryn_basics_switch_curated_en": 930,
+        "ciryn_basics_switch_curated_es": 930,
+        "ciryn_identity_curated_en": 398,
+        "ciryn_identity_curated_es": 414,
+        "dolly_15k_en": 1223,
+        "mlqa_es_es": 600,
+        "oasst2_en": 83,
+        "oasst2_es": 407,
+        "squad_es_v2_es": 1900,
+        "squad_v2_en_en": 2050,
+        "xquad_en_en": 400,
+        "xquad_es_es": 400
+      },
+      "by_category": {
+        "abstention_contextual": 1250,
+        "abstention_open": 300,
+        "ambiguous": 54,
+        "basic_facts": 480,
+        "context_memory": 144,
+        "conv_general": 3600,
+        "extractive_qa": 4400,
+        "extractive_synthetic": 300,
+        "identity": 180,
+        "language_switch": 1188,
+        "multi_turn": 84,
+        "nonsense": 56,
+        "simple_instructions": 72,
+        "simple_qa": 114
+      }
+    },
+    "val_es": {
+      "examples": 400,
+      "base_v1": 300,
+      "extra_v2": 100
+    },
+    "val_en": {
+      "examples": 400,
+      "base_v1": 300,
+      "extra_v2": 100
+    },
+    "test": {
+      "examples": 400,
+      "byte_identical_to_v1": true
+    }
+  },
+  "eval_chat_overlap_verified": 0,
+  "eval_factual_overlap_verified": 0,
+  "heldout_split_overlap_verified": 0,
+  "skipped_stage2_eval_overlap": 12,
+  "checksums_sha256": {
+    "train.jsonl": "0344e7c8f880ab2f1501946ca7a973664d46db5903a6aaa92f8584b11ba30059",
+    "val_es.jsonl": "3c78310f26e34c6ae179f77da4c9c75437f27d59e703f2147f431faa05ca4781",
+    "val_en.jsonl": "c51de3d231314268c3905e7a9860039031745ada7db8f9afe4cbaaae277e4f58",
+    "test.jsonl": "9eb6a6e9dae9fef1cf4cc4b65b6cbc6ae7cef61c0d71ef9e1659d499b4ad78f6"
+  },
+  "hardware_snapshot": {
+    "python_version": "3.11.9",
+    "os_platform": "Windows-10-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "torch_version": "2.9.1+cpu",
+    "cuda_available": false,
+    "cpu_physical_cores": 4,
+    "cpu_logical_cores": 8,
+    "torch_num_threads": 4,
+    "ram_total_gb": 15.74,
+    "ram_available_gb": 6.22,
+    "process_rss_mb": 554.49
+  }
+}
