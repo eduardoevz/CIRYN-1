@@ -10,7 +10,12 @@ from typing import Any, Literal
 
 import torch
 
-from ciryn.inference.chat_manager import ChatContextManager, ChatTurn
+from ciryn.inference.chat_manager import (
+    RAG_CONTEXT_OPEN_EN,
+    RAG_CONTEXT_OPEN_ES,
+    ChatContextManager,
+    ChatTurn,
+)
 from ciryn.inference.loader import LoadedReleaseInfo
 from ciryn.inference.sampling import (
     GenerationParams,
@@ -197,8 +202,10 @@ class CIRYNGenerator:
         generated_ids: Sequence[int],
         params: GenerationParams,
         rng: torch.Generator | None,
+        penalize_prompt: bool = True,
     ) -> int:
-        logits = apply_repetition_penalty(logits_1d, context_ids, params.repetition_penalty)
+        penalty_ids = context_ids if penalize_prompt else generated_ids
+        logits = apply_repetition_penalty(logits_1d, penalty_ids, params.repetition_penalty)
         if params.no_repeat_ngram_size >= 2:
             logits = apply_no_repeat_ngram_filter(
                 logits, generated_ids, params.no_repeat_ngram_size
@@ -222,10 +229,19 @@ class CIRYNGenerator:
         user_message_truncated: bool = False,
         prefix_ids: Sequence[int] | None = None,
         use_prefix_cache: bool | None = None,
+        penalize_prompt: bool = True,
+        assistant_prefix: str = "",
     ) -> Iterator[StreamChunk]:
         """Genera tokens en streaming bajo `torch.inference_mode()` con KV-cache y cancelación."""
         max_ctx = self.model.config.max_seq_len
         p_ids = list(prompt_ids) if prompt_ids else [self.tokenizer.bos_id]
+        clean_asst_prefix = assistant_prefix.rstrip(" ")
+        if clean_asst_prefix:
+            pref_toks = self.tokenizer.encode(clean_asst_prefix)
+            if len(p_ids) + len(pref_toks) < max_ctx:
+                p_ids = p_ids + pref_toks
+            else:
+                clean_asst_prefix = ""
         if len(p_ids) >= max_ctx:
             p_ids = p_ids[-(max_ctx - 1) :]
 
@@ -251,6 +267,22 @@ class CIRYNGenerator:
         finish_reason: FinishReason = "length"
         ttft_ms = 0.0
         t0 = time.perf_counter()
+
+        if clean_asst_prefix:
+            yield StreamChunk(
+                token_id=None,
+                text_delta=clean_asst_prefix,
+                index=-1,
+                is_final=False,
+                finish_reason=None,
+                prompt_tokens=len(p_ids),
+                generated_tokens=0,
+                ttft_ms=0.0,
+                elapsed_seconds=0.0,
+                tokens_per_sec=0.0,
+                truncated_turns=truncated_turns,
+                user_message_truncated=user_message_truncated,
+            )
 
         with torch.inference_mode():
             past_kv = None
@@ -298,6 +330,7 @@ class CIRYNGenerator:
                     generated_ids=generated_ids,
                     params=params,
                     rng=rng,
+                    penalize_prompt=penalize_prompt,
                 )
                 now = time.perf_counter()
                 if step_idx == 0:
@@ -352,6 +385,7 @@ class CIRYNGenerator:
         language: Literal["es", "en"] = "es",
         cancel_event: threading.Event | None = None,
         use_prefix_cache: bool | None = None,
+        assistant_prefix: str = "",
     ) -> Iterator[StreamChunk]:
         """Prepara el contexto ChatML `<= max_seq_len` y emite tokens en streaming."""
         prepared = self.chat_manager.prepare(
@@ -371,6 +405,14 @@ class CIRYNGenerator:
         sys_prefix: tuple[int, ...] | None = None
         if prepared.kept_messages and prepared.kept_messages[0].role == "system":
             sys_prefix = self._encode_system_prefix(prepared.kept_messages[0].content)
+        # Cuando existe `[Contexto local]` / `[Local context]`, no penalizar los tokens del
+        # contexto de entrada con repetition_penalty para permitir copia extractiva fiel.
+        last_content = prepared.kept_messages[-1].content if prepared.kept_messages else ""
+        has_rag_block = (
+            RAG_CONTEXT_OPEN_ES in last_content
+            or RAG_CONTEXT_OPEN_EN in last_content
+            or bool(assistant_prefix)
+        )
         return self.stream_tokens(
             prepared.prompt_ids,
             eff_params,
@@ -379,6 +421,8 @@ class CIRYNGenerator:
             user_message_truncated=prepared.user_message_truncated,
             prefix_ids=sys_prefix,
             use_prefix_cache=use_prefix_cache,
+            penalize_prompt=not has_rag_block,
+            assistant_prefix=assistant_prefix,
         )
 
     def generate_chat(
@@ -389,6 +433,7 @@ class CIRYNGenerator:
         language: Literal["es", "en"] = "es",
         cancel_event: threading.Event | None = None,
         use_prefix_cache: bool | None = None,
+        assistant_prefix: str = "",
     ) -> GenerationResult:
         """Genera una respuesta conversacional completa reutilizando el mismo motor streaming."""
         chunks: list[str] = []
@@ -400,6 +445,7 @@ class CIRYNGenerator:
             language=language,
             cancel_event=cancel_event,
             use_prefix_cache=use_prefix_cache,
+            assistant_prefix=assistant_prefix,
         ):
             if ch.text_delta:
                 chunks.append(ch.text_delta)

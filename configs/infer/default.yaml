@@ -1,6 +1,6 @@
-# Configuracion oficial de inferencia local y API FastAPI - CIRYN-1 Beta (v1.0.0-beta)
+# Configuracion oficial de inferencia local, Mini-RAG y API FastAPI - CIRYN-1 Beta (v1.1.0-beta)
 inference:
-  release_dir: "checkpoints/releases/CIRYN-1-small-v1.0.0-beta"
+  release_dir: "checkpoints/releases/CIRYN-1-small-v1.1.0-beta"
   tokenizer_dir: "artifacts/tokenizer/ciryn_tok_v1"
   verify_checksums: true
   default_language: "es"
@@ -15,6 +15,12 @@ inference:
   no_repeat_ngram_size: 4
   use_cache: true
   use_prefix_cache: true
+  rag_enabled_default: true
+  rag_db_path: "data/rag/ciryn_kb_v1.sqlite"
+  rag_top_k: 2
+  rag_max_context_tokens: 140
+  rag_min_score: 2.0
+  rag_min_term_coverage: 0.5
   host: "127.0.0.1"
   port: 8000
   cors_origins:

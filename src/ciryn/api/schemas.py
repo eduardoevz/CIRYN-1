@@ -24,6 +24,19 @@ class ChatMessageIn(BaseModel):
         return stripped
 
 
+class RAGSourceOut(BaseModel):
+    """Cita local trazable recuperada por el motor Mini-RAG SQLite FTS5/BM25 (Fase 15)."""
+
+    doc_id: str
+    title: str
+    snippet: str
+    language: str
+    source_name: str
+    source_uri: str
+    license: str
+    score: float
+
+
 class ChatRequest(BaseModel):
     """Contrato de petición para `POST /v1/chat` (modo JSON completo o SSE streaming)."""
 
@@ -40,6 +53,8 @@ class ChatRequest(BaseModel):
     repetition_penalty: float | None = Field(default=None, ge=1.0, le=2.0)
     no_repeat_ngram_size: int | None = Field(default=None, ge=0, le=8)
     seed: int | None = None
+    rag_enabled: bool | None = None
+    rag_top_k: int | None = Field(default=None, ge=1, le=5)
 
     @model_validator(mode="after")
     def validate_conversation_tail(self) -> ChatRequest:
@@ -74,6 +89,8 @@ class ChatResponse(BaseModel):
     finish_reason: Literal["im_end", "eos", "length", "aborted"]
     usage: ChatUsage
     timing: ChatTiming
+    sources: list[RAGSourceOut] = Field(default_factory=list)
+    rag_retrieval_ms: float | None = None
 
 
 class HealthResponse(BaseModel):
@@ -107,5 +124,6 @@ class ModelInfoResponse(BaseModel):
     supported_languages: list[str]
     default_system_prompts: dict[str, str]
     default_generation: dict[str, Any]
+    rag: dict[str, Any] | None = None
     disclaimer_es: str
     disclaimer_en: str

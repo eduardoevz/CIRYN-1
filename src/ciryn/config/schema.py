@@ -456,12 +456,38 @@ class SFTConfig(BaseModel):
         return self
 
 
-class InferenceConfig(BaseModel):
-    """Configuración del motor de inferencia local, CLI interactiva y API FastAPI (Fase 09)."""
+class RAGIndexConfig(BaseModel):
+    """Configuración reproducible del índice Mini-RAG local SQLite FTS5/BM25 (Fase 15)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    release_dir: Path = Path("checkpoints/releases/CIRYN-1-small-v1.0.0-beta")
+    db_path: Path = Field(default=Path("data/rag/ciryn_kb_v1.sqlite"))
+    tokenizer_dir: Path = Field(default=Path("artifacts/tokenizer/ciryn_tok_v1"))
+    curated_reference_path: Path = Field(
+        default=Path("data_curated/ciryn_world_reference_es_en.jsonl")
+    )
+    user_docs_dir: Path = Field(default=Path("data/rag/user_docs"))
+    project_docs_paths: tuple[Path, ...] = (
+        Path("README.md"),
+        Path("Documentacion/10_Versiones_y_Cambios/MODEL_CARD_CIRYN_1.md"),
+    )
+    include_wikipedia: bool = True
+    wikipedia_es_target_docs: int = Field(default=12500, ge=0, le=100_000)
+    wikipedia_en_target_docs: int = Field(default=12500, ge=0, le=100_000)
+    wikipedia_es_shards: int = Field(default=13, ge=1, le=64)
+    wikipedia_en_shards: int = Field(default=14, ge=1, le=64)
+    wikipedia_min_article_chars: int = Field(default=1800, ge=200, le=50_000)
+    max_snippet_chars: int = Field(default=320, ge=80, le=1000)
+    max_chunk_tokens: int = Field(default=85, ge=30, le=200)
+    seed: int = Field(default=1542, ge=0)
+
+
+class InferenceConfig(BaseModel):
+    """Configuración del motor de inferencia local, CLI interactiva y API FastAPI (Fases 09–15)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    release_dir: Path = Path("checkpoints/releases/CIRYN-1-small-v1.1.0-beta")
     tokenizer_dir: Path = Path("artifacts/tokenizer/ciryn_tok_v1")
     verify_checksums: bool = True
     default_language: Literal["es", "en"] = "es"
@@ -488,6 +514,13 @@ class InferenceConfig(BaseModel):
     no_repeat_ngram_size: int = Field(default=4, ge=0, le=8)
     use_cache: bool = True
     use_prefix_cache: bool = True
+    # Mini-RAG local SQLite FTS5/BM25 (Fase 15 — ADR-009, retrocompatible)
+    rag_enabled_default: bool = True
+    rag_db_path: Path = Path("data/rag/ciryn_kb_v1.sqlite")
+    rag_top_k: int = Field(default=2, ge=1, le=5)
+    rag_max_context_tokens: int = Field(default=140, ge=32, le=220)
+    rag_min_score: float = Field(default=2.0, ge=0.0, le=100.0)
+    rag_min_term_coverage: float = Field(default=0.5, ge=0.0, le=1.0)
     host: str = Field(default="127.0.0.1", min_length=1)
     port: int = Field(default=8000, ge=1024, le=65535)
     cors_origins: tuple[str, ...] = ("http://localhost:3000", "http://127.0.0.1:3000")
@@ -512,6 +545,7 @@ class ProjectConfig(BaseModel):
     evaluation: EvalConfig | None = None
     sft: SFTConfig | None = None
     inference: InferenceConfig | None = None
+    rag_index: RAGIndexConfig | None = None
 
     @model_validator(mode="after")
     def validate_cross_sections(self) -> ProjectConfig:

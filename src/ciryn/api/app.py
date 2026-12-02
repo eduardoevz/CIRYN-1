@@ -27,12 +27,14 @@ from ciryn.api.schemas import (
     ChatUsage,
     HealthResponse,
     ModelInfoResponse,
+    RAGSourceOut,
 )
 from ciryn.config.schema import InferenceConfig
 from ciryn.inference.chat_manager import ChatTurn
 from ciryn.inference.generator import CIRYNGenerator, StreamChunk
 from ciryn.inference.loader import load_inference_bundle
 from ciryn.inference.sampling import GenerationParams
+from ciryn.rag import LocalRAGRetriever, LocalRAGStore
 
 DISCLAIMER_ES = (
     "CIRYN-1-Small es un modelo experimental local (10.62M parámetros) entrenado 100% "
@@ -54,6 +56,7 @@ class APIRuntime:
     repo_root: Path
     num_threads: int = 4
     generator: CIRYNGenerator | None = None
+    rag_retriever: LocalRAGRetriever | None = None
     started_at: float = field(default_factory=time.perf_counter)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     load_error: str | None = None
@@ -91,6 +94,7 @@ def create_app(
     *,
     infer_cfg: InferenceConfig | None = None,
     generator: CIRYNGenerator | None = None,
+    rag_retriever: LocalRAGRetriever | None = None,
     repo_root: Path | None = None,
     num_threads: int = 4,
     logger: logging.Logger | None = None,
@@ -104,7 +108,41 @@ def create_app(
         repo_root=root,
         num_threads=num_threads,
         generator=generator,
+        rag_retriever=rag_retriever,
     )
+
+    def _init_default_rag(engine: CIRYNGenerator) -> None:
+        if runtime.rag_retriever is not None:
+            return
+        db_path = (
+            cfg.rag_db_path if cfg.rag_db_path.is_absolute() else (root / cfg.rag_db_path)
+        )
+        store = LocalRAGStore(db_path)
+        if not store.exists:
+            log.info(
+                "Base Mini-RAG local no presente en %s; el servidor operará sin RAG.",
+                db_path,
+            )
+            return
+        try:
+            retriever = LocalRAGRetriever(
+                store,
+                engine.tokenizer,
+                top_k=cfg.rag_top_k,
+                max_context_tokens=cfg.rag_max_context_tokens,
+                min_score=cfg.rag_min_score,
+                min_term_coverage=cfg.rag_min_term_coverage,
+            )
+            st = retriever.stats()
+            runtime.rag_retriever = retriever
+            log.info(
+                "Mini-RAG local SQLite FTS5 listo: %d fichas (%.2f MB) en %s",
+                st.get("document_count", 0),
+                st.get("db_size_mb", 0.0),
+                db_path,
+            )
+        except Exception as exc:  # pragma: no cover - degradación elegante en disco
+            log.warning("No se pudo inicializar el Mini-RAG local (%s); continuando sin RAG.", exc)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -139,6 +177,7 @@ def create_app(
                         runtime.generator.warm_system_prefix_cache
                     )
                     log.info("Caché KV de prompts de sistema precalentado: %s", warmed)
+                await anyio.to_thread.run_sync(_init_default_rag, runtime.generator)
                 log.info(
                     "Modelo cargado en API local: %s (SHA256=%s..., %.3f s)",
                     info.release_version,
@@ -148,14 +187,19 @@ def create_app(
             except Exception as exc:  # pragma: no cover - errores de arranque en disco
                 runtime.load_error = str(exc)
                 log.exception("Error cargando el modelo CIRYN-1 al iniciar la API: %s", exc)
-        elif cfg.use_prefix_cache:
-            runtime.generator.warm_system_prefix_cache()
+        else:
+            if cfg.use_prefix_cache:
+                runtime.generator.warm_system_prefix_cache()
+            _init_default_rag(runtime.generator)
         yield
 
     app = FastAPI(
         title="CIRYN-1 Local Inference API",
-        version="0.9.0",
-        description="Servidor local 100% offline para inferencia conversacional de CIRYN-1 en CPU.",
+        version="1.1.0",
+        description=(
+            "Servidor local 100% offline para inferencia conversacional y Mini-RAG "
+            "SQLite FTS5/BM25 de CIRYN-1 en CPU."
+        ),
         lifespan=lifespan,
     )
     app.state.runtime = runtime
@@ -193,6 +237,28 @@ def create_app(
     async def model_info() -> ModelInfoResponse:
         engine = _require_engine()
         info = engine.info
+        rag_payload: dict[str, Any]
+        if runtime.rag_retriever is not None and runtime.rag_retriever.available:
+            st = runtime.rag_retriever.stats()
+            rag_payload = {
+                "available": True,
+                "enabled_default": cfg.rag_enabled_default,
+                "document_count": st.get("document_count", 0),
+                "db_size_mb": st.get("db_size_mb", 0.0),
+                "top_k_default": cfg.rag_top_k,
+                "max_context_tokens": cfg.rag_max_context_tokens,
+                "engine": "sqlite_fts5_bm25",
+            }
+        else:
+            rag_payload = {
+                "available": False,
+                "enabled_default": False,
+                "document_count": 0,
+                "db_size_mb": 0.0,
+                "top_k_default": cfg.rag_top_k,
+                "max_context_tokens": cfg.rag_max_context_tokens,
+                "engine": "sqlite_fts5_bm25",
+            }
         return ModelInfoResponse(
             model_name=info.model_name,
             release_version=info.release_version,
@@ -223,7 +289,10 @@ def create_app(
                 "no_repeat_ngram_size": cfg.no_repeat_ngram_size,
                 "use_cache": cfg.use_cache,
                 "use_prefix_cache": cfg.use_prefix_cache,
+                "rag_enabled_default": rag_payload["enabled_default"],
+                "rag_top_k": cfg.rag_top_k,
             },
+            rag=rag_payload,
             disclaimer_es=DISCLAIMER_ES,
             disclaimer_en=DISCLAIMER_EN,
         )
@@ -252,6 +321,25 @@ def create_app(
         turns = [ChatTurn(role=m.role, content=m.content) for m in req.messages]
         params = _resolve_generation_params(req, cfg)
 
+        # Mini-RAG local opcional y presupuestado (Fase 15 — degradación elegante si no existe DB)
+        rag_wanted = req.rag_enabled if req.rag_enabled is not None else cfg.rag_enabled_default
+        sources_out: list[RAGSourceOut] = []
+        rag_retrieval_ms: float | None = None
+        asst_prefix = ""
+        if rag_wanted and runtime.rag_retriever is not None and runtime.rag_retriever.available:
+            retriever = runtime.rag_retriever
+            turns, rag_res = await anyio.to_thread.run_sync(
+                lambda: retriever.augment_turns(
+                    turns,
+                    language=req.language,
+                    top_k=req.rag_top_k,
+                )
+            )
+            rag_retrieval_ms = rag_res.retrieval_ms
+            if rag_res.has_context:
+                sources_out = [RAGSourceOut(**s.to_dict()) for s in rag_res.sources]
+                asst_prefix = rag_res.assistant_prefix(req.language)
+
         # Control estricto de concurrencia CPU (R9.3): 1 generación simultánea
         if runtime.lock.locked():
             raise HTTPException(
@@ -267,7 +355,12 @@ def create_app(
         if not req.stream:
             try:
                 result = await anyio.to_thread.run_sync(
-                    lambda: engine.generate_chat(turns, params, language=req.language)
+                    lambda: engine.generate_chat(
+                        turns,
+                        params,
+                        language=req.language,
+                        assistant_prefix=asst_prefix,
+                    )
                 )
             except ValueError as exc:
                 raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -290,17 +383,24 @@ def create_app(
                     elapsed_seconds=result.elapsed_seconds,
                     tokens_per_sec=result.tokens_per_sec,
                 ),
+                sources=sources_out,
+                rag_retrieval_ms=rag_retrieval_ms,
             )
 
         # Modo streaming SSE no bloqueante con cancelación cooperativa (R9.2)
         loop = asyncio.get_running_loop()
         queue: asyncio.Queue[StreamChunk | Exception | None] = asyncio.Queue()
         cancel_event = threading.Event()
+        sources_dicts = [s.model_dump() for s in sources_out]
 
         def _worker() -> None:
             try:
                 for chunk in engine.stream_chat(
-                    turns, params, language=req.language, cancel_event=cancel_event
+                    turns,
+                    params,
+                    language=req.language,
+                    cancel_event=cancel_event,
+                    assistant_prefix=asst_prefix,
                 ):
                     loop.call_soon_threadsafe(queue.put_nowait, chunk)
             except Exception as exc:  # pragma: no cover - protección de hilo productor
@@ -314,6 +414,17 @@ def create_app(
         async def event_stream() -> AsyncIterator[dict[str, str]]:
             accumulated: list[str] = []
             try:
+                if sources_dicts:
+                    yield {
+                        "event": "sources",
+                        "data": json.dumps(
+                            {
+                                "sources": sources_dicts,
+                                "retrieval_ms": rag_retrieval_ms,
+                            },
+                            ensure_ascii=False,
+                        ),
+                    }
                 while True:
                     if await request.is_disconnected():
                         cancel_event.set()
@@ -375,6 +486,8 @@ def create_app(
                                 "elapsed_seconds": item.elapsed_seconds,
                                 "tokens_per_sec": item.tokens_per_sec,
                             },
+                            "sources": sources_dicts,
+                            "rag_retrieval_ms": rag_retrieval_ms,
                         }
                         yield {
                             "event": "done",

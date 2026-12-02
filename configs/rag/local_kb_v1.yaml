@@ -1,0 +1,19 @@
+# Configuracion congelada de construccion del indice Mini-RAG local (Fase 15 - ADR-009)
+# 100% offline en inferencia sobre SQLite FTS5/BM25 nativo de Python 3.11 (cero modelos de terceros).
+rag_index:
+  db_path: "data/rag/ciryn_kb_v1.sqlite"
+  tokenizer_dir: "artifacts/tokenizer/ciryn_tok_v1"
+  curated_reference_path: "data_curated/ciryn_world_reference_es_en.jsonl"
+  user_docs_dir: "data/rag/user_docs"
+  project_docs_paths:
+    - "README.md"
+    - "Documentacion/10_Versiones_y_Cambios/MODEL_CARD_CIRYN_1.md"
+  include_wikipedia: true
+  wikipedia_es_target_docs: 12500
+  wikipedia_en_target_docs: 12500
+  wikipedia_es_shards: 13
+  wikipedia_en_shards: 14
+  wikipedia_min_article_chars: 1800
+  max_snippet_chars: 320
+  max_chunk_tokens: 85
+  seed: 1542

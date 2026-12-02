@@ -13,13 +13,18 @@ from ciryn.api import create_app
 from ciryn.config import InferenceConfig, ModelConfig
 from ciryn.inference import CIRYNGenerator, LoadedReleaseInfo
 from ciryn.model import CIRYNTransformer
+from ciryn.rag import LocalRAGRetriever, LocalRAGStore, RAGDocument
 from ciryn.tokenizer import CIRYNTokenizer
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TOK_DIR = REPO_ROOT / "artifacts" / "tokenizer" / "ciryn_tok_v1"
 
 
-def _build_test_client() -> TestClient:
+def _build_test_client(
+    *,
+    rag_db_path: Path | None = None,
+    rag_retriever: LocalRAGRetriever | None = None,
+) -> TestClient:
     torch.manual_seed(11)
     tok = CIRYNTokenizer.from_dir(TOK_DIR, verify_checksum=True)
     mcfg = ModelConfig(
@@ -57,6 +62,7 @@ def _build_test_client() -> TestClient:
         no_repeat_ngram_size=4,
         max_messages_per_request=6,
         max_message_chars=500,
+        rag_db_path=rag_db_path or Path("data/rag/__nonexistent_test_kb__.sqlite"),
     )
     gen = CIRYNGenerator(
         model,
@@ -65,7 +71,13 @@ def _build_test_client() -> TestClient:
         system_prompt_es=infer_cfg.system_prompt_es,
         system_prompt_en=infer_cfg.system_prompt_en,
     )
-    app = create_app(infer_cfg=infer_cfg, generator=gen, repo_root=REPO_ROOT, num_threads=2)
+    app = create_app(
+        infer_cfg=infer_cfg,
+        generator=gen,
+        rag_retriever=rag_retriever,
+        repo_root=REPO_ROOT,
+        num_threads=2,
+    )
     return TestClient(app)
 
 
@@ -291,3 +303,98 @@ def test_api_stability_20_consecutive_requests() -> None:
                     assert events[-1][0] == "done"
 
         assert client.get("/health").json()["busy"] is False
+
+
+def test_chat_api_rag_json_sse_and_graceful_degradation(tmp_path: Path) -> None:
+    tok = CIRYNTokenizer.from_dir(TOK_DIR, verify_checksum=True)
+    db_path = tmp_path / "api_rag.sqlite"
+    store = LocalRAGStore.build_atomic(
+        db_path,
+        [
+            RAGDocument(
+                doc_id="ref_fr",
+                title="Francia",
+                body="Francia es un país europeo cuya capital es París.",
+                language="es",
+                source_name="CIRYN Reference",
+                source_uri="ciryn://reference/es/francia",
+                license="Public Domain / CIRYN-1",
+                priority=1.35,
+            )
+        ],
+    )
+    retriever = LocalRAGRetriever(store, tok, top_k=2, max_context_tokens=64)
+
+    # 1) RAG ON en JSON y SSE emite citas antes de los deltas
+    with _build_test_client(rag_retriever=retriever) as client:
+        info = client.get("/model/info").json()
+        assert info["rag"]["available"] is True
+        assert info["rag"]["document_count"] == 1
+
+        r_on = client.post(
+            "/v1/chat",
+            json={
+                "messages": [{"role": "user", "content": "¿Cuál es la capital de Francia?"}],
+                "language": "es",
+                "stream": False,
+                "rag_enabled": True,
+                "rag_top_k": 1,
+                "max_new_tokens": 8,
+                "temperature": 0.0,
+            },
+        )
+        assert r_on.status_code == 200
+        d_on = r_on.json()
+        assert len(d_on["sources"]) == 1
+        assert d_on["sources"][0]["title"] == "Francia"
+        assert d_on["rag_retrieval_ms"] is not None
+
+        # RAG OFF devuelve sources = []
+        r_off = client.post(
+            "/v1/chat",
+            json={
+                "messages": [{"role": "user", "content": "¿Cuál es la capital de Francia?"}],
+                "language": "es",
+                "stream": False,
+                "rag_enabled": False,
+                "max_new_tokens": 8,
+                "temperature": 0.0,
+            },
+        )
+        assert r_off.status_code == 200
+        assert r_off.json()["sources"] == []
+
+        # SSE emite evento `sources` antes de `delta` y `done`
+        with client.stream(
+            "POST",
+            "/v1/chat",
+            json={
+                "messages": [{"role": "user", "content": "¿Cuál es la capital de Francia?"}],
+                "language": "es",
+                "stream": True,
+                "rag_enabled": True,
+                "max_new_tokens": 8,
+                "temperature": 0.0,
+            },
+        ) as resp:
+            assert resp.status_code == 200
+            events = _parse_sse_events("".join(resp.iter_text()))
+        event_names = [name for name, _ in events]
+        assert event_names[0] == "sources"
+        assert event_names[-1] == "done"
+        assert len(events[0][1]["sources"]) == 1  # type: ignore[arg-type]
+
+    # 2) Degradación limpia cuando no existe base SQLite
+    with _build_test_client(rag_db_path=tmp_path / "missing.sqlite") as client:
+        info = client.get("/model/info").json()
+        assert info["rag"]["available"] is False
+        r = client.post(
+            "/v1/chat",
+            json={
+                "messages": [{"role": "user", "content": "¿Cuál es la capital de Francia?"}],
+                "rag_enabled": True,
+                "max_new_tokens": 8,
+            },
+        )
+        assert r.status_code == 200
+        assert r.json()["sources"] == []

@@ -107,7 +107,10 @@ MANDATORY_20_DOCS: list[tuple[int, str, str]] = [
 
 FORBIDDEN_HISTORY_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"(^|/)\.env($|\.)", re.IGNORECASE),
-    re.compile(r"\.(safetensors|bin|pt|pth|ckpt|onnx|gguf|parquet|arrow|key|pem|p12)$", re.I),
+    re.compile(
+        r"\.(safetensors|bin|pt|pth|ckpt|onnx|gguf|parquet|arrow|sqlite|sqlite3|db|key|pem|p12)$",
+        re.I,
+    ),
     re.compile(r"\.jsonl\.(gz|zst)$", re.IGNORECASE),
     re.compile(r"(^|/)node_modules/"),
     re.compile(r"(^|/)\.next/"),

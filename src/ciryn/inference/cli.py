@@ -12,6 +12,7 @@ from ciryn.inference.chat_manager import ChatTurn
 from ciryn.inference.generator import CIRYNGenerator
 from ciryn.inference.loader import load_inference_bundle
 from ciryn.inference.sampling import GenerationParams
+from ciryn.rag import LocalRAGRetriever, LocalRAGStore
 
 
 def _find_repo_root() -> Path:
@@ -24,7 +25,14 @@ def _find_repo_root() -> Path:
     return cwd
 
 
-def _print_banner(generator: CIRYNGenerator, lang: str, params: GenerationParams) -> None:
+def _print_banner(
+    generator: CIRYNGenerator,
+    lang: str,
+    params: GenerationParams,
+    *,
+    rag_enabled: bool = False,
+    rag_docs: int = 0,
+) -> None:
     info = generator.info
     print("=" * 72)
     print(
@@ -39,12 +47,17 @@ def _print_banner(generator: CIRYNGenerator, lang: str, params: GenerationParams
         "Aviso: Modelo experimental local entrenado desde cero (10.62M params); "
         "puede cometer errores factuales."
     )
+    rag_label = f"ON ({rag_docs:,} fichas)" if rag_enabled else "OFF"
     print(
-        f"Idioma: {lang.upper()} | T={params.temperature} top_k={params.top_k} "
-        f"top_p={params.top_p} min_p={params.min_p} rep={params.repetition_penalty} "
-        f"ngram={params.no_repeat_ngram_size} max_tok={params.max_new_tokens}"
+        f"Idioma: {lang.upper()} | RAG local: {rag_label} | T={params.temperature} "
+        f"top_k={params.top_k} top_p={params.top_p} min_p={params.min_p} "
+        f"rep={params.repetition_penalty} ngram={params.no_repeat_ngram_size} "
+        f"max_tok={params.max_new_tokens}"
     )
-    print("Comandos: /help  /info  /lang es|en  /params  /set <k> <v>  /reset  /exit")
+    print(
+        "Comandos: /help  /info  /lang es|en  /rag on|off|status  /params  "
+        "/set <k> <v>  /reset  /exit"
+    )
     print("=" * 72)
 
 
@@ -94,6 +107,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-new-tokens", type=int, default=None)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--threads", type=int, default=None)
+    parser.add_argument("--rag", dest="rag", action="store_true", default=None)
+    parser.add_argument("--no-rag", dest="rag", action="store_false")
+    parser.add_argument("--rag-top-k", type=int, default=None)
     parser.add_argument("--no-stream", action="store_true")
     parser.add_argument(
         "--once",
@@ -141,6 +157,27 @@ def main(argv: list[str] | None = None) -> int:
         use_prefix_cache=inf.use_prefix_cache,
     )
 
+    rag_db_path = (
+        inf.rag_db_path if inf.rag_db_path.is_absolute() else (repo / inf.rag_db_path)
+    )
+    rag_store = LocalRAGStore(rag_db_path)
+    rag_retriever: LocalRAGRetriever | None = None
+    rag_docs_count = 0
+    if rag_store.exists:
+        rag_retriever = LocalRAGRetriever(
+            rag_store,
+            tokenizer,
+            top_k=args.rag_top_k if args.rag_top_k is not None else inf.rag_top_k,
+            max_context_tokens=inf.rag_max_context_tokens,
+            min_score=inf.rag_min_score,
+            min_term_coverage=inf.rag_min_term_coverage,
+        )
+        rag_docs_count = rag_store.total_documents()
+    rag_enabled = (
+        (args.rag if args.rag is not None else inf.rag_enabled_default)
+        and rag_retriever is not None
+    )
+
     lang: Literal["es", "en"] = args.lang if args.lang is not None else inf.default_language
     params = GenerationParams(
         max_new_tokens=(
@@ -163,19 +200,37 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     if args.once is not None:
+        turns = [ChatTurn(role="user", content=args.once)]
+        rag_note = ""
+        asst_prefix = ""
+        if rag_enabled and rag_retriever is not None:
+            turns, rag_res = rag_retriever.augment_turns(turns, language=lang)
+            if rag_res.has_context:
+                titles = ", ".join(s.title for s in rag_res.sources)
+                rag_note = f" | RAG={titles} ({rag_res.retrieval_ms:.1f} ms)"
+                asst_prefix = rag_res.assistant_prefix(lang)
         res = generator.generate_chat(
-            [ChatTurn(role="user", content=args.once)], params, language=lang
+            turns,
+            params,
+            language=lang,
+            assistant_prefix=asst_prefix,
         )
         print(res.reply)
         print(
             f"[{info.release_version} | finish={res.finish_reason} | "
             f"prompt={res.prompt_tokens} tok | gen={res.generated_tokens} tok | "
-            f"TTFT={res.ttft_ms:.1f} ms | {res.tokens_per_sec:.1f} tok/s]",
+            f"TTFT={res.ttft_ms:.1f} ms | {res.tokens_per_sec:.1f} tok/s{rag_note}]",
             file=sys.stderr,
         )
         return 0
 
-    _print_banner(generator, lang, params)
+    _print_banner(
+        generator,
+        lang,
+        params,
+        rag_enabled=rag_enabled,
+        rag_docs=rag_docs_count,
+    )
     history: list[ChatTurn] = []
 
     while True:
@@ -195,6 +250,7 @@ def main(argv: list[str] | None = None) -> int:
                 "Comandos:\n"
                 "  /info               Muestra metadatos y SHA-256 del modelo cargado\n"
                 "  /lang es|en         Cambia el idioma del prompt de sistema\n"
+                "  /rag on|off|status  Controla el motor Mini-RAG local SQLite FTS5\n"
                 "  /params             Muestra los parámetros actuales de generación\n"
                 "  /set <clave> <val>  Ajusta temperature, top_k, top_p, min_p, rep_penalty, "
                 "no_repeat_ngram, max_new_tokens, seed\n"
@@ -213,6 +269,23 @@ def main(argv: list[str] | None = None) -> int:
         if raw == "/params":
             for k, v in params.to_dict().items():
                 print(f"  {k}: {v}")
+            continue
+        if raw.startswith("/rag"):
+            parts = raw.split(maxsplit=1)
+            cmd = parts[1].strip().lower() if len(parts) == 2 else "status"
+            if cmd == "on":
+                if rag_retriever is None:
+                    print(f"Mini-RAG no disponible: falta {rag_db_path}")
+                else:
+                    rag_enabled = True
+                    print(f"Mini-RAG local ACTIVADO ({rag_docs_count:,} fichas).")
+            elif cmd == "off":
+                rag_enabled = False
+                print("Mini-RAG local DESACTIVADO.")
+            else:
+                state = "ON" if rag_enabled else "OFF"
+                avail = f"{rag_docs_count:,} fichas" if rag_retriever is not None else "no indexado"
+                print(f"Mini-RAG local: {state} ({avail})")
             continue
         if raw.startswith("/lang "):
             cand = raw.split(maxsplit=1)[1].strip().lower()
@@ -235,9 +308,23 @@ def main(argv: list[str] | None = None) -> int:
             continue
 
         history.append(ChatTurn(role="user", content=raw))
+        effective_turns = list(history)
+        rag_sources_line = ""
+        asst_prefix = ""
+        if rag_enabled and rag_retriever is not None:
+            effective_turns, rag_res = rag_retriever.augment_turns(effective_turns, language=lang)
+            if rag_res.has_context:
+                cites = ", ".join(f"{s.title} ({s.source_name})" for s in rag_res.sources)
+                rag_sources_line = f"  [Fuentes locales ({rag_res.retrieval_ms:.1f} ms): {cites}]"
+                asst_prefix = rag_res.assistant_prefix(lang)
         print("CIRYN-1 > ", end="", flush=True)
         if args.no_stream:
-            res = generator.generate_chat(history, params, language=lang)
+            res = generator.generate_chat(
+                effective_turns,
+                params,
+                language=lang,
+                assistant_prefix=asst_prefix,
+            )
             print(res.reply)
             reply_text = res.reply
             stats_line = (
@@ -248,7 +335,12 @@ def main(argv: list[str] | None = None) -> int:
         else:
             collected: list[str] = []
             final_chunk = None
-            for ch in generator.stream_chat(history, params, language=lang):
+            for ch in generator.stream_chat(
+                effective_turns,
+                params,
+                language=lang,
+                assistant_prefix=asst_prefix,
+            ):
                 if ch.text_delta:
                     print(ch.text_delta, end="", flush=True)
                     collected.append(ch.text_delta)
@@ -262,6 +354,8 @@ def main(argv: list[str] | None = None) -> int:
                 f"gen={final_chunk.generated_tokens} | TTFT={final_chunk.ttft_ms:.1f} ms | "
                 f"{final_chunk.tokens_per_sec:.1f} tok/s]"
             )
+        if rag_sources_line:
+            print(rag_sources_line)
         print(f"  {stats_line}")
         if reply_text:
             history.append(ChatTurn(role="assistant", content=reply_text))

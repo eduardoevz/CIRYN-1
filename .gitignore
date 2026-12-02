@@ -28,6 +28,11 @@ env/
 *.bin
 *.npy
 *.npz
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
 
 # Checkpoints y pesos de modelos (Regla 12 y 18: respaldo externo, no GitHub)
 /checkpoints/

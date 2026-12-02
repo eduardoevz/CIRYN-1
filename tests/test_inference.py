@@ -442,3 +442,77 @@ def test_system_prefix_kv_cache_exact_parity_and_immutability() -> None:
         assert torch.equal(k_before, k_after)
         assert torch.equal(v_before, v_after)
     assert gen.prefix_cache_size <= 4
+
+
+def test_grounded_rag_decoding_prefix_and_no_prompt_penalty() -> None:
+    gen = _make_tiny_generator(max_seq_len=128)
+    gen.warm_system_prefix_cache()
+    params = GenerationParams(
+        max_new_tokens=16,
+        temperature=0.0,
+        repetition_penalty=1.25,
+        no_repeat_ngram_size=4,
+        use_cache=True,
+    )
+    rag_turns = [
+        ChatTurn(
+            role="user",
+            content="[Contexto local]\nLa capital de Francia es París.\n[/Contexto local]\n\n"
+            "Pregunta: ¿Cuál es la capital de Francia?",
+        )
+    ]
+
+    # 1. Prefijo de apertura exacto preservado en modo síncrono y streaming + paridad KV-cache
+    res_cached = gen.generate_chat(
+        rag_turns,
+        params,
+        language="es",
+        use_prefix_cache=True,
+        assistant_prefix="Según el contexto:",
+    )
+    res_plain = gen.generate_chat(
+        rag_turns,
+        params,
+        language="es",
+        use_prefix_cache=False,
+        assistant_prefix="Según el contexto:",
+    )
+    assert res_cached.reply.startswith("Según el contexto:")
+    assert res_cached.token_ids == res_plain.token_ids
+    assert res_cached.reply == res_plain.reply
+
+    streamed = "".join(
+        ch.text_delta
+        for ch in gen.stream_chat(
+            rag_turns,
+            params,
+            language="es",
+            use_prefix_cache=True,
+            assistant_prefix="Según el contexto:",
+        )
+    )
+    assert streamed == res_cached.reply
+
+    # 2. En turnos con [Contexto local], penalize_prompt=False no penaliza tokens del contexto
+    target_tok = 42
+    logits = torch.zeros(gen.model.config.vocab_size)
+    logits[target_tok] = 2.0
+    logits[43] = 1.8
+    chosen_no_prompt_pen = gen._select_next_token(
+        logits,
+        context_ids=[target_tok],
+        generated_ids=[],
+        params=params,
+        rng=None,
+        penalize_prompt=False,
+    )
+    chosen_with_prompt_pen = gen._select_next_token(
+        logits,
+        context_ids=[target_tok],
+        generated_ids=[],
+        params=params,
+        rng=None,
+        penalize_prompt=True,
+    )
+    assert chosen_no_prompt_pen == target_tok
+    assert chosen_with_prompt_pen == 43

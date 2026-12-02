@@ -44,6 +44,7 @@ dev = [
 [project.scripts]
 ciryn-chat = "ciryn.inference.cli:main"
 ciryn-api = "ciryn.api.server:main"
+ciryn-rag-index = "ciryn.rag.ingest:cli_main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ciryn"]

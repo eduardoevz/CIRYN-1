@@ -58,6 +58,8 @@ def test_hardware_snapshot_reports_valid_metrics() -> None:
         "data/tokenized/train.bin",
         "checkpoints/step_100/model.safetensors",
         "checkpoints/step_100/trainer_state.pt",
+        "data/rag/ciryn_kb_v1.sqlite",
+        "custom_local.db",
         "logs/train.log",
         "frontend/node_modules/pkg/index.js",
     ],
