@@ -4,6 +4,7 @@ import type {
   ModelInfoResponse,
   SSEDeltaPayload,
   SSEDonePayload,
+  SSESourcesPayload,
 } from "./types";
 
 export const DEFAULT_API_BASE_URL =
@@ -184,6 +185,7 @@ export async function fetchModelInfo(options?: ApiClientOptions): Promise<ModelI
 }
 
 export interface StreamChatHandlers {
+  onSources?: (payload: SSESourcesPayload) => void;
   onDelta: (delta: SSEDeltaPayload) => void;
   onDone: (done: SSEDonePayload) => void;
 }
@@ -230,7 +232,10 @@ export async function streamChat(
   let receivedDone = false;
 
   const dispatchEvent = (evt: ParsedSseEvent): void => {
-    if (evt.event === "delta") {
+    if (evt.event === "sources") {
+      const payload = JSON.parse(evt.data) as SSESourcesPayload;
+      handlers.onSources?.(payload);
+    } else if (evt.event === "delta") {
       const payload = JSON.parse(evt.data) as SSEDeltaPayload;
       handlers.onDelta(payload);
     } else if (evt.event === "done") {

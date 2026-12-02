@@ -26,6 +26,7 @@ import type {
   GenerationSettings,
   HealthResponse,
   ModelInfoResponse,
+  RAGSource,
   StoredConversation,
   StoredMessage,
   StudioPreferences,
@@ -55,12 +56,16 @@ export function CirynApp() {
   const [draft, setDraft] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingText, setStreamingText] = useState("");
+  const [streamingSources, setStreamingSources] = useState<RAGSource[]>([]);
+  const [streamingRagMs, setStreamingRagMs] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorKind, setErrorKind] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const streamingBufferRef = useRef<string>("");
+  const streamingSourcesRef = useRef<RAGSource[]>([]);
+  const streamingRagMsRef = useRef<number | null>(null);
 
   // Hydrate conversations & preferences from localStorage safely on client mount
   useEffect(() => {
@@ -245,7 +250,11 @@ export function CirynApp() {
       setErrorKind(null);
       setIsStreaming(true);
       setStreamingText("");
+      setStreamingSources([]);
+      setStreamingRagMs(null);
       streamingBufferRef.current = "";
+      streamingSourcesRef.current = [];
+      streamingRagMsRef.current = null;
 
       const payloadMessages: ChatMessagePayload[] = nextHistory.map((m) => ({
         role: m.role,
@@ -269,14 +278,30 @@ export function CirynApp() {
             repetition_penalty: prefs.generation.repetition_penalty,
             no_repeat_ngram_size: prefs.generation.no_repeat_ngram_size,
             seed: prefs.generation.seed,
+            rag_enabled: prefs.ragEnabled,
+            rag_top_k: prefs.ragTopK,
           },
           {
+            onSources: (payload) => {
+              streamingSourcesRef.current = payload.sources;
+              streamingRagMsRef.current = payload.retrieval_ms;
+              setStreamingSources(payload.sources);
+              setStreamingRagMs(payload.retrieval_ms);
+            },
             onDelta: (delta) => {
               if (!delta.text) return;
               streamingBufferRef.current += delta.text;
               setStreamingText(streamingBufferRef.current);
             },
             onDone: (done) => {
+              const resolvedSources =
+                done.sources && done.sources.length > 0
+                  ? done.sources
+                  : streamingSourcesRef.current;
+              const resolvedRagMs =
+                done.rag_retrieval_ms !== undefined
+                  ? done.rag_retrieval_ms
+                  : streamingRagMsRef.current;
               const asstMsg: StoredMessage = {
                 id: generateId("ast"),
                 role: "assistant",
@@ -286,6 +311,8 @@ export function CirynApp() {
                 usage: done.usage,
                 timing: done.timing,
                 modelVersion: done.model_version,
+                sources: resolvedSources.length > 0 ? resolvedSources : undefined,
+                ragRetrievalMs: resolvedRagMs,
               };
               setConversations((prev) =>
                 prev.map((c) =>
@@ -346,7 +373,11 @@ export function CirynApp() {
       } finally {
         abortRef.current = null;
         streamingBufferRef.current = "";
+        streamingSourcesRef.current = [];
+        streamingRagMsRef.current = null;
         setStreamingText("");
+        setStreamingSources([]);
+        setStreamingRagMs(null);
         setIsStreaming(false);
         void refreshBackendStatus();
       }
@@ -375,7 +406,7 @@ export function CirynApp() {
         activeId={activeConversation.id}
         language={prefs.language}
         health={health}
-        releaseVersion={modelInfo?.release_version ?? "CIRYN-1-small-v1.0.0-beta"}
+        releaseVersion={modelInfo?.release_version ?? "CIRYN-1-small-v1.1.0-beta"}
         isGenerating={isStreaming}
         isMobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
@@ -391,10 +422,13 @@ export function CirynApp() {
         conversation={activeConversation}
         language={prefs.language}
         theme={prefs.theme}
+        ragEnabled={prefs.ragEnabled}
         modelInfo={modelInfo}
         draft={draft}
         isStreaming={isStreaming}
         streamingText={streamingText}
+        streamingSources={streamingSources}
+        streamingRagMs={streamingRagMs}
         errorMessage={errorMessage}
         errorKind={errorKind}
         inspectorOpen={prefs.inspectorOpen}
@@ -403,6 +437,7 @@ export function CirynApp() {
         onStop={handleStop}
         onRetryConnection={() => void refreshBackendStatus()}
         onChangeLanguage={handleChangeLanguage}
+        onToggleRag={(enabled) => setPrefs((prev) => ({ ...prev, ragEnabled: enabled }))}
         onToggleTheme={() =>
           setPrefs((prev) => ({ ...prev, theme: prev.theme === "dark" ? "light" : "dark" }))
         }
@@ -415,6 +450,8 @@ export function CirynApp() {
       <InspectorPanel
         open={prefs.inspectorOpen}
         language={prefs.language}
+        ragEnabled={prefs.ragEnabled}
+        ragTopK={prefs.ragTopK}
         settings={prefs.generation}
         modelInfo={modelInfo}
         health={health}
@@ -422,6 +459,8 @@ export function CirynApp() {
         lastTiming={lastAssistantMsg?.timing ?? null}
         onClose={() => setPrefs((prev) => ({ ...prev, inspectorOpen: false }))}
         onChangeLanguage={handleChangeLanguage}
+        onToggleRag={(enabled) => setPrefs((prev) => ({ ...prev, ragEnabled: enabled }))}
+        onChangeRagTopK={(topK) => setPrefs((prev) => ({ ...prev, ragTopK: topK }))}
         onUpdateSettings={handleUpdateSettings}
         onResetDefaults={handleResetDefaults}
       />

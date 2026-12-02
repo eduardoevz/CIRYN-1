@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowCounterClockwise, Cpu, X } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, Cpu, Database, X } from "@phosphor-icons/react";
 import type {
   ChatLanguage,
   ChatTiming,
@@ -13,6 +13,8 @@ import type {
 interface InspectorPanelProps {
   open: boolean;
   language: ChatLanguage;
+  ragEnabled: boolean;
+  ragTopK: number;
   settings: GenerationSettings;
   modelInfo: ModelInfoResponse | null;
   health: HealthResponse | null;
@@ -20,6 +22,8 @@ interface InspectorPanelProps {
   lastTiming: ChatTiming | null;
   onClose: () => void;
   onChangeLanguage: (lang: ChatLanguage) => void;
+  onToggleRag: (enabled: boolean) => void;
+  onChangeRagTopK: (topK: number) => void;
   onUpdateSettings: (patch: Partial<GenerationSettings>) => void;
   onResetDefaults: () => void;
 }
@@ -74,6 +78,8 @@ function SliderRow({
 export function InspectorPanel({
   open,
   language,
+  ragEnabled,
+  ragTopK,
   settings,
   modelInfo,
   health,
@@ -81,6 +87,8 @@ export function InspectorPanel({
   lastTiming,
   onClose,
   onChangeLanguage,
+  onToggleRag,
+  onChangeRagTopK,
   onUpdateSettings,
   onResetDefaults,
 }: InspectorPanelProps) {
@@ -88,6 +96,8 @@ export function InspectorPanel({
   const maxCtx = modelInfo?.max_seq_len ?? 512;
   const usedCtx = lastUsage?.total_tokens ?? 0;
   const ctxPct = Math.min(100, Math.round((usedCtx / maxCtx) * 100));
+  const ragInfo = modelInfo?.rag ?? null;
+  const ragAvailable = ragInfo ? ragInfo.available : true;
 
   if (!open) return null;
 
@@ -143,6 +153,71 @@ export function InspectorPanel({
                 );
               })}
             </div>
+          </div>
+
+          {/* Local Knowledge Mini-RAG (SQLite FTS5 / BM25) */}
+          <div className="space-y-3 border-t border-[var(--border)] pt-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <Database size={14} className="text-[var(--accent)]" />
+                <span className="text-xs font-medium text-[var(--ink-primary)]">
+                  {isEs ? "Conocimiento local (RAG)" : "Local Knowledge (RAG)"}
+                </span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={ragAvailable && ragEnabled}
+                disabled={!ragAvailable}
+                onClick={() => onToggleRag(!ragEnabled)}
+                aria-label={isEs ? "Activar o desactivar conocimiento local RAG" : "Toggle local RAG"}
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                  ragAvailable && ragEnabled
+                    ? "border-[var(--accent)] bg-[var(--accent)]"
+                    : "border-[var(--border-strong)] bg-[var(--canvas)]"
+                }`}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform duration-150 ${
+                    ragAvailable && ragEnabled ? "translate-x-4" : "translate-x-0.5"
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="font-mono-tabular text-[11px] text-[var(--ink-secondary)]">
+              {ragInfo
+                ? ragInfo.available
+                  ? `${ragInfo.document_count.toLocaleString("en-US")} ${isEs ? "fichas" : "cards"} · SQLite FTS5 (${ragInfo.db_size_mb} MB)`
+                  : isEs
+                    ? "Índice local no encontrado (ejecuta build_rag_index.py)"
+                    : "Local index not found (run build_rag_index.py)"
+                : "SQLite FTS5 / BM25 · Offline"}
+            </div>
+
+            {ragAvailable && ragEnabled && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-[var(--ink-secondary)]">
+                  {isEs ? "Citas máximas (Top-k)" : "Max citations (Top-k)"}
+                </span>
+                <div className="flex rounded-lg border border-[var(--border)] bg-[var(--canvas)] p-0.5">
+                  {[1, 2, 3].map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => onChangeRagTopK(k)}
+                      className={`font-mono-tabular rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                        ragTopK === k
+                          ? "bg-[var(--elevated)] text-[var(--accent)]"
+                          : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                      }`}
+                    >
+                      {k}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Generation sliders */}
@@ -265,7 +340,7 @@ export function InspectorPanel({
 
             <div className="space-y-1">
               <div className="font-mono-tabular break-all text-xs font-medium text-[var(--ink-primary)]">
-                {modelInfo?.release_version ?? "CIRYN-1-small-v1.0.0-beta"}
+                {modelInfo?.release_version ?? "CIRYN-1-small-v1.1.0-beta"}
               </div>
               <div className="font-mono-tabular text-[11px] text-[var(--ink-secondary)]">
                 {modelInfo

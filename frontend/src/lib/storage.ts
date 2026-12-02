@@ -23,6 +23,8 @@ export const DEFAULT_PREFERENCES: StudioPreferences = {
   theme: "dark",
   language: "es",
   inspectorOpen: true,
+  ragEnabled: true,
+  ragTopK: 2,
   generation: { ...DEFAULT_GENERATION_SETTINGS },
 };
 
@@ -135,10 +137,14 @@ export function loadPreferences(storage?: StorageLike): StudioPreferences {
     const raw = store.getItem(PREFERENCES_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_PREFERENCES, generation: { ...DEFAULT_GENERATION_SETTINGS } };
     const parsed = JSON.parse(raw) as Partial<StudioPreferences>;
+    const rawTopK = typeof parsed.ragTopK === "number" ? parsed.ragTopK : DEFAULT_PREFERENCES.ragTopK;
     return {
       theme: parsed.theme === "light" ? "light" : "dark",
       language: parsed.language === "en" ? "en" : "es",
       inspectorOpen: typeof parsed.inspectorOpen === "boolean" ? parsed.inspectorOpen : true,
+      ragEnabled:
+        typeof parsed.ragEnabled === "boolean" ? parsed.ragEnabled : DEFAULT_PREFERENCES.ragEnabled,
+      ragTopK: Math.min(5, Math.max(1, Math.round(rawTopK))),
       generation: {
         ...DEFAULT_GENERATION_SETTINGS,
         ...(parsed.generation ?? {}),
@@ -174,6 +180,10 @@ export function exportConversationMarkdown(conv: StoredConversation): string {
   for (const msg of conv.messages) {
     const heading = msg.role === "user" ? "### Usuario" : "### CIRYN-1";
     lines.push(heading, "", msg.content, "");
+    if (msg.role === "assistant" && msg.sources && msg.sources.length > 0) {
+      const cites = msg.sources.map((s) => `${s.title} (${s.source_name})`).join("; ");
+      lines.push(`> *Fuentes locales: ${cites}*`, "");
+    }
     if (msg.role === "assistant" && msg.timing && msg.usage) {
       lines.push(
         `> *${msg.modelVersion ?? "CIRYN-1"} · ${msg.timing.tokens_per_sec.toFixed(1)} tok/s · TTFT ${msg.timing.ttft_ms.toFixed(1)} ms · ${msg.usage.generated_tokens} tok · ${msg.finishReason ?? "done"}*`,

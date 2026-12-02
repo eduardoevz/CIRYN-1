@@ -3,7 +3,11 @@
 import {
   ArrowClockwise,
   ArrowRight,
+  BookOpenText,
+  CaretDown,
+  CaretUp,
   Cube,
+  Database,
   List,
   Moon,
   SlidersHorizontal,
@@ -11,10 +15,11 @@ import {
   Sun,
   WarningCircle,
 } from "@phosphor-icons/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   ChatLanguage,
   ModelInfoResponse,
+  RAGSource,
   StoredConversation,
   StudioTheme,
 } from "@/lib/types";
@@ -23,10 +28,13 @@ interface ChatWorkspaceProps {
   conversation: StoredConversation;
   language: ChatLanguage;
   theme: StudioTheme;
+  ragEnabled: boolean;
   modelInfo: ModelInfoResponse | null;
   draft: string;
   isStreaming: boolean;
   streamingText: string;
+  streamingSources: RAGSource[];
+  streamingRagMs: number | null;
   errorMessage: string | null;
   errorKind: string | null;
   inspectorOpen: boolean;
@@ -35,23 +43,79 @@ interface ChatWorkspaceProps {
   onStop: () => void;
   onRetryConnection: () => void;
   onChangeLanguage: (lang: ChatLanguage) => void;
+  onToggleRag: (enabled: boolean) => void;
   onToggleTheme: () => void;
   onOpenMobileSidebar: () => void;
   onToggleInspector: () => void;
 }
 
+function SourcesDisclosure({
+  sources,
+  retrievalMs,
+  isEs,
+}: {
+  sources: RAGSource[];
+  retrievalMs?: number | null;
+  isEs: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  if (sources.length === 0) return null;
+
+  return (
+    <div className="max-w-[65ch] pt-1">
+      <button
+        type="button"
+        onClick={() => setExpanded((prev) => !prev)}
+        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-border)] hover:text-[var(--ink-primary)]"
+      >
+        <BookOpenText size={13} className="text-[var(--accent)]" />
+        <span>
+          {isEs
+            ? `Fuentes locales (${sources.length})`
+            : `Local sources (${sources.length})`}
+        </span>
+        {typeof retrievalMs === "number" && (
+          <span className="font-mono-tabular text-[10px] text-[var(--ink-tertiary)]">
+            · {retrievalMs.toFixed(1)} ms
+          </span>
+        )}
+        {expanded ? <CaretUp size={12} /> : <CaretDown size={12} />}
+      </button>
+
+      {expanded && (
+        <div className="mt-2 space-y-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
+          {sources.map((src) => (
+            <div
+              key={src.doc_id}
+              className="space-y-1 border-b border-[var(--border)] pb-2 last:border-b-0 last:pb-0"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[var(--ink-primary)]">{src.title}</span>
+                <span className="font-mono-tabular text-[10px] text-[var(--ink-tertiary)]">
+                  {src.source_name} · {src.license}
+                </span>
+              </div>
+              <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">{src.snippet}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const STARTERS_ES = [
+  {
+    label: "Factual con Mini-RAG",
+    prompt: "¿Cuál es la capital de Francia?",
+  },
   {
     label: "Identidad del modelo",
     prompt: "¿Quién eres y en qué idiomas fuiste entrenado?",
   },
   {
-    label: "Explicación breve",
-    prompt: "¿Qué es la gravedad en palabras sencillas?",
-  },
-  {
-    label: "Consejos prácticos",
-    prompt: "Dame tres consejos breves para estudiar con mayor concentración.",
+    label: "Ciencia básica",
+    prompt: "¿Cuál es la fórmula química del agua?",
   },
   {
     label: "Memoria de contexto",
@@ -61,16 +125,16 @@ const STARTERS_ES = [
 
 const STARTERS_EN = [
   {
+    label: "Factual with Mini-RAG",
+    prompt: "What is the capital of France?",
+  },
+  {
     label: "Model identity",
     prompt: "What is your name and who built you?",
   },
   {
-    label: "Concise explanation",
-    prompt: "Why is sleep important for human health?",
-  },
-  {
-    label: "Practical guidance",
-    prompt: "List three practical tips for staying organized at work.",
+    label: "Basic science",
+    prompt: "What is the largest planet in our solar system?",
   },
   {
     label: "Context memory",
@@ -84,10 +148,13 @@ export function ChatWorkspace({
   conversation,
   language,
   theme,
+  ragEnabled,
   modelInfo,
   draft,
   isStreaming,
   streamingText,
+  streamingSources,
+  streamingRagMs,
   errorMessage,
   errorKind,
   inspectorOpen,
@@ -96,6 +163,7 @@ export function ChatWorkspace({
   onStop,
   onRetryConnection,
   onChangeLanguage,
+  onToggleRag,
   onToggleTheme,
   onOpenMobileSidebar,
   onToggleInspector,
@@ -103,6 +171,7 @@ export function ChatWorkspace({
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const isEs = language === "es";
+  const ragAvailable = modelInfo?.rag ? modelInfo.rag.available : true;
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -216,7 +285,7 @@ export function ChatWorkspace({
                 <div className="inline-flex items-center gap-2 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent)]">
                   <Cube size={14} weight="duotone" />
                   <span className="font-mono-tabular">
-                    {modelInfo?.release_version ?? "CIRYN-1-small-v1.0.0-beta"}
+                    {modelInfo?.release_version ?? "CIRYN-1-small-v1.1.0-beta"}
                   </span>
                 </div>
                 <h2 className="text-xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-2xl">
@@ -277,6 +346,13 @@ export function ChatWorkspace({
                           </span>
                         )}
                       </div>
+                      {msg.sources && msg.sources.length > 0 && (
+                        <SourcesDisclosure
+                          sources={msg.sources}
+                          retrievalMs={msg.ragRetrievalMs}
+                          isEs={isEs}
+                        />
+                      )}
                       {msg.timing && msg.usage && (
                         <div className="font-mono-tabular flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-0.5 text-[11px] text-[var(--ink-tertiary)]">
                           <span>{msg.timing.tokens_per_sec.toFixed(1)} tok/s</span>
@@ -312,11 +388,22 @@ export function ChatWorkspace({
                     <Cube size={15} weight="duotone" />
                   </div>
                   <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-primary)]">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[var(--ink-primary)]">
                       <span>CIRYN-1</span>
                       <span className="font-mono-tabular text-[10px] font-normal text-[var(--accent)]">
                         {isEs ? "generando..." : "streaming..."}
                       </span>
+                      {streamingSources.length > 0 && (
+                        <span className="font-mono-tabular inline-flex items-center gap-1 rounded border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-normal text-[var(--accent)]">
+                          <BookOpenText size={11} />
+                          {isEs
+                            ? `${streamingSources.length} fuente${streamingSources.length > 1 ? "s" : ""} local${streamingSources.length > 1 ? "es" : ""}`
+                            : `${streamingSources.length} local source${streamingSources.length > 1 ? "s" : ""}`}
+                          {typeof streamingRagMs === "number"
+                            ? ` · ${streamingRagMs.toFixed(1)} ms`
+                            : ""}
+                        </span>
+                      )}
                     </div>
                     {streamingText ? (
                       <div className="max-w-[65ch] whitespace-pre-wrap break-words text-[15px] leading-[1.65] text-[var(--ink-primary)]">
@@ -398,6 +485,24 @@ export function ChatWorkspace({
             />
 
             <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                disabled={!ragAvailable}
+                onClick={() => onToggleRag(!ragEnabled)}
+                title={
+                  isEs
+                    ? "Alternar conocimiento local SQLite FTS5 (Mini-RAG)"
+                    : "Toggle local SQLite FTS5 knowledge (Mini-RAG)"
+                }
+                className={`font-mono-tabular hidden items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-medium transition-colors disabled:opacity-40 sm:inline-flex ${
+                  ragAvailable && ragEnabled
+                    ? "border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                    : "border-[var(--border)] bg-[var(--canvas)] text-[var(--ink-tertiary)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                <Database size={11} />
+                <span>{ragAvailable && ragEnabled ? "RAG ON" : "RAG OFF"}</span>
+              </button>
               <span
                 className={`font-mono-tabular hidden text-[10px] sm:inline ${
                   draft.length > MAX_INPUT_CHARS - 100

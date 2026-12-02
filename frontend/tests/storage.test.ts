@@ -51,6 +51,18 @@ describe("local conversation and preference persistence", () => {
           user_message_truncated: false,
         },
         timing: { ttft_ms: 19.2, elapsed_seconds: 0.06, tokens_per_sec: 118.4 },
+        sources: [
+          {
+            doc_id: "ref_fr",
+            title: "Francia",
+            snippet: "Francia es un país europeo cuya capital es París.",
+            language: "es",
+            source_name: "CIRYN Reference",
+            source_uri: "ciryn://reference/es/fr",
+            license: "Public Domain / CIRYN-1",
+            score: 18.0,
+          },
+        ],
       }
     );
 
@@ -65,6 +77,7 @@ describe("local conversation and preference persistence", () => {
     const md = exportConversationMarkdown(renamed[0]!);
     assert.match(md, /# Identidad CIRYN-1/);
     assert.match(md, /118\.4 tok\/s/);
+    assert.match(md, /Fuentes locales: Francia/);
     const js = JSON.parse(exportConversationJson(renamed[0]!)) as { title: string };
     assert.equal(js.title, "Identidad CIRYN-1");
 
@@ -108,5 +121,7 @@ describe("local conversation and preference persistence", () => {
     const migrated = loadPreferences(store);
     assert.equal(migrated.generation.min_p, 0.08);
     assert.equal(migrated.generation.temperature, 0.7);
+    assert.equal(migrated.ragEnabled, true);
+    assert.equal(migrated.ragTopK, 2);
   });
 });

@@ -22,6 +22,32 @@ export interface ChatTiming {
   tokens_per_sec: number;
 }
 
+export interface RAGSource {
+  doc_id: string;
+  title: string;
+  snippet: string;
+  language: string;
+  source_name: string;
+  source_uri: string;
+  license: string;
+  score: number;
+}
+
+export interface SSESourcesPayload {
+  sources: RAGSource[];
+  retrieval_ms: number | null;
+}
+
+export interface RAGInfo {
+  available: boolean;
+  enabled_default: boolean;
+  document_count: number;
+  db_size_mb: number;
+  top_k_default: number;
+  max_context_tokens: number;
+  engine: string;
+}
+
 export interface ChatRequest {
   messages: ChatMessagePayload[];
   language: ChatLanguage;
@@ -34,6 +60,8 @@ export interface ChatRequest {
   repetition_penalty?: number;
   no_repeat_ngram_size?: number;
   seed?: number | null;
+  rag_enabled?: boolean;
+  rag_top_k?: number;
 }
 
 export interface ChatResponse {
@@ -42,6 +70,8 @@ export interface ChatResponse {
   finish_reason: FinishReason;
   usage: ChatUsage;
   timing: ChatTiming;
+  sources?: RAGSource[];
+  rag_retrieval_ms?: number | null;
 }
 
 export interface SSEDeltaPayload {
@@ -56,6 +86,8 @@ export interface SSEDonePayload {
   finish_reason: FinishReason;
   usage: ChatUsage;
   timing: ChatTiming;
+  sources?: RAGSource[];
+  rag_retrieval_ms?: number | null;
 }
 
 export interface HealthResponse {
@@ -97,6 +129,7 @@ export interface ModelInfoResponse {
   supported_languages: ChatLanguage[];
   default_system_prompts: Record<ChatLanguage, string>;
   default_generation: GenerationDefaults;
+  rag?: RAGInfo | null;
   disclaimer_es: string;
   disclaimer_en: string;
 }
@@ -121,6 +154,8 @@ export interface StoredMessage {
   usage?: ChatUsage;
   timing?: ChatTiming;
   modelVersion?: string;
+  sources?: RAGSource[];
+  ragRetrievalMs?: number | null;
 }
 
 export interface StoredConversation {
@@ -136,5 +171,7 @@ export interface StudioPreferences {
   theme: StudioTheme;
   language: ChatLanguage;
   inspectorOpen: boolean;
+  ragEnabled: boolean;
+  ragTopK: number;
   generation: GenerationSettings;
 }
