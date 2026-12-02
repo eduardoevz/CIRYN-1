@@ -10,6 +10,39 @@ from ciryn.tokenizer.wrapper import CIRYNTokenizer
 
 ChatRole = Literal["system", "user", "assistant"]
 
+RAG_CONTEXT_OPEN_ES = "[Contexto local]"
+RAG_CONTEXT_CLOSE_ES = "[/Contexto local]"
+RAG_CONTEXT_OPEN_EN = "[Local context]"
+RAG_CONTEXT_CLOSE_EN = "[/Local context]"
+
+
+def format_rag_context_prompt(
+    question: str,
+    context: str,
+    *,
+    language: Literal["es", "en"] = "es",
+) -> str:
+    """Formatea un turno de usuario con contexto RAG canónico compartido (Fases 14 y 15).
+
+    Mantiene delimitadores idénticos entre entrenamiento SFT v2, evaluación
+    `CIRYN-Eval-Factual-RAG-v1` e inyección en vivo del Mini-RAG SQLite FTS5/BM25.
+    """
+    clean_q = question.strip()
+    clean_ctx = context.strip()
+    if not clean_q:
+        raise ValueError("La pregunta para format_rag_context_prompt no puede estar vacía.")
+    if not clean_ctx:
+        return clean_q
+    if language == "en":
+        return (
+            f"{RAG_CONTEXT_OPEN_EN}\n{clean_ctx}\n{RAG_CONTEXT_CLOSE_EN}\n\n"
+            f"Question: {clean_q}"
+        )
+    return (
+        f"{RAG_CONTEXT_OPEN_ES}\n{clean_ctx}\n{RAG_CONTEXT_CLOSE_ES}\n\n"
+        f"Pregunta: {clean_q}"
+    )
+
 
 @dataclass(frozen=True)
 class ChatTurn:

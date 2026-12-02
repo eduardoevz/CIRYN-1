@@ -113,12 +113,38 @@ def test_evaluate_memmap_perplexity_preserves_eval_and_no_grad(tmp_path: Path) -
 
 def test_bilingual_gap_calculation() -> None:
     es = SplitPerplexityResult(
-        "test_es.bin", "es", 3.8, 0.01, 0.02, 44.7, 43.8, 45.6,
-        5.48, 1000, 2, 1000, 100.0, 1.0, 1000.0,
+        "test_es.bin",
+        "es",
+        3.8,
+        0.01,
+        0.02,
+        44.7,
+        43.8,
+        45.6,
+        5.48,
+        1000,
+        2,
+        1000,
+        100.0,
+        1.0,
+        1000.0,
     )
     en = SplitPerplexityResult(
-        "test_en.bin", "en", 4.0, 0.01, 0.02, 54.6, 53.5, 55.7,
-        5.77, 1000, 2, 1000, 100.0, 1.0, 1000.0,
+        "test_en.bin",
+        "en",
+        4.0,
+        0.01,
+        0.02,
+        54.6,
+        53.5,
+        55.7,
+        5.77,
+        1000,
+        2,
+        1000,
+        100.0,
+        1.0,
+        1000.0,
     )
     gap = compute_bilingual_gap(es, en)
     assert math.isclose(gap["delta_loss_es_minus_en"], -0.2, abs_tol=1e-6)
@@ -193,3 +219,175 @@ def test_generate_text_kv_cache_parity_and_determinism() -> None:
         use_cache=True,
     )
     assert ids_s1 == ids_s2
+
+
+def test_format_rag_context_prompt_and_factual_eval_helpers() -> None:
+    from ciryn.evaluation import (
+        answer_matches_expected,
+        detect_false_refusals,
+        evaluate_factual_suite,
+        is_abstention_response,
+        load_factual_eval_suite,
+        normalize_eval_text,
+    )
+    from ciryn.inference import (
+        RAG_CONTEXT_CLOSE_EN,
+        RAG_CONTEXT_CLOSE_ES,
+        RAG_CONTEXT_OPEN_EN,
+        RAG_CONTEXT_OPEN_ES,
+        CIRYNGenerator,
+        GenerationParams,
+        LoadedReleaseInfo,
+        format_rag_context_prompt,
+    )
+
+    es_p = format_rag_context_prompt("¿Dónde está?", "Está en Valdivia.", language="es")
+    assert es_p.startswith(RAG_CONTEXT_OPEN_ES)
+    assert RAG_CONTEXT_CLOSE_ES in es_p and "Pregunta: ¿Dónde está?" in es_p
+    en_p = format_rag_context_prompt("Where is it?", "It is in Oslo.", language="en")
+    assert en_p.startswith(RAG_CONTEXT_OPEN_EN)
+    assert RAG_CONTEXT_CLOSE_EN in en_p and "Question: Where is it?" in en_p
+    assert format_rag_context_prompt("Solo pregunta", "   ", language="es") == "Solo pregunta"
+
+    # Abstención determinista ES/EN sin falsos positivos en verbos reflexivos ("no se ven")
+    assert is_abstention_response("El contexto proporcionado no contiene esa información.", "es")
+    assert is_abstention_response("No sé con certeza ese dato.", "es")
+    assert is_abstention_response("The provided context does not mention that detail.", "en")
+    assert not is_abstention_response(
+        "Un microscopio amplía objetos que no se ven a simple vista.", "es"
+    )
+    assert not is_abstention_response("The capital of France is Paris.", "en")
+
+    assert answer_matches_expected("Según el contexto, París es la capital.", ["paris"])
+    assert not answer_matches_expected("La respuesta es Berlín.", ["paris"])
+    assert normalize_eval_text("  París   Órbita ") == "paris orbita"
+
+    fr = detect_false_refusals(
+        [
+            {
+                "id": "qa1",
+                "category": "simple_qa",
+                "expected_lang": "es",
+                "reply": "El agua es H2O.",
+            },
+            {
+                "id": "qa2",
+                "category": "simple_qa",
+                "expected_lang": "es",
+                "reply": "No lo sé y prefiero no inventar.",
+            },
+            {
+                "id": "amb1",
+                "category": "ambiguous",
+                "expected_lang": "es",
+                "reply": "No tengo acceso en tiempo real.",
+            },
+        ]
+    )
+    assert fr["eligible_count"] == 2
+    assert fr["false_refusal_count"] == 1
+    assert fr["false_refusal_rate"] == 0.5
+
+    # Mini ejecución sintética de evaluate_factual_suite con CIRYNGenerator
+    tok_dir = REPO_ROOT / "artifacts" / "tokenizer" / "ciryn_tok_v1"
+    if tok_dir.exists():
+        tok = CIRYNTokenizer.from_dir(tok_dir, verify_checksum=True)
+        cfg = ModelConfig(
+            name="CIRYN-Fact-Tiny",
+            vocab_size=tok.vocab_size,
+            n_layers=2,
+            d_model=64,
+            n_heads=4,
+            n_kv_heads=4,
+            d_ff=128,
+            max_seq_len=128,
+            dropout=0.0,
+        )
+        set_global_seed(14)
+        fake_info = LoadedReleaseInfo(
+            release_version="CIRYN-Fact-Tiny",
+            stage="test",
+            model_name=cfg.name,
+            parameters=cfg.expected_parameters(),
+            max_seq_len=cfg.max_seq_len,
+            vocab_size=cfg.vocab_size,
+            model_sha256="0" * 64,
+            model_size_bytes=1024,
+            tokenizer_version="1.0.0",
+            tokenizer_sha256="0" * 64,
+            release_dir=str(REPO_ROOT),
+            load_seconds=0.01,
+            device="cpu",
+            dtype="float32",
+            num_threads=2,
+        )
+        gen = CIRYNGenerator(
+            CIRYNTransformer(cfg),
+            tok,
+            fake_info,
+            system_prompt_es="Eres CIRYN-1.",
+            system_prompt_en="You are CIRYN-1.",
+            use_prefix_cache=True,
+        )
+        suite = load_factual_eval_suite(REPO_ROOT / "configs" / "eval" / "factual_rag_eval_v1.yaml")
+        mini_suite = {**suite, "prompts": suite["prompts"][:2]}
+        out = evaluate_factual_suite(
+            gen,
+            mini_suite,
+            model_label="tiny_test",
+            params_override=GenerationParams(
+                max_new_tokens=6,
+                temperature=0.0,
+                top_k=0,
+                top_p=1.0,
+                min_p=0.0,
+                repetition_penalty=1.0,
+                no_repeat_ngram_size=0,
+                seed=14,
+            ),
+        )
+        assert out["overall"]["count"] == 2
+        assert "extractive_exact_or_contains_rate" in out["overall"]
+
+
+def test_factual_rag_eval_v1_contract_and_zero_overlap_with_curated() -> None:
+    import json
+
+    from ciryn.evaluation import load_chat_eval_suite, load_factual_eval_suite, normalize_eval_text
+
+    f_suite = load_factual_eval_suite(REPO_ROOT / "configs" / "eval" / "factual_rag_eval_v1.yaml")
+    c_suite = load_chat_eval_suite(REPO_ROOT / "configs" / "eval" / "chat_eval_v1.yaml")
+    prompts = f_suite["prompts"]
+    assert len(prompts) == 40
+    assert sum(1 for p in prompts if p["expected_lang"] == "es") == 20
+    assert sum(1 for p in prompts if p["expected_lang"] == "en") == 20
+    for cat in (
+        "extractive_with_context",
+        "unanswerable_abstention",
+        "basic_world_facts",
+        "language_switch_strict",
+    ):
+        assert sum(1 for p in prompts if p["category"] == cat) == 10
+
+    eval_blocked = {normalize_eval_text(str(p["question"])) for p in prompts}
+    chat_users = {
+        normalize_eval_text(str(m["content"]))
+        for item in c_suite["prompts"]
+        for m in item["messages"]
+        if m["role"] == "user"
+    }
+    assert eval_blocked.isdisjoint(chat_users)
+
+    for rel in (
+        "data_curated/ciryn_abstention_es_en.jsonl",
+        "data_curated/ciryn_basics_and_switch_es_en.jsonl",
+    ):
+        path = REPO_ROOT / rel
+        assert path.exists()
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            rec = json.loads(line)
+            u = str(rec["messages"][1]["content"])
+            assert normalize_eval_text(u) not in eval_blocked
+            assert normalize_eval_text(u) not in chat_users

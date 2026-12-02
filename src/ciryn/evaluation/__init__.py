@@ -1,6 +1,14 @@
 """Paquete público de evaluación lingüística, multilingüe y técnica (Fase 07)."""
 
 from ciryn.evaluation.chat_eval import evaluate_chat_suite, load_chat_eval_suite
+from ciryn.evaluation.factual_eval import (
+    answer_matches_expected,
+    detect_false_refusals,
+    evaluate_factual_suite,
+    is_abstention_response,
+    load_factual_eval_suite,
+    normalize_eval_text,
+)
 from ciryn.evaluation.generation_metrics import (
     GenerationSample,
     apply_repetition_penalty,
@@ -22,17 +30,23 @@ from ciryn.evaluation.tech_bench import run_technical_benchmarks
 __all__ = [
     "GenerationSample",
     "SplitPerplexityResult",
+    "answer_matches_expected",
     "apply_repetition_penalty",
     "compute_bilingual_gap",
     "compute_distinct_n",
     "compute_logits_cross_entropy",
     "compute_ngram_repetition",
     "compute_perplexity_from_loss",
+    "detect_false_refusals",
     "evaluate_chat_suite",
+    "evaluate_factual_suite",
     "evaluate_memmap_perplexity",
     "evaluate_prompt_suite",
     "generate_text",
+    "is_abstention_response",
     "load_chat_eval_suite",
+    "load_factual_eval_suite",
+    "normalize_eval_text",
     "run_technical_benchmarks",
     "sample_next_token",
 ]

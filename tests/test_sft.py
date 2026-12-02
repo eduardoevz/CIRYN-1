@@ -253,3 +253,55 @@ def test_load_sft_yaml_config() -> None:
     assert cfg.sft.seq_len == 512
     assert cfg.sft.epochs == 3
     assert cfg.sft.identity_repeat_factor == 3
+
+
+def test_sft_v2_rag_context_masking_and_config_contract() -> None:
+    from ciryn.inference import format_rag_context_prompt
+
+    cfg = load_project_config(
+        REPO_ROOT / "configs" / "base.yaml",
+        override_paths=(
+            REPO_ROOT / "configs" / "model" / "small_10m.yaml",
+            REPO_ROOT / "configs" / "sft" / "sft_small_v2.yaml",
+        ),
+        env={},
+    )
+    assert cfg.sft is not None
+    assert cfg.sft.init_checkpoint_dir == Path("checkpoints/releases/CIRYN-1-small-v0.5.0-alpha")
+    assert cfg.sft.sft_data_dir == Path("data/sft/v2")
+    assert cfg.sft.pretrain_replay_ratio == pytest.approx(0.15)
+    assert cfg.sft.max_pretrain_loss_drift == pytest.approx(0.35)
+
+    tok_dir = REPO_ROOT / "artifacts" / "tokenizer" / "ciryn_tok_v1"
+    if not tok_dir.exists():
+        pytest.skip("Tokenizador CIRYN-Tok-v1 no encontrado.")
+    tok = CIRYNTokenizer.from_dir(tok_dir, verify_checksum=True)
+    user_rag = format_rag_context_prompt(
+        "¿Cuál es el código de acceso?",
+        "La estación Boreal usa el código RX-509 desde 2024.",
+        language="es",
+    )
+    ans = "Según el contexto, el código de acceso es RX-509."
+    ex = encode_chat_example(
+        [
+            {"role": "system", "content": cfg.sft.system_prompt_es},
+            {"role": "user", "content": user_rag},
+            {"role": "assistant", "content": ans},
+        ],
+        tok,
+        max_seq_len=512,
+        language="es",
+        source="test_rag",
+    )
+    assert ex is not None
+    # Todos los tokens de system + [Contexto local]...[/Contexto local] + Pregunta deben tener -100
+    asst_pos = ex.input_ids.index(tok.assistant_id)
+    assert all(lbl == IGNORE_INDEX for lbl in ex.labels[: asst_pos + 2])
+    # Solo la respuesta del asistente y <|im_end|> tienen gradiente activo
+    supervised_ids = [
+        tid for tid, lbl in zip(ex.input_ids, ex.labels, strict=True) if lbl != IGNORE_INDEX
+    ]
+    assert supervised_ids[-1] == tok.im_end_id
+    decoded_sup = tok.decode(supervised_ids, skip_special_tokens=True)
+    assert "RX-509" in decoded_sup
+    assert "[Contexto local]" not in decoded_sup

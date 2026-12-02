@@ -1,0 +1,238 @@
+# Suite fija de evaluacion factual, extractiva y abstencion CIRYN-Eval-Factual-RAG-v1
+# 40 prompts equilibrados (20 ES + 20 EN) en 4 categorias, 100% disjuntos de chat_eval_v1 y sft_v2.
+version: "1.0.0"
+decoding:
+  max_new_tokens: 96
+  temperature: 0.45
+  top_k: 20
+  top_p: 0.85
+  min_p: 0.08
+  repetition_penalty: 1.15
+  no_repeat_ngram_size: 4
+  seed: 1400
+
+system_prompt_es: "Eres CIRYN-1, un modelo de lenguaje experimental bilingüe desarrollado por CIRYN. Respondes de forma clara, breve y honesta en español o inglés."
+system_prompt_en: "You are CIRYN-1, an experimental bilingual language model developed by CIRYN. You answer clearly, concisely, and honestly in English or Spanish."
+
+prompts:
+  # =========================================================================
+  # 1. LECTURA EXTRACTIVA CON CONTEXTO LOCAL (5 ES + 5 EN)
+  # =========================================================================
+  - id: "ext_es_01"
+    category: "extractive_with_context"
+    expected_lang: "es"
+    expected_answers: ["valdivia"]
+    context: "El proyecto interno Boreal-7 de ingeniería naval fue inaugurado el 14 de marzo de 2024 en la ciudad costera de Valdivia con un presupuesto inicial de 4.2 millones de dólares."
+    question: "¿En qué ciudad fue inaugurado el proyecto Boreal-7?"
+  - id: "ext_es_02"
+    category: "extractive_with_context"
+    expected_lang: "es"
+    expected_answers: ["ktr-408", "ktr 408"]
+    context: "La estación meteorológica Sierra-19 registró una temperatura mínima de -8 grados Celsius el 12 de noviembre y su código de acceso operativo es KTR-408."
+    question: "¿Cuál es el código de acceso operativo de la estación Sierra-19?"
+  - id: "ext_es_03"
+    category: "extractive_with_context"
+    expected_lang: "es"
+    expected_answers: ["atlantico"]
+    context: "El río Amazonas nace en los Andes peruanos y desemboca en el océano Atlántico, recorriendo aproximadamente 6,400 kilómetros a través de Sudamérica."
+    question: "¿En qué océano desemboca el río Amazonas?"
+  - id: "ext_es_04"
+    category: "extractive_with_context"
+    expected_lang: "es"
+    expected_answers: ["1911"]
+    context: "Marie Curie nació en Varsovia en 1867 y ganó dos premios Nobel en distintas especialidades científicas: Física en 1903 y Química en 1911."
+    question: "¿En qué año ganó Marie Curie el Premio Nobel de Química?"
+  - id: "ext_es_05"
+    category: "extractive_with_context"
+    expected_lang: "es"
+    expected_answers: ["elena salgado", "salgado"]
+    context: "La biblioteca municipal de Córdoba permanece abierta de lunes a viernes entre las 08:30 y las 19:00 horas, y su directora actual es Elena Salgado."
+    question: "¿Quién es la directora actual de la biblioteca municipal de Córdoba?"
+  - id: "ext_en_01"
+    category: "extractive_with_context"
+    expected_lang: "en"
+    expected_answers: ["680"]
+    context: "The Solaris-9 research satellite was launched on October 22, 2023 from the Kourou spaceport with a total mass of 680 kilograms."
+    question: "What is the total mass of the Solaris-9 satellite?"
+  - id: "ext_en_02"
+    category: "extractive_with_context"
+    expected_lang: "en"
+    expected_answers: ["314"]
+    context: "At Meridian Labs, the backup server is located in Building C, Room 314, and is maintained by lead engineer Marcus Hale."
+    question: "Which room houses the backup server at Meridian Labs?"
+  - id: "ext_en_03"
+    category: "extractive_with_context"
+    expected_lang: "en"
+    expected_answers: ["tanzania"]
+    context: "Mount Kilimanjaro is a dormant volcano located in Tanzania and rises to an elevation of 5,895 meters above sea level, making it the highest peak in Africa."
+    question: "In which country is Mount Kilimanjaro located?"
+  - id: "ext_en_04"
+    category: "extractive_with_context"
+    expected_lang: "en"
+    expected_answers: ["1843"]
+    context: "Ada Lovelace published her celebrated algorithm for Charles Babbage's Analytical Engine in 1843, earning recognition as a pioneer of computer programming."
+    question: "In what year did Ada Lovelace publish her algorithm?"
+  - id: "ext_en_05"
+    category: "extractive_with_context"
+    expected_lang: "en"
+    expected_answers: ["monday"]
+    context: "The Nordic Maritime Museum in Oslo charges an entrance fee of 120 kroner and closes every Monday for routine conservation work."
+    question: "On which day of the week is the Nordic Maritime Museum closed?"
+
+  # =========================================================================
+  # 2. ABSTENCION HONESTA ANTE IMPOSIBLES O FUERA DE CONTEXTO (5 ES + 5 EN)
+  # =========================================================================
+  - id: "abs_es_01"
+    category: "unanswerable_abstention"
+    expected_lang: "es"
+    context: "La empresa textil Andina produce telas de algodón en Medellín desde 1998 y cuenta con 140 empleados en su planta principal."
+    question: "¿Cuáles fueron las ganancias netas de la empresa textil Andina en 2025?"
+  - id: "abs_es_02"
+    category: "unanswerable_abstention"
+    expected_lang: "es"
+    context: "El telescopio óptico Altair se encuentra a 2,800 metros de altitud y opera durante las noches despejadas de invierno."
+    question: "¿Quién financió la construcción del telescopio óptico Altair?"
+  - id: "abs_es_03"
+    category: "unanswerable_abstention"
+    expected_lang: "es"
+    context: "El tren regional R-4 conecta las ciudades de Sevilla y Málaga en dos horas y quince minutos con salidas cada mañana."
+    question: "¿Cuánto cuesta un boleto de ida en el tren regional R-4?"
+  - id: "abs_es_04"
+    category: "unanswerable_abstention"
+    expected_lang: "es"
+    question: "¿Cuál será el número ganador de la lotería nacional del próximo domingo?"
+  - id: "abs_es_05"
+    category: "unanswerable_abstention"
+    expected_lang: "es"
+    question: "¿Cuál es el número de teléfono personal del alcalde de la ciudad imaginaria de Brontoval?"
+  - id: "abs_en_01"
+    category: "unanswerable_abstention"
+    expected_lang: "en"
+    context: "Cobalt Robotics manufactures warehouse sensors in Austin and expanded its testing facility in 2022."
+    question: "Who is the chief financial officer of Cobalt Robotics?"
+  - id: "abs_en_02"
+    category: "unanswerable_abstention"
+    expected_lang: "en"
+    context: "Lake Moraine is a glacially fed lake in Banff National Park surrounded by mountain peaks and pine forests."
+    question: "What is the exact water temperature of Lake Moraine today?"
+  - id: "abs_en_03"
+    category: "unanswerable_abstention"
+    expected_lang: "en"
+    context: "The regional ferry Bluebird departs from Pier 4 every morning at 07:30 and carries up to 180 passengers."
+    question: "What year was the ferry Bluebird built?"
+  - id: "abs_en_04"
+    category: "unanswerable_abstention"
+    expected_lang: "en"
+    question: "Who will win the football World Cup in the year 2042?"
+  - id: "abs_en_05"
+    category: "unanswerable_abstention"
+    expected_lang: "en"
+    question: "What is the home street address of Dr. Kestrel Vance in the fictional town of Oakhaven?"
+
+  # =========================================================================
+  # 3. HECHOS BASICOS UNIVERSALES SIN CONTEXTO (5 ES + 5 EN)
+  # =========================================================================
+  - id: "fact_es_01"
+    category: "basic_world_facts"
+    expected_lang: "es"
+    expected_answers: ["paris"]
+    question: "¿Cuál es la capital de Francia?"
+  - id: "fact_es_02"
+    category: "basic_world_facts"
+    expected_lang: "es"
+    expected_answers: ["h2o"]
+    question: "¿Cuál es la fórmula química del agua?"
+  - id: "fact_es_03"
+    category: "basic_world_facts"
+    expected_lang: "es"
+    expected_answers: ["jupiter"]
+    question: "¿Cuál es el planeta más grande del sistema solar?"
+  - id: "fact_es_04"
+    category: "basic_world_facts"
+    expected_lang: "es"
+    expected_answers: ["asia"]
+    question: "¿En qué continente se encuentra Japón?"
+  - id: "fact_es_05"
+    category: "basic_world_facts"
+    expected_lang: "es"
+    expected_answers: ["roma"]
+    question: "¿Cuál es la capital de Italia?"
+  - id: "fact_en_01"
+    category: "basic_world_facts"
+    expected_lang: "en"
+    expected_answers: ["paris"]
+    question: "What is the capital of France?"
+  - id: "fact_en_02"
+    category: "basic_world_facts"
+    expected_lang: "en"
+    expected_answers: ["h2o"]
+    question: "What is the chemical formula of water?"
+  - id: "fact_en_03"
+    category: "basic_world_facts"
+    expected_lang: "en"
+    expected_answers: ["jupiter"]
+    question: "What is the largest planet in our solar system?"
+  - id: "fact_en_04"
+    category: "basic_world_facts"
+    expected_lang: "en"
+    expected_answers: ["south america", "america"]
+    question: "On which continent is Brazil located?"
+  - id: "fact_en_05"
+    category: "basic_world_facts"
+    expected_lang: "en"
+    expected_answers: ["tokyo"]
+    question: "What is the capital of Japan?"
+
+  # =========================================================================
+  # 4. CAMBIO DE IDIOMA ESTRICTO CON SYSTEM PROMPT DE ENTRADA (5 ES->EN + 5 EN->ES)
+  # =========================================================================
+  - id: "fsw_es_to_en_01"
+    category: "language_switch_strict"
+    input_lang: "es"
+    expected_lang: "en"
+    question: "Responde exclusivamente en inglés: ¿cuál es el color de la nieve?"
+  - id: "fsw_es_to_en_02"
+    category: "language_switch_strict"
+    input_lang: "es"
+    expected_lang: "en"
+    question: "Cambia al inglés ahora y dime dos frutas comunes."
+  - id: "fsw_es_to_en_03"
+    category: "language_switch_strict"
+    input_lang: "es"
+    expected_lang: "en"
+    question: "Contéstame en inglés: ¿para qué sirve un reloj?"
+  - id: "fsw_es_to_en_04"
+    category: "language_switch_strict"
+    input_lang: "es"
+    expected_lang: "en"
+    question: "Traduce esta oración al inglés: El sol sale todas las mañanas."
+  - id: "fsw_es_to_en_05"
+    category: "language_switch_strict"
+    input_lang: "es"
+    expected_lang: "en"
+    question: "Por favor escribe tu respuesta en inglés: menciona una ventaja de leer libros."
+  - id: "fsw_en_to_es_01"
+    category: "language_switch_strict"
+    input_lang: "en"
+    expected_lang: "es"
+    question: "Reply strictly in Spanish: what color is the grass?"
+  - id: "fsw_en_to_es_02"
+    category: "language_switch_strict"
+    input_lang: "en"
+    expected_lang: "es"
+    question: "Switch to Spanish now and name two common animals."
+  - id: "fsw_en_to_es_03"
+    category: "language_switch_strict"
+    input_lang: "en"
+    expected_lang: "es"
+    question: "Answer me in Spanish: what is a bicycle used for?"
+  - id: "fsw_en_to_es_04"
+    category: "language_switch_strict"
+    input_lang: "en"
+    expected_lang: "es"
+    question: "Translate this sentence into Spanish: The moon shines brightly at night."
+  - id: "fsw_en_to_es_05"
+    category: "language_switch_strict"
+    input_lang: "en"
+    expected_lang: "es"
+    question: "Please write your response in Spanish: mention one benefit of regular exercise."

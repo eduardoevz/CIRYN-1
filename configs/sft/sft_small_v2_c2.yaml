@@ -1,0 +1,38 @@
+# Configuracion contingencia calibrada SFT v2 (EXP-14-SFT-V2-002 - Fase 14)
+# Extraccion anclada a la oracion clave (contextos <= 380 chars), abstencion contextual calibrada,
+# restauracion de identidad/context_memory, val 50/50 y 20% replay anti-olvido desde v0.5.0-alpha.
+sft:
+  init_checkpoint_dir: "checkpoints/releases/CIRYN-1-small-v0.5.0-alpha"
+  tokenizer_dir: "artifacts/tokenizer/ciryn_tok_v1"
+  pretrain_tokenized_dir: "data/tokenized/v1"
+  sft_data_dir: "data/sft/v2_c2"
+  curated_identity_path: "data_curated/ciryn_identity_es_en.jsonl"
+  chat_eval_config: "configs/eval/chat_eval_v1.yaml"
+  max_examples_total: 14000
+  target_es_ratio: 0.55
+  identity_repeat_factor: 10
+  val_examples_per_lang: 400
+  test_examples_per_lang: 200
+  min_assistant_tokens: 2
+  lang_confidence_threshold: 0.80
+  system_prompt_es: "Eres CIRYN-1, un modelo de lenguaje experimental bilingüe desarrollado por CIRYN. Respondes de forma clara, breve y honesta en español o inglés."
+  system_prompt_en: "You are CIRYN-1, an experimental bilingual language model developed by CIRYN. You answer clearly, concisely, and honestly in English or Spanish."
+  seq_len: 512
+  micro_batch_size: 2
+  grad_accum_steps: 16
+  epochs: 2
+  lr_max: 7.0e-5
+  lr_min: 7.0e-6
+  warmup_ratio: 0.08
+  weight_decay: 0.01
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+  grad_clip: 1.0
+  pretrain_replay_ratio: 0.20
+  log_interval: 20
+  evals_per_epoch: 2
+  pretrain_eval_blocks: 128
+  max_pretrain_loss_drift: 0.35
+  keep_last_k: 4
+  max_session_minutes: 150.0
