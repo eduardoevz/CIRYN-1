@@ -83,21 +83,27 @@ La instalación se considera válida únicamente cuando los cuatro comandos term
 
 ## 6. Ejecución Local del Motor de Inferencia (CLI y API FastAPI — Fases 09, 12 y 15)
 
-Asegúrate de tener sincronizado el extra `api` y el release certificado **`CIRYN-1-small-v1.1.0-beta`** en `checkpoints/releases/CIRYN-1-small-v1.1.0-beta/` (o descargado desde el respaldo verificado en Google Drive `CIRYN-1-Backups/05_Releases_Safetensors/CIRYN-1-small-v1.1.0-beta/`):
+Descarga automáticamente el release certificado **`CIRYN-1-small-v1.1.0-beta`** y la base Mini-RAG **`ciryn_kb_v1.sqlite`** desde **GitHub Releases** (sin reentrenar y con verificación SHA-256 automática):
 
 ```powershell
-# 1. Instalar extras de tokenizador, API y desarrollo
+# 1. Instalar extras de tokenizador, datos, API y desarrollo
 uv sync --python 3.11 --extra tokenizer --extra data --extra api --extra dev
 
-# 2. Conversar en terminal interactiva (español o inglés)
+# 2. Descargar pesos + base Mini-RAG desde GitHub Releases (requiere `gh auth login`):
+uv run python scripts/fetch_release_assets.py --tag v1.1.0-beta
+#    Opcional: añadir --include-alpha para traer también el modelo base v0.5.0-alpha (pretraining 212M tok)
+#    Alternativa sin gh CLI: descargar los .zip desde https://github.com/eduardoevz/CIRYN-1/releases/tag/v1.1.0-beta
+#    y ejecutar: uv run python scripts/fetch_release_assets.py --from-dir C:\Users\<usuario>\Downloads
+
+# 3. Conversar en terminal interactiva (español o inglés)
 uv run ciryn-chat --lang es
 # o directamente:
 uv run python scripts/chat_cli.py --lang es
 
-# 3. Consulta rápida de un solo turno
+# 4. Consulta rápida de un solo turno
 uv run ciryn-chat --once "Hola, ¿quién eres?" --lang es
 
-# 4. Levantar servidor API local FastAPI (127.0.0.1:8000, SSE listo para Fase 10)
+# 5. Levantar servidor API local FastAPI (127.0.0.1:8000, SSE listo para CIRYN-1 Studio)
 uv run ciryn-api
 # o directamente:
 uv run python scripts/run_api.py --host 127.0.0.1 --port 8000

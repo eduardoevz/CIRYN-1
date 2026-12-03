@@ -23,22 +23,29 @@
 
 ---
 
-## Arranque Rápido (`100 %` Offline en Windows)
+## Arranque Rápido en Otro Equipo (`~2 min`, Sin Reentrenar, `100 %` Offline)
 
-### 1. Instalar entorno Python y compilar `CIRYN-1 Studio`
+### 1. Clonar, instalar Python y descargar los pesos + Mini-RAG desde GitHub Releases
 ```powershell
-# Desde C:\Projects\CIRYN-1
+git clone https://github.com/eduardoevz/CIRYN-1.git
+cd CIRYN-1
+
+# 1) Entorno Python 3.11 + dependencias CPU
 uv sync --python 3.11 --extra tokenizer --extra data --extra api --extra dev
 
+# 2) Descargar y verificar SHA-256 de CIRYN-1-small-v1.1.0-beta + ciryn_kb_v1.sqlite (requiere `gh auth login`):
+uv run python scripts/fetch_release_assets.py --tag v1.1.0-beta
+#    (Opcional: agrega --include-alpha si también quieres el modelo base v0.5.0-alpha para entrenar nuevos SFT)
+#    (Si descargaste los .zip manualmente desde GitHub Releases en tu navegador, usa --from-dir <carpeta>)
+
+# 3) Compilar CIRYN-1 Studio
 cd frontend
 npm install
 npm run build
 cd ..
 ```
 
-> **Pesos del modelo (`checkpoints/releases/CIRYN-1-small-v1.1.0-beta/`) e índice RAG (`data/rag/ciryn_kb_v1.sqlite`):** Por política de seguridad (Regla 12), los pesos `.safetensors` y las bases `.sqlite` no se almacenan en GitHub. Si clonas en un equipo nuevo:
-> - Descarga los pesos desde Google Drive `CIRYN-1-Backups/05_Releases_Safetensors/CIRYN-1-small-v1.1.0-beta/`.
-> - Construye el índice local con `uv run python scripts/build_rag_index.py` (o `--skip-wikipedia` para modo ligero 100 % offline en `< 1 s`).
+> **Higiene del repositorio (Regla 12):** Los pesos `.safetensors` y el índice `.sqlite` no contaminan el historial Git; viven adjuntos en **[GitHub Releases (`v1.1.0-beta`)](https://github.com/eduardoevz/CIRYN-1/releases/tag/v1.1.0-beta)** con `SHA256SUMS.txt` y respaldados también en Google Drive (`CIRYN-1-Backups`). Si prefieres reconstruir el índice RAG desde cero en vez de descargarlo, ejecuta `uv run python scripts/build_rag_index.py` (o `--skip-wikipedia`).
 
 ### 2. Iniciar `CIRYN-1 Studio` (API FastAPI + Web Next.js + Mini-RAG) en 1 comando
 ```powershell
