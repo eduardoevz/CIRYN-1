@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" role="img" aria-label="Curva real de pretraining CIRYN-1">
+  <defs>
+    <linearGradient id="esFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2FB3A4" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#2FB3A4" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="420" rx="14" fill="#0E1116" stroke="#232C3B" stroke-width="1.4"/>
+
+  <text x="32" y="34" fill="#E6EAF0" font-family="'Segoe UI', Inter, system-ui, sans-serif" font-size="18" font-weight="700">Convergencia Real de Pretraining — CIRYN-1-Small (10.62M · 34/34 evaluaciones monótonas)</text>
+  <text x="32" y="54" fill="#8A94A6" font-family="'Segoe UI', Inter, system-ui, sans-serif" font-size="12.5">EXP-06-PRETRAIN-SMALL-001 · Desde paso 0 (loss 9.75 / PPL 17,255) hasta 212.01M tokens en 31.59 h CPU FP32 · 0 NaN</text>
+
+  <!-- Legend -->
+  <g transform="translate(650, 22)" font-family="'Segoe UI', Inter, sans-serif" font-size="12">
+    <line x1="0" y1="8" x2="22" y2="8" stroke="#2FB3A4" stroke-width="3"/>
+    <text x="28" y="12" fill="#E6EAF0">val_es (PPL 45.32)</text>
+    <line x1="148" y1="8" x2="170" y2="8" stroke="#38BDF8" stroke-width="3"/>
+    <text x="176" y="12" fill="#E6EAF0">val_en (PPL 54.08)</text>
+  </g>
+
+  <line x1="78" y1="358.0" x2="916" y2="358.0" stroke="#1E2736" stroke-width="1"/><text x="66" y="362.0" text-anchor="end" fill="#8A94A6" font-family="Consolas, monospace" font-size="11.5">3.5</text><line x1="78" y1="317.4" x2="916" y2="317.4" stroke="#1E2736" stroke-width="1"/><text x="66" y="321.4" text-anchor="end" fill="#8A94A6" font-family="Consolas, monospace" font-size="11.5">4.0</text><line x1="78" y1="276.9" x2="916" y2="276.9" stroke="#1E2736" stroke-width="1"/><text x="66" y="280.9" text-anchor="end" fill="#8A94A6" font-family="Consolas, monospace" font-size="11.5">4.5</text><line x1="78" y1="236.3" x2="916" y2="236.3" stroke="#1E2736" stroke-width="1"/><text x="66" y="240.3" text-anchor="end" fill="#8A94A6" font-family="Consolas, monospace" font-size="11.5">5.0</text><line x1="78" y1="195.7" x2="916" y2="195.7" stroke="#1E2736" stroke-width="1"/><text x="66" y="199.7" text-anchor="end" fill="#8A94A6" font-family="Consolas, monospace" font-size="11.5">5.5</text><line x1="78" y1="155.1" x2="916" y2="155.1" stroke="#1E2736" stroke-width="1"/><text x="66" y="159.1" text-anchor="end" fill="#8A94A6" font-family="Consolas, monospace" font-size="11.5">6.0</text><line x1="78" y1="114.6" x2="916" y2="114.6" stroke="#1E2736" stroke-width="1"/><text x="66" y="118.6" text-anchor="end" fill="#8A94A6" font-family="Consolas, monospace" font-size="11.5">6.5</text><line x1="78" y1="74.0" x2="916" y2="74.0" stroke="#1E2736" stroke-width="1"/><text x="66" y="78.0" text-anchor="end" fill="#8A94A6" font-family="Consolas, monospace" font-size="11.5">7.0</text>
+  <line x1="78.0" y1="74" x2="78.0" y2="358" stroke="#1A2230" stroke-width="1" stroke-dasharray="3,4"/><text x="78.0" y="380" text-anchor="middle" fill="#8A94A6" font-family="Consolas, monospace" font-size="11.5">0M</text><line x1="268.5" y1="74" x2="268.5" y2="358" stroke="#1A2230" stroke-width="1" stroke-dasharray="3,4"/><text x="268.5" y="380" text-anchor="middle" fill="#8A94A6" font-family="Consolas, monospace" font-size="11.5">50M</text><line x1="458.9" y1="74" x2="458.9" y2="358" stroke="#1A2230" stroke-width="1" stroke-dasharray="3,4"/><text x="458.9" y="380" text-anchor="middle" fill="#8A94A6" font-family="Consolas, monospace" font-size="11.5">100M</text><line x1="649.4" y1="74" x2="649.4" y2="358" stroke="#1A2230" stroke-width="1" stroke-dasharray="3,4"/><text x="649.4" y="380" text-anchor="middle" fill="#8A94A6" font-family="Consolas, monospace" font-size="11.5">150M</text><line x1="839.8" y1="74" x2="839.8" y2="358" stroke="#1A2230" stroke-width="1" stroke-dasharray="3,4"/><text x="839.8" y="380" text-anchor="middle" fill="#8A94A6" font-family="Consolas, monospace" font-size="11.5">200M</text>
+
+  <!-- Axes -->
+  <line x1="78" y1="74" x2="78" y2="358" stroke="#334155" stroke-width="1.4"/>
+  <line x1="78" y1="358" x2="916" y2="358" stroke="#334155" stroke-width="1.4"/>
+
+  <!-- Curves -->
+  <polygon points="103.0,358.0 103.0,118.5 127.9,199.7 152.9,236.4 177.9,254.9 202.8,267.4 227.8,277.9 252.7,286.8 277.7,292.8 302.7,297.7 327.6,301.9 352.6,305.5 377.6,308.2 402.5,310.7 427.5,312.8 452.4,315.6 477.4,317.0 502.4,318.7 527.3,319.9 552.3,322.0 577.3,322.9 602.2,324.2 627.2,325.8 652.2,326.8 677.1,327.9 702.1,328.8 727.0,329.6 752.0,330.4 777.0,331.0 801.9,331.4 826.9,331.5 851.9,331.9 876.8,332.4 885.6,332.5 885.6,358.0" fill="url(#esFill)"/>
+  <polyline fill="none" stroke="#38BDF8" stroke-width="2.6" stroke-linejoin="round" points="103.0,97.4 127.9,170.0 152.9,205.4 177.9,225.2 202.8,239.6 227.8,252.9 252.7,264.8 277.7,272.6 302.7,279.2 327.6,283.9 352.6,287.0 377.6,291.0 402.5,293.7 427.5,295.7 452.4,298.2 477.4,300.6 502.4,302.5 527.3,304.3 552.3,306.1 577.3,307.6 602.2,308.8 627.2,310.7 652.2,311.9 677.1,312.7 702.1,314.0 727.0,314.5 752.0,315.3 777.0,316.1 801.9,316.7 826.9,317.3 851.9,317.6 876.8,318.1 885.6,318.2"/>
+  <polyline fill="none" stroke="#2FB3A4" stroke-width="3.0" stroke-linejoin="round" points="103.0,118.5 127.9,199.7 152.9,236.4 177.9,254.9 202.8,267.4 227.8,277.9 252.7,286.8 277.7,292.8 302.7,297.7 327.6,301.9 352.6,305.5 377.6,308.2 402.5,310.7 427.5,312.8 452.4,315.6 477.4,317.0 502.4,318.7 527.3,319.9 552.3,322.0 577.3,322.9 602.2,324.2 627.2,325.8 652.2,326.8 677.1,327.9 702.1,328.8 727.0,329.6 752.0,330.4 777.0,331.0 801.9,331.4 826.9,331.5 851.9,331.9 876.8,332.4 885.6,332.5"/>
+  <circle cx="277.7" cy="292.8" r="4.5" fill="#2FB3A4" stroke="#0E1116" stroke-width="1.8"/><circle cx="277.7" cy="272.6" r="4.5" fill="#38BDF8" stroke="#0E1116" stroke-width="1.8"/><circle cx="452.4" cy="315.6" r="4.5" fill="#2FB3A4" stroke="#0E1116" stroke-width="1.8"/><circle cx="452.4" cy="298.2" r="4.5" fill="#38BDF8" stroke="#0E1116" stroke-width="1.8"/><circle cx="652.2" cy="326.8" r="4.5" fill="#2FB3A4" stroke="#0E1116" stroke-width="1.8"/><circle cx="652.2" cy="311.9" r="4.5" fill="#38BDF8" stroke="#0E1116" stroke-width="1.8"/><circle cx="885.6" cy="332.5" r="4.5" fill="#2FB3A4" stroke="#0E1116" stroke-width="1.8"/><circle cx="885.6" cy="318.2" r="4.5" fill="#38BDF8" stroke="#0E1116" stroke-width="1.8"/>
+
+  <!-- Final callout box -->
+  <rect x="699.6" y="246.2" width="182" height="58" rx="8" fill="#151A22" stroke="#2FB3A4" stroke-width="1.1"/>
+  <text x="711.6" y="266.2" fill="#5CE1D2" font-family="Consolas, monospace" font-size="11.5" font-weight="700">Paso 6,470 · 212.01M tok</text>
+  <text x="711.6" y="282.2" fill="#E6EAF0" font-family="Consolas, monospace" font-size="11">val_es: 3.8136 (380x)</text>
+  <text x="711.6" y="297.2" fill="#BAE6FD" font-family="Consolas, monospace" font-size="11">val_en: 3.9904 (319x)</text>
+
+  <!-- Axis Labels -->
+  <text x="497.0" y="404" text-anchor="middle" fill="#94A3B8" font-family="'Segoe UI', Inter, sans-serif" font-size="12.5">Tokens de entrenamiento acumulados (millones)</text>
+  <text x="24" y="216.0" text-anchor="middle" fill="#94A3B8" font-family="'Segoe UI', Inter, sans-serif" font-size="12.5" transform="rotate(-90 24 216.0)">Pérdida Cross-Entropy (nats)</text>
+</svg>

@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="CIRYN-1 v1.1.0-beta Banner">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B0E13"/>
+      <stop offset="55%" stop-color="#0E1116"/>
+      <stop offset="100%" stop-color="#121821"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="82%" cy="30%" r="48%">
+      <stop offset="0%" stop-color="#2FB3A4" stop-opacity="0.18"/>
+      <stop offset="65%" stop-color="#2FB3A4" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#2FB3A4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accentLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2FB3A4"/>
+      <stop offset="100%" stop-color="#2FB3A4" stop-opacity="0.15"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1E2633" stroke-width="0.7" opacity="0.55"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="320" rx="16" fill="url(#bg)"/>
+  <rect width="1200" height="320" rx="16" fill="url(#grid)"/>
+  <rect width="1200" height="320" rx="16" fill="url(#glow)"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="15.25" fill="none" stroke="#232C3B" stroke-width="1.5"/>
+
+  <!-- Left Architectural Accent Bar -->
+  <rect x="44" y="48" width="4" height="224" rx="2" fill="#2FB3A4"/>
+
+  <!-- Eyebrow -->
+  <text x="68" y="72" fill="#2FB3A4" font-family="'Segoe UI', Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" letter-spacing="2.4">CIRYN ARTIFICIAL INTELLIGENCE RESEARCH &amp; DEVELOPMENT</text>
+
+  <!-- Title -->
+  <text x="66" y="138" fill="#E6EAF0" font-family="'Segoe UI', Inter, system-ui, -apple-system, sans-serif" font-size="60" font-weight="700" letter-spacing="-1.5">CIRYN-1</text>
+
+  <!-- Version Pill -->
+  <rect x="336" y="98" width="122" height="32" rx="16" fill="#132A29" stroke="#2FB3A4" stroke-width="1.2"/>
+  <text x="397" y="119" text-anchor="middle" fill="#5CE1D2" font-family="'Cascadia Code', Consolas, monospace" font-size="14" font-weight="600">v1.1.0-beta</text>
+
+  <!-- Subtitle -->
+  <text x="68" y="176" fill="#A5B0C2" font-family="'Segoe UI', Inter, system-ui, -apple-system, sans-serif" font-size="19" font-weight="400">Modelo de lenguaje bilingüe (ES / EN) + Mini-RAG local entrenado</text>
+  <text x="68" y="203" fill="#E6EAF0" font-family="'Segoe UI', Inter, system-ui, -apple-system, sans-serif" font-size="19" font-weight="600">100 % desde cero en CPU doméstica — sin GPU, sin APIs ni pesos de terceros.</text>
+
+  <!-- Divider -->
+  <rect x="68" y="224" width="660" height="1.5" fill="url(#accentLine)"/>
+
+  <!-- Key Metrics Strip -->
+  <g font-family="'Cascadia Code', Consolas, monospace" font-size="13">
+    <rect x="68" y="242" width="132" height="32" rx="7" fill="#151A22" stroke="#263042"/>
+    <text x="134" y="263" text-anchor="middle" fill="#E6EAF0"><tspan fill="#2FB3A4" font-weight="700">10.62M</tspan> params</text>
+
+    <rect x="212" y="242" width="136" height="32" rx="7" fill="#151A22" stroke="#263042"/>
+    <text x="280" y="263" text-anchor="middle" fill="#E6EAF0"><tspan fill="#2FB3A4" font-weight="700">212M</tspan> tokens</text>
+
+    <rect x="360" y="242" width="152" height="32" rx="7" fill="#151A22" stroke="#263042"/>
+    <text x="436" y="263" text-anchor="middle" fill="#E6EAF0"><tspan fill="#2FB3A4" font-weight="700">85 %</tspan> factual RAG</text>
+
+    <rect x="524" y="242" width="144" height="32" rx="7" fill="#151A22" stroke="#263042"/>
+    <text x="596" y="263" text-anchor="middle" fill="#E6EAF0"><tspan fill="#2FB3A4" font-weight="700">118</tspan> tok/s CPU</text>
+
+    <rect x="680" y="242" width="146" height="32" rx="7" fill="#151A22" stroke="#263042"/>
+    <text x="753" y="263" text-anchor="middle" fill="#E6EAF0"><tspan fill="#2FB3A4" font-weight="700">587 MB</tspan> RAM E2E</text>
+  </g>
+
+  <!-- Right Side Geometric Architecture Motif (8 Decoder Layers + FTS5 RAG) -->
+  <g transform="translate(875, 44)">
+    <rect x="0" y="0" width="276" height="232" rx="12" fill="#131820" stroke="#243043" stroke-width="1.2"/>
+    <text x="18" y="26" fill="#8A94A6" font-family="'Cascadia Code', Consolas, monospace" font-size="11" letter-spacing="1.2">CIRYN-1 STACK (OFFLINE)</text>
+
+    <rect x="18" y="40" width="240" height="30" rx="6" fill="#172329" stroke="#2FB3A4" stroke-width="1"/>
+    <text x="138" y="59" text-anchor="middle" fill="#5CE1D2" font-family="'Cascadia Code', Consolas, monospace" font-size="12" font-weight="600">CIRYN-1 Studio (Next.js 15)</text>
+
+    <line x1="138" y1="70" x2="138" y2="84" stroke="#2FB3A4" stroke-width="1.2" stroke-dasharray="3,2"/>
+
+    <rect x="18" y="84" width="114" height="36" rx="6" fill="#151A22" stroke="#2C384D"/>
+    <text x="75" y="100" text-anchor="middle" fill="#E6EAF0" font-family="'Cascadia Code', Consolas, monospace" font-size="11" font-weight="600">FastAPI SSE</text>
+    <text x="75" y="114" text-anchor="middle" fill="#8A94A6" font-family="'Cascadia Code', Consolas, monospace" font-size="9.5">min_p + KV Cache</text>
+
+    <rect x="144" y="84" width="114" height="36" rx="6" fill="#151A22" stroke="#2C384D"/>
+    <text x="201" y="100" text-anchor="middle" fill="#E6EAF0" font-family="'Cascadia Code', Consolas, monospace" font-size="11" font-weight="600">Mini-RAG FTS5</text>
+    <text x="201" y="114" text-anchor="middle" fill="#8A94A6" font-family="'Cascadia Code', Consolas, monospace" font-size="9.5">25,272 docs · 3.5ms</text>
+
+    <line x1="75" y1="120" x2="75" y2="136" stroke="#475569" stroke-width="1.2"/>
+    <line x1="201" y1="120" x2="201" y2="136" stroke="#2FB3A4" stroke-width="1.2"/>
+
+    <rect x="18" y="136" width="240" height="44" rx="6" fill="#18202C" stroke="#364660"/>
+    <text x="138" y="155" text-anchor="middle" fill="#E6EAF0" font-family="'Cascadia Code', Consolas, monospace" font-size="11.5" font-weight="600">CIRYNTransformer · 8L · RoPE</text>
+    <text x="138" y="171" text-anchor="middle" fill="#94A3B8" font-family="'Cascadia Code', Consolas, monospace" font-size="10">Pre-RMSNorm · SwiGLU · Tied Emb</text>
+
+    <rect x="18" y="190" width="240" height="28" rx="6" fill="#12161D" stroke="#232C3B"/>
+    <text x="138" y="208" text-anchor="middle" fill="#8A94A6" font-family="'Cascadia Code', Consolas, monospace" font-size="10.5">CIRYN-Tok-v1 (16,384 BPE) · FP32 AVX-512</text>
+  </g>
+</svg>
