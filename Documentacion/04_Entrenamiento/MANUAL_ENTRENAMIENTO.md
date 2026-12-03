@@ -1,7 +1,7 @@
 # MANUAL DE ENTRENAMIENTO Y REANUDACIÓN — CIRYN-1
 ## Documento Obligatorio #17 — `Documentacion/04_Entrenamiento/`
 
-- **Versión:** `1.1.0-beta` *(Creado en Fase 05; actualizado con comandos SFT y auditoría Beta en Fase 11 — 2026-12-01)*
+- **Versión:** `1.1.0-beta` *(Creado en Fase 05; actualizado con comandos SFT v1/v2, reconstrucción de datasets y certificación `v1.1.0-beta` — 2026-12-03)*
 - **Audiencia:** Operación reproducible en Windows 11 CPU local (`C:\Projects\CIRYN-1`)
 - **Prerrequisitos:** Entorno instalado ([MANUAL_INSTALACION.md](file:///C:/Projects/CIRYN-1/Documentacion/00_Gobierno_del_Proyecto/MANUAL_INSTALACION.md)), tokenizador `artifacts/tokenizer/ciryn_tok_v1/` y corpus `data/tokenized/v1/*.bin`.
 
@@ -146,8 +146,9 @@ gdrive mutate upload experiments\<EXP-ID>\summary.json --parent <DRIVE_FOLDER_ID
 IDs oficiales de carpetas en `CIRYN-1-Backups`:
 - `03_Checkpoints_Pretraining`: `1WKevenCkflVnJskAsnFTiIFTGg639Avs` *(hitos de Fase 06)*.
 - `04_Checkpoints_SFT`: `1ggLggbP7z417VVZGsW--s4kZ1HMV2p47` *(hitos de Fase 08)*.
-- `05_Releases_Safetensors`: `1pGyGIJequhujXkHZuQUCSphsI6wlcMEF` *(releases Alpha/Beta)*.
+- `05_Releases_Safetensors`: `1pGyGIJequhujXkHZuQUCSphsI6wlcMEF` *(releases Alpha, Beta `v1.0.0-beta` y `v1.1.0-beta`)*.
 - `06_Experiment_Archives`: `1ULIx4C2ubfKqQoRP8dcuuA6zB1Opq4T2` *(archivos de experimentos exploratorios/humo)*.
+- `07_Proyecto_Completo_ZIP`: `1U7zLZce4bGNsy6GxDuCFz6WpiQ15AFvN` *(respaldo portátil completo `CIRYN-1_v1.1.0-beta_PROYECTO_COMPLETO.zip` + `.sha256.txt`)*.
 
 ---
 
@@ -179,3 +180,35 @@ uv run python scripts/train_sft.py --config configs/sft/sft_small_v1_stage2.yaml
 uv run python scripts/evaluate_chat.py --release-dir checkpoints/releases/CIRYN-1-small-v1.0.0-beta --experiment-id EXP-08-EVAL-CHAT-002
 uv run python scripts/audit_beta_release.py --experiment-id EXP-11-EVAL-BETA-FINAL
 ```
+
+---
+
+## 10. Reconstrucción Completa de Datasets y Pipeline `v1.1.0-beta` (Fases 02–15)
+
+Los datasets públicos pesados (`data/raw/`, `data/processed/`, `data/tokenized/`) no se suben a GitHub ni a Google Drive (Regla 12). **Solo** si deseas volver a descargar y construir los datos para reentrenar desde cero en otro equipo, ejecuta los scripts reproducibles correspondientes (los 4 micro-corpora propios en `data_curated/*.jsonl` y el tokenizador `artifacts/tokenizer/ciryn_tok_v1/` ya vienen versionados en Git):
+
+```powershell
+# A) (Opcional) Reentrenar tokenizador CIRYN-Tok-v1 desde cero
+uv run python scripts/train_tokenizer.py
+
+# B) Descargar, limpiar, deduplicar y tokenizar el corpus base de pretraining (dataset_v1, 250.5M tok)
+uv run python scripts/build_dataset.py
+
+# C) (Opcional — experimento Fase 13) Construir corpus fresco de annealing educativo (anneal_v1, 43.8M tok)
+uv run python scripts/build_anneal_dataset.py
+
+# D) Construir SFT v2 extractivo + abstención + language_switch (desde fuentes Parquet abiertas + data_curated/)
+uv run python scripts/prepare_sft_v2.py --profile full --experiment-id EXP-14-SFT-DATA-002
+uv run python scripts/prepare_sft_v2.py --profile polish --experiment-id EXP-14-SFT-DATA-003
+
+# E) Entrenar SFT v2 (base + pulido Stage-2) desde CIRYN-1-small-v0.5.0-alpha y combinar con Model Soup
+uv run python scripts/train_sft.py --config configs/sft/sft_small_v2_c2.yaml --experiment-id EXP-14-SFT-V2-002
+uv run python scripts/train_sft.py --config configs/sft/sft_small_v2_c3.yaml --experiment-id EXP-14-SFT-V2-003
+uv run python scripts/merge_sft2_soup.py
+
+# F) Reconstruir base Mini-RAG SQLite FTS5/BM25 (25,272 fichas) y certificar v1.1.0-beta
+uv run python scripts/build_rag_index.py --experiment-id EXP-15-RAG-INDEX-001
+uv run python scripts/evaluate_v1_1_release.py --experiment-id EXP-15-EVAL-V1_1-FINAL --promote-v1-1
+```
+
+> **Nota:** Si tu equipo **solo quiere usar CIRYN-1 sin reentrenar**, NO ejecute nada de esta sección; basta con ejecutar `uv run python scripts/fetch_release_assets.py --tag v1.1.0-beta` (descarga pesos + Mini-RAG ya entrenados desde GitHub Releases con verificación `SHA-256`).
