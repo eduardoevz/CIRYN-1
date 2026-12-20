@@ -174,3 +174,12 @@ def test_text_checksum_is_independent_of_line_endings_but_detects_corruption(
     meta.write_bytes(meta.read_bytes().replace(b"42", b"43", 1))
     with pytest.raises(ValueError, match="Corrupción detectada"):
         CIRYNTokenizer.from_dir(tmp_path / "tok", verify_checksum=True)
+
+
+def test_saved_tokenizer_artifacts_use_lf(tmp_path: Path) -> None:
+    """Los JSON del tokenizador se escriben en LF en cualquier sistema operativo (ADR-010)."""
+    from ciryn.tokenizer.trainer import _atomic_write_text
+
+    target = tmp_path / "tokenizer_meta.json"
+    _atomic_write_text(target, '{\n  "a": 1\n}')
+    assert target.read_bytes() == b'{\n  "a": 1\n}'

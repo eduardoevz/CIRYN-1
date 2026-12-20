@@ -354,6 +354,8 @@ def test_checkpoint_detects_single_byte_corruption(tmp_path: Path, target_file: 
         config_resolved={"test": True},
     )
     verify_checkpoint_integrity(info.path)
+    for name in ("config_resolved.json", "checksums.json"):  # LF en todo sistema (ADR-010)
+        assert b"\r" not in (info.path / name).read_bytes()
 
     # Corromper exactamente 1 byte del archivo objetivo
     corrupted = info.path / target_file

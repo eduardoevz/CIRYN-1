@@ -275,7 +275,9 @@ def process_raw_to_clean(
     }
     manifest_path = processed_dir / "processed_manifest.json"
     tmp_m = processed_dir / "processed_manifest.json.tmp"
-    tmp_m.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp_m.write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n"
+    )
     tmp_m.replace(manifest_path)
     return manifest, quality_samples
 
@@ -634,6 +636,8 @@ def pack_tokenized_dataset(
     }
     meta_path = tokenized_dir / "meta.json"
     tmp_meta = tokenized_dir / "meta.json.tmp"
-    tmp_meta.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp_meta.write_text(
+        json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n"
+    )
     tmp_meta.replace(meta_path)
     return meta

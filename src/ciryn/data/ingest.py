@@ -195,7 +195,9 @@ def ingest_raw_sources(
         }
         tmp_manifest = raw_dir / "raw_manifest.json.tmp"
         tmp_manifest.write_text(
-            json.dumps(partial_manifest, indent=2, ensure_ascii=False), encoding="utf-8"
+            json.dumps(partial_manifest, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+            newline="\n",
         )
         tmp_manifest.replace(manifest_path)
 
@@ -214,6 +216,8 @@ def ingest_raw_sources(
         "sources": results,
     }
     tmp_manifest = raw_dir / "raw_manifest.json.tmp"
-    tmp_manifest.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp_manifest.write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n"
+    )
     tmp_manifest.replace(manifest_path)
     return manifest

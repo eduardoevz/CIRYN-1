@@ -184,10 +184,10 @@ def collect_bilingual_sample(
     source_stats: list[dict[str, Any]] = []
 
     with (
-        train_es_path.open("w", encoding="utf-8") as train_es_fh,
-        train_en_path.open("w", encoding="utf-8") as train_en_fh,
-        eval_es_path.open("w", encoding="utf-8") as eval_es_fh,
-        eval_en_path.open("w", encoding="utf-8") as eval_en_fh,
+        train_es_path.open("w", encoding="utf-8", newline="\n") as train_es_fh,
+        train_en_path.open("w", encoding="utf-8", newline="\n") as train_en_fh,
+        eval_es_path.open("w", encoding="utf-8", newline="\n") as eval_es_fh,
+        eval_en_path.open("w", encoding="utf-8", newline="\n") as eval_en_fh,
     ):
         for src in cfg.sources:
             train_fh = train_es_fh if src.language == "es" else train_en_fh
@@ -253,7 +253,9 @@ def collect_bilingual_sample(
 
     manifest_path = sample_dir / "sample_manifest.json"
     tmp_path = sample_dir / "sample_manifest.json.tmp"
-    tmp_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp_path.write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n"
+    )
     tmp_path.replace(manifest_path)
     return manifest
 

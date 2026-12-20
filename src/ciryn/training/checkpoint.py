@@ -148,7 +148,7 @@ def save_training_checkpoint(
 
         config_path = tmp_dir / "config_resolved.json"
         config_text = json.dumps(config_resolved, indent=2, sort_keys=True, ensure_ascii=False)
-        config_path.write_text(config_text, encoding="utf-8")
+        config_path.write_text(config_text, encoding="utf-8", newline="\n")
         config_sha = compute_file_sha256(config_path)
 
         checksums = {
@@ -160,6 +160,7 @@ def save_training_checkpoint(
         checksum_path.write_text(
             json.dumps(checksums, indent=2, sort_keys=True, ensure_ascii=False),
             encoding="utf-8",
+            newline="\n",
         )
 
         total_bytes = sum(p.stat().st_size for p in tmp_dir.iterdir() if p.is_file())
