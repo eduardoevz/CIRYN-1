@@ -2,14 +2,24 @@
 
 # Secretos y configuracion local privada
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!.env.*.example
 *.key
 *.pem
 *.p12
 credentials*.json
 *secret*.json
 *token*.json
+kaggle.json
+.kaggle/
+*_token
+*_token.txt
+secrets.y*ml
+secrets.toml
+rclone.conf
+id_rsa*
+id_ed25519*
 !artifacts/tokenizer/**/tokenizer.json
 !artifacts/tokenizer/**/tokenizer_meta.json
 
