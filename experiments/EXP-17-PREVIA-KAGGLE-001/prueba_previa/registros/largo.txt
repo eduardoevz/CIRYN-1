@@ -1,0 +1,25 @@
+paso 25 pérdida 6.5425 38,648 tok/s
+paso 50 pérdida 4.1737 40,045 tok/s
+paso 75 pérdida 2.9437 38,929 tok/s
+paso 100 pérdida 2.4371 39,834 tok/s
+paso 125 pérdida 1.9891 38,996 tok/s
+checkpoint {'paso': 144, 'segundos': 2.41, 'mb': 580.1}
+paso 150 pérdida 1.5240 39,692 tok/s
+paso 175 pérdida 1.1456 39,119 tok/s
+paso 200 pérdida 1.0183 39,686 tok/s
+paso 225 pérdida 0.7236 39,071 tok/s
+paso 250 pérdida 0.5720 39,434 tok/s
+paso 275 pérdida 0.4432 39,716 tok/s
+checkpoint {'paso': 287, 'segundos': 2.28, 'mb': 580.1}
+paso 300 pérdida 0.3834 38,845 tok/s
+paso 325 pérdida 0.3082 39,421 tok/s
+paso 350 pérdida 0.2508 39,580 tok/s
+paso 375 pérdida 0.1782 39,552 tok/s
+paso 400 pérdida 0.1852 39,232 tok/s
+paso 425 pérdida 0.1494 39,100 tok/s
+paso 450 pérdida 0.1486 39,326 tok/s
+checkpoint {'paso': 465, 'segundos': 2.4, 'mb': 580.1}
+paso 475 pérdida 0.1232 39,364 tok/s
+paso 500 pérdida 0.1253 39,161 tok/s
+paso 525 pérdida 0.1148 39,404 tok/s
+resumen {"precision": "fp16", "procesos": 2, "atencion": "repetida", "lote_por_gpu": 16, "acumulacion": 2, "tokens_por_paso": 65536, "intervalo_crecimiento_escala": 200, "paso_inicial": 0, "paso_final": 536, "pasos": 536, "minutos": 15.01, "tok_s": 39321.1, "tok_s_con_guardados": 38995.1, "tok_s_por_minuto": [38565, 39566, 39433, 39175, 39235, 39499, 39127, 39594, 39266, 39599, 39452, 39161, 39397, 39271, 39360], "perdida_primer_paso": 9.826069, "perdida_media_ultimos_20": 0.104526, "saltados": 0, "perdida_no_finita": 0, "gradiente_no_finito": 0, "escala_final": 262144.0, "memoria_gb_por_gpu": [{"asignada_max": 10.232, "reservada_max": 11.309}, {"asignada_max": 10.232, "reservada_max": 11.309}], "procesos_sincronizados": true, "guardados": [{"paso": 144, "segundos": 2.41, "mb": 580.1}, {"paso": 287, "segundos": 2.28, "mb": 580.1}, {"paso": 465, "segundos": 2.4, "mb": 580.1}]}

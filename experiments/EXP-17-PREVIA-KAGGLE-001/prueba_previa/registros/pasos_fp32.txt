@@ -1,0 +1,9 @@
+paso 25 pérdida 7.1046 6,180 tok/s
+paso 50 pérdida 5.6719 6,744 tok/s
+paso 75 pérdida 5.1652 6,716 tok/s
+paso 100 pérdida 4.0031 6,497 tok/s
+paso 125 pérdida 3.2637 6,681 tok/s
+paso 150 pérdida 3.1942 6,605 tok/s
+paso 175 pérdida 3.1565 6,532 tok/s
+paso 200 pérdida 3.3532 6,517 tok/s
+resumen {"precision": "fp32", "procesos": 1, "atencion": "repetida", "lote_por_gpu": 8, "acumulacion": 1, "tokens_por_paso": 8192, "intervalo_crecimiento_escala": 2000, "paso_inicial": 0, "paso_final": 200, "pasos": 200, "minutos": 4.15, "tok_s": 6578.8, "tok_s_con_guardados": 6576.7, "tok_s_por_minuto": [6515, 6667, 6588, 6549, 6513], "perdida_primer_paso": 9.838354, "perdida_media_ultimos_20": 3.030877, "saltados": 0, "perdida_no_finita": 0, "gradiente_no_finito": 0, "escala_final": 1.0, "memoria_gb_por_gpu": [{"asignada_max": 7.063, "reservada_max": 7.385}], "procesos_sincronizados": true, "guardados": []}

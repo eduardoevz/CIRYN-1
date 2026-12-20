@@ -1,0 +1,22 @@
+fp16 4 {'lote': 4, 'tok_s': 9963.2, 'asignada_max': 5.033, 'reservada_max': 5.264}
+fp16 4 {'lote': 4, 'tok_s': 20895.8, 'asignada_max': 3.013, 'reservada_max': 3.219}
+fp16 1 {'lote': 1, 'tok_s': 13903.3, 'asignada_max': 1.259, 'reservada_max': 1.469}
+fp16 2 {'lote': 2, 'tok_s': 18007.9, 'asignada_max': 1.845, 'reservada_max': 2.102}
+fp16 4 {'lote': 4, 'tok_s': 20761.2, 'asignada_max': 3.013, 'reservada_max': 3.219}
+fp16 8 {'lote': 8, 'tok_s': 22603.7, 'asignada_max': 5.264, 'reservada_max': 6.275}
+fp16 16 {'lote': 16, 'tok_s': 23755.7, 'asignada_max': 9.839, 'reservada_max': 11.453}
+fp16 32 None
+fp16 24 None
+fp16 20 {'lote': 20, 'tok_s': 24064.2, 'asignada_max': 12.182, 'reservada_max': 14.215}
+fp16 22 {'lote': 22, 'tok_s': 23529.0, 'asignada_max': 13.271, 'reservada_max': 14.227}
+fp16 23 None
+fp32 1 {'lote': 1, 'tok_s': 6391.5, 'asignada_max': 1.404, 'reservada_max': 1.576}
+fp32 2 {'lote': 2, 'tok_s': 6897.4, 'asignada_max': 2.239, 'reservada_max': 2.354}
+fp32 4 {'lote': 4, 'tok_s': 7377.1, 'asignada_max': 3.825, 'reservada_max': 4.178}
+fp32 8 {'lote': 8, 'tok_s': 7431.7, 'asignada_max': 7.062, 'reservada_max': 7.725}
+fp32 16 {'lote': 16, 'tok_s': 7438.8, 'asignada_max': 13.535, 'reservada_max': 13.771}
+fp32 32 None
+fp32 24 None
+fp32 20 None
+fp32 18 None
+fp32 17 None

@@ -1,0 +1,33 @@
+{
+ "precision": "fp16",
+ "procesos": 1,
+ "atencion": "repetida",
+ "lote_por_gpu": 8,
+ "acumulacion": 1,
+ "tokens_por_paso": 8192,
+ "intervalo_crecimiento_escala": 2000,
+ "paso_inicial": 0,
+ "paso_final": 200,
+ "pasos": 200,
+ "minutos": 1.43,
+ "tok_s": 19149.0,
+ "tok_s_con_guardados": 19080.7,
+ "tok_s_por_minuto": [
+  18970,
+  19553
+ ],
+ "perdida_primer_paso": 9.838385,
+ "perdida_media_ultimos_20": 3.037014,
+ "saltados": 0,
+ "perdida_no_finita": 0,
+ "gradiente_no_finito": 0,
+ "escala_final": 65536.0,
+ "memoria_gb_por_gpu": [
+  {
+   "asignada_max": 5.27,
+   "reservada_max": 5.947
+  }
+ ],
+ "procesos_sincronizados": true,
+ "guardados": []
+}
