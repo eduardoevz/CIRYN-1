@@ -22,7 +22,7 @@ class CausalSelfAttention(nn.Module):
         self.n_kv_heads = cfg.n_kv_heads
         self.head_dim = cfg.head_dim
         self.dropout = cfg.dropout
-        self.enable_gqa = self.n_kv_heads != self.n_heads
+        self.n_rep = self.n_heads // self.n_kv_heads
 
         self.w_q = nn.Linear(cfg.d_model, cfg.n_heads * cfg.head_dim, bias=cfg.bias)
         self.w_k = nn.Linear(cfg.d_model, cfg.n_kv_heads * cfg.head_dim, bias=cfg.bias)
@@ -57,6 +57,13 @@ class CausalSelfAttention(nn.Module):
         present_kv: KVCache | None = (k, v) if use_cache else None
         dropout_p = self.dropout if self.training else 0.0
 
+        # GQA: se repiten K y V en lugar de usar `enable_gqa=True`, que en la T4 solo funciona con
+        # la implementación MATH, más lenta (EXP-17-PREVIA-KAGGLE-001). La caché guarda K y V sin
+        # repetir.
+        if self.n_rep > 1:
+            k = k.repeat_interleave(self.n_rep, dim=1)
+            v = v.repeat_interleave(self.n_rep, dim=1)
+
         # Tres regímenes exactos de máscara causal (mitigación explícita de R4.1)
         if past_len == 0:
             attn_out = F.scaled_dot_product_attention(
@@ -66,7 +73,6 @@ class CausalSelfAttention(nn.Module):
                 attn_mask=None,
                 dropout_p=dropout_p,
                 is_causal=True,
-                enable_gqa=self.enable_gqa,
             )
         elif seq_len == 1:
             attn_out = F.scaled_dot_product_attention(
@@ -76,7 +82,6 @@ class CausalSelfAttention(nn.Module):
                 attn_mask=None,
                 dropout_p=dropout_p,
                 is_causal=False,
-                enable_gqa=self.enable_gqa,
             )
         else:
             total_k = past_len + seq_len
@@ -90,7 +95,6 @@ class CausalSelfAttention(nn.Module):
                 attn_mask=causal_mask,
                 dropout_p=dropout_p,
                 is_causal=False,
-                enable_gqa=self.enable_gqa,
             )
 
         merged = attn_out.transpose(1, 2).contiguous().view(bsz, seq_len, self.d_model)

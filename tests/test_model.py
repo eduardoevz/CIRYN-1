@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+from typing import Any
 
 import pytest
 import torch
@@ -111,6 +112,37 @@ def test_kv_cache_parity_single_token_and_chunked(n_heads: int, n_kv_heads: int)
 
     assert torch.allclose(full_logits, incremental_logits, atol=1.0e-5, rtol=1.0e-4)
     assert torch.allclose(full_logits, chunked_logits, atol=1.0e-5, rtol=1.0e-4)
+
+
+def test_gqa_repeats_kv_heads_and_matches_native_sdpa(monkeypatch: pytest.MonkeyPatch) -> None:
+    """GQA llega a SDPA con K/V repetidos, equivale a `enable_gqa=True` y no agranda la caché."""
+    set_global_seed(42)
+    model = CIRYNTransformer(_tiny_cfg(n_heads=4, n_kv_heads=2)).eval()
+    sdpa = torch.nn.functional.scaled_dot_product_attention
+    calls = 0
+
+    def checked_sdpa(
+        q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, **kwargs: Any
+    ) -> torch.Tensor:
+        nonlocal calls
+        calls += 1
+        assert q.shape[1] == k.shape[1] == v.shape[1] == 4
+        assert not kwargs.get("enable_gqa", False)
+        out = sdpa(q, k, v, **kwargs)
+        native = sdpa(q, k[:, ::2], v[:, ::2], enable_gqa=True, **kwargs)
+        torch.testing.assert_close(out, native, rtol=0.0, atol=1e-5)
+        return out
+
+    monkeypatch.setattr(torch.nn.functional, "scaled_dot_product_attention", checked_sdpa)
+    ids = torch.randint(0, model.config.vocab_size, (2, 12))
+    with torch.no_grad():
+        prefix = model(ids[:, :6], use_cache=True)
+        single = model(ids[:, 6:7], past_key_values=prefix.past_key_values, use_cache=True)
+        model(ids[:, 7:], past_key_values=single.past_key_values, use_cache=True)
+
+    assert calls == 3 * model.config.n_layers
+    assert prefix.past_key_values is not None
+    assert all(k.shape[1] == v.shape[1] == 2 for k, v in prefix.past_key_values)
 
 
 def test_loss_initial_value_ignore_index_and_gradients() -> None:

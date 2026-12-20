@@ -15,7 +15,7 @@
 ### Componentes implementados (`src/ciryn/model/`)
 1. **`RMSNorm` (`norm.py`):** Normalización Pre-Norm sin sesgo con acumulación de varianza en FP32 estable ($\epsilon = 10^{-6}$).
 2. **`RotaryEmbedding` (`rope.py`):** Codificación posicional rotatoria (**RoPE**, $\theta = 10{,}000$, buffers no persistentes `cos_cached` / `sin_cached`) con soporte de `pos_offset` para KV-cache y validación de desbordamiento `pos_offset + T <= max_seq_len`.
-3. **`CausalSelfAttention` (`attention.py`):** Proyecciones `w_q`, `w_k`, `w_v`, `w_o` (`bias=False`), soporte nativo unificado **MHA y GQA** mediante `F.scaled_dot_product_attention(..., enable_gqa=(n_kv_heads != n_heads))` y **3 regímenes exactos de máscara causal** (mitigación de `R4.1`):
+3. **`CausalSelfAttention` (`attention.py`):** Proyecciones `w_q`, `w_k`, `w_v`, `w_o` (`bias=False`), soporte unificado **MHA y GQA** mediante `F.scaled_dot_product_attention` (en GQA se repiten K y V antes de la llamada, porque `enable_gqa=True` es más lento en la T4; la caché KV los guarda sin repetir, `EXP-17-PREVIA-KAGGLE-001`) y **3 regímenes exactos de máscara causal** (mitigación de `R4.1`):
    - `past_len == 0` (entrenamiento / prefill): `is_causal=True, attn_mask=None`.
    - `past_len > 0` y `T_q == 1` (decodificación incremental): `is_causal=False, attn_mask=None`.
    - `past_len > 0` y `T_q > 1` (continuación por bloques): máscara booleana explícita `(T_q, past_len + T_q)` con `k_pos <= q_pos` y `is_causal=False`.
