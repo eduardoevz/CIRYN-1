@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from fast_langdetect import detect as _fast_detect
+from ciryn._optional import import_data_extra
 
 logging.getLogger("fast_langdetect").setLevel(logging.ERROR)
 
@@ -14,7 +14,8 @@ def detect_document_language(text: str, *, snippet_chars: int = 300) -> tuple[st
     snippet = " ".join(text[:snippet_chars].split())
     if not snippet:
         return "", 0.0
-    result = _fast_detect(snippet, low_memory=True)
+    fast_langdetect = import_data_extra("fast_langdetect", feature="La detección de idioma")
+    result = fast_langdetect.detect(snippet, low_memory=True)
     if isinstance(result, list):
         item = result[0] if result else {}
     else:

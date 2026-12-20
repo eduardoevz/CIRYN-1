@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import gzip
+import importlib.util
 import json
 import unicodedata
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from ciryn.config import (
     DataDedupConfig,
@@ -31,6 +33,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_CFG_PATH = REPO_ROOT / "configs" / "data" / "pretrain_v1.yaml"
 TOKENIZER_DIR = REPO_ROOT / "artifacts" / "tokenizer" / "ciryn_tok_v1"
 DATASET_V1_META = REPO_ROOT / "data" / "tokenized" / "v1" / "meta.json"
+
+
+def needs_data(*modules: str) -> pytest.MarkDecorator:
+    """Salta la prueba si falta algún paquete del extra opcional `data`."""
+    missing = [m for m in modules if importlib.util.find_spec(m) is None]
+    return pytest.mark.skipif(bool(missing), reason="requiere extra `data`")
 
 
 def test_pretrain_v1_config_loads_and_balances_es_en() -> None:
@@ -82,6 +90,7 @@ def test_cleaning_nfc_html_and_ocr_rejection() -> None:
     assert bad_reason in ("low_alpha", "high_symbol", "bad_word_len")
 
 
+@needs_data("fast_langdetect")
 def test_language_filter_es_and_en() -> None:
     es = (
         "El aprendizaje profundo permite entrenar redes neuronales autorregresivas "
@@ -122,6 +131,7 @@ def test_pii_masking_luhn_and_density_discard() -> None:
     assert spam_counts["email"] == 7
 
 
+@needs_data("datasketch")
 def test_dedup_exact_and_minhash_near_duplicates() -> None:
     dedup = DocumentDeduplicator(DataDedupConfig(minhash_num_perm=64, minhash_threshold=0.80))
     base = (
@@ -145,6 +155,7 @@ def test_dedup_exact_and_minhash_near_duplicates() -> None:
     assert dedup.is_duplicate_and_add("d4", distinct) == (False, None)
 
 
+@needs_data("datasketch", "fast_langdetect")
 def test_end_to_end_process_decontam_and_uint16_memmap(tmp_path: Path) -> None:
     raw_dir = tmp_path / "raw"
     proc_dir = tmp_path / "processed"

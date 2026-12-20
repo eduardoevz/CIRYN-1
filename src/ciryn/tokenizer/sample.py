@@ -11,9 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from datasets import load_dataset
-from fast_langdetect import detect as detect_language
-
+from ciryn._optional import import_data_extra
 from ciryn.config.schema import TokenizerConfig, TokenizerSourceConfig
 
 logger = logging.getLogger("ciryn.tokenizer.sample")
@@ -35,7 +33,8 @@ def _detect_lang_code(text: str) -> tuple[str, float]:
     snippet = " ".join(text[:300].split())
     if not snippet:
         return "", 0.0
-    result = detect_language(snippet, low_memory=True)
+    fast_langdetect = import_data_extra("fast_langdetect", feature="El muestreo del tokenizador")
+    result = fast_langdetect.detect(snippet, low_memory=True)
     if isinstance(result, list):
         item = result[0] if result else {}
     else:
@@ -101,6 +100,7 @@ def _collect_for_source(
         src.train_target_mb,
         src.eval_target_mb,
     )
+    load_dataset = import_data_extra("datasets", feature="El muestreo del tokenizador").load_dataset
     stream = load_dataset(src.hf_repo, name=src.hf_config, split=src.split, streaming=True)
 
     for row in stream:

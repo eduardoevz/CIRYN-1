@@ -12,8 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from datasets import load_dataset
-
+from ciryn._optional import import_data_extra
 from ciryn.config.schema import DataPipelineConfig, DataSourceConfig
 
 logger = logging.getLogger("ciryn.data.ingest")
@@ -73,6 +72,7 @@ def _ingest_single_source(
 
     for attempt in range(1, max_retries + 1):
         try:
+            load_dataset = import_data_extra("datasets", feature="La ingesta").load_dataset
             stream = load_dataset(src.hf_repo, **load_kwargs)
             if src.shard_num > 1:
                 stream = stream.shard(num_shards=src.shard_num, index=src.shard_index)

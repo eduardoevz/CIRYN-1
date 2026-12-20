@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import math
 from pathlib import Path
 
@@ -28,6 +29,12 @@ from ciryn.training import MemmapDataset
 from ciryn.utils import set_global_seed
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def needs_data(*modules: str) -> pytest.MarkDecorator:
+    """Salta la prueba si falta algún paquete del extra opcional `data`."""
+    missing = [m for m in modules if importlib.util.find_spec(m) is None]
+    return pytest.mark.skipif(bool(missing), reason="requiere extra `data`")
 
 
 def test_perplexity_uniform_and_confident_logits_exact() -> None:
@@ -165,6 +172,7 @@ def test_repetition_penalty_and_deterministic_sampling() -> None:
     assert t1 == t2
 
 
+@needs_data("fast_langdetect")
 def test_generate_text_kv_cache_parity_and_determinism() -> None:
     tok_dir = REPO_ROOT / "artifacts" / "tokenizer" / "ciryn_tok_v1"
     if not tok_dir.exists():
