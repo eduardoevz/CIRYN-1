@@ -14,17 +14,17 @@ Este documento registra las decisiones técnicas y arquitectónicas aprobadas pa
 - **Estado:** **Aprobada por el equipo el 2026-12-19**
 - **Contexto:** Las auditorías técnicas (`Lim 1`, `L-01`) y la inspección del código confirmaron que:
   1. `.gitattributes` solo fija `*.bat text eol=crlf`, dejando los archivos JSON/texto sujetos a `core.autocrlf` del sistema operativo.
-  2. `src/ciryn/tokenizer/trainer.py:111` escribe `tokenizer_meta.json` sin `newline="\n"`, por lo que `artifacts/tokenizer/ciryn_tok_v1/checksums.json` registró el SHA-256 en CRLF (`cc640732…`) mientras Git entrega el archivo en LF (`e65bcedf…`), rompiendo el arranque y 27 pruebas en macOS/Linux/Colab y desde ZIP.
-  3. Exactamente el mismo defecto existe en `src/ciryn/training/checkpoint.py:150,159` (`config_resolved.json` y `checksums.json`), lo que rompería la verificación de integridad SHA-256 de checkpoints entrenados en Colab (Linux) al restaurarlos o auditarlos en Windows (y viceversa).
+  2. `src/ciryn/tokenizer/trainer.py:111` escribe `tokenizer_meta.json` sin `newline="\n"`, por lo que `artifacts/tokenizer/ciryn_tok_v1/checksums.json` registró el SHA-256 en CRLF (`cc640732…`) mientras Git entrega el archivo en LF (`e65bcedf…`), rompiendo el arranque y 27 pruebas en macOS/Linux/Kaggle y desde ZIP.
+  3. Exactamente el mismo defecto existe en `src/ciryn/training/checkpoint.py:150,159` (`config_resolved.json` y `checksums.json`), lo que rompería la verificación de integridad SHA-256 de checkpoints entrenados en Kaggle (Linux) al restaurarlos o auditarlos en Windows (y viceversa).
 - **Alternativas evaluadas:**
-  1. Forzar CRLF en `.gitattributes` para los JSON del tokenizador y checkpoints: perpetúa dependencia de Windows y rompe herramientas estándar de Linux/Colab.
+  1. Forzar CRLF en `.gitattributes` para los JSON del tokenizador y checkpoints: perpetúa dependencia de Windows y rompe herramientas estándar de Linux/Kaggle.
   2. Normalizar saltos de línea dinámicamente solo al calcular el SHA-256 en lectura: oculta discrepancias entre el hash del archivo real en disco (`sha256sum`) y el declarado en `checksums.json`.
-  3. **Canonicidad estricta LF (`newline="\n"`) en toda escritura de artefactos JSON/texto + `.gitattributes` fijando `text eol=lf` para artefactos/código/configs + regeneración auditable de `artifacts/tokenizer/ciryn_tok_v1/checksums.json` bajo LF (preservando sin cambios los bytes lógicos de `tokenizer.json` y `special_tokens.json`):** garantiza que `sha256sum` nativo del sistema operativo coincida bit a bit en Windows, macOS y Linux/Colab.
-- **Decisión propuesta:** Adoptar la Alternativa 3 en Fase 16:
+  3. **Canonicidad estricta LF (`newline="\n"`) en toda escritura de artefactos JSON/texto + `.gitattributes` fijando `text eol=lf` para artefactos/código/configs + regeneración auditable de `artifacts/tokenizer/ciryn_tok_v1/checksums.json` bajo LF (preservando sin cambios los bytes lógicos de `tokenizer.json` y `special_tokens.json`):** garantiza que `sha256sum` nativo del sistema operativo coincida bit a bit en Windows, macOS y Linux/Kaggle.
+- **Decisión aprobada (`2026-12-19`):** Adoptar la Alternativa 3 en Fase 16:
   - Fijar reglas explícitas en `.gitattributes` (`*.json`, `*.yaml`, `*.yml`, `*.py`, `*.md`, `*.txt` con `text eol=lf`; mantener `*.bat text eol=crlf`).
   - Actualizar `src/ciryn/tokenizer/trainer.py`, `src/ciryn/training/checkpoint.py` (`config_resolved.json`, `checksums.json`, `latest.txt`) y demás escritores de manifiestos para usar siempre `newline="\n"`.
   - Regenerar `artifacts/tokenizer/ciryn_tok_v1/checksums.json` bajo LF documentando explícitamente la transición en el registro de incidencias (sin alterar `tokenizer.json` ni los releases históricos archivados).
-- **Consecuencias:** Eliminación total de fallos falsos de corrupción SHA-256 entre Colab (Linux), macOS y Windows; trazabilidad exacta entre checkpoints entrenados en Colab y verificación local en Windows.
+- **Consecuencias:** Eliminación total de fallos falsos de corrupción SHA-256 entre Kaggle (Linux), macOS y Windows; trazabilidad exacta entre checkpoints entrenados en Kaggle y verificación local en Windows.
 
 ---
 
@@ -38,7 +38,7 @@ Este documento registra las decisiones técnicas y arquitectónicas aprobadas pa
 | `CIRYN-1-Small` *(actual)* | 8 | 256 | 4 | 4 | 704 | 512 | `4,194,304` (`39.49 %`) | `6,426,880` | `10,621,184` | Referencia CPU actual |
 | `CIRYN-1-Exp` *(existente)* | 12 | 512 | 8 | 2 | 1408 | 1024 | `8,388,608` (`19.87 %`) | `33,829,376` | `42,217,984` | Óptima (múltiplos de 64/128), pero < 50M |
 | Candidato `14L` | 14 | 512 | 8 | 2 | 1408 | 1024 | `8,388,608` (`17.53 %`) | `39,467,520` | `47,856,128` | Óptima, pero queda por debajo de 50M (`47.86M`) |
-| **Candidato `15L` *(Recomendado)*** | **15** | **512** | **8** | **2** | **1408** | **1024** | **`8,388,608` (`16.55 %`)** | **`42,286,592`** | **`50,675,200`** | **Óptima: `d=512`, `h=8`, `kv=2`, `hd=64`, `d_ff=1408` (`22×64` / `11×128`)** |
+| **Candidato `15L` *(Aprobado)*** | **15** | **512** | **8** | **2** | **1408** | **1024** | **`8,388,608` (`16.55 %`)** | **`42,286,592`** | **`50,675,200`** | **Óptima: `d=512`, `h=8`, `kv=2`, `hd=64`, `d_ff=1408` (`22×64` / `11×128`)** |
 | Candidato `16L` | 16 | 512 | 8 | 2 | 1408 | 1024 | `8,388,608` (`15.68 %`) | `45,105,664` | `53,494,272` | Óptima, pero incrementa ~5.6 % FLOPs/tokens Chinchilla sobre `15L` |
 | Candidato `12L / d576` | 12 | 576 | 9 | 3 | 1536 | 1024 | `9,437,184` (`18.18 %`) | `42,481,728` | `51,918,912` | **Menos óptima:** `n_heads=9` y `d=576` (`9×64`) rompen alineación de potencias de 2 en SDPA/tiling de T4 y gastan `+1.05M` en embeddings con menos profundidad |
 
@@ -51,11 +51,11 @@ Este documento registra las decisiones técnicas y arquitectónicas aprobadas pa
 
 ## ADR-012: Motor de Entrenamiento Portátil para Kaggle Solo `2× NVIDIA T4` (`FP16 + GradScaler`) y CPU FP32 Local (Fase 17)
 - **Estado:** **Aprobada por el equipo el 2026-12-19 (`#1 A`, `#2 C`, `#3 C`, `#4 A`, `#5 B`, `#7 A`, `#12 B`, `#17 A`)**
-- **Contexto:** El código actual (`schema.py:56-57`, `trainer.py`, `sft_trainer.py`, `checkpoint.py`, `dataset.py`, `loader.py`) opera únicamente en CPU FP32. Por acuerdo del equipo (**`#17 A`: solo `2× T4`**), el entorno GPU objetivo de entrenamiento es exclusivamente **Kaggle Notebooks (`GPU T4 x2`, `~30 h/semana` por cuenta, sesiones en segundo plano de hasta `12 h` mediante *Save & Run All*, con tope de `20 GB` persistentes en `/kaggle/working` y datos montados solo lectura en `/kaggle/input/`)**, manteniendo **CPU FP32 local** para inferencia, pruebas unitarias y desarrollo. Las tarjetas **NVIDIA T4 (arquitectura Turing, compute capability `sm_75`, 16 GB VRAM por GPU)** no cuentan con Tensor Cores BF16 nativos (introducidos en Ampere `sm_80`), por lo que se adopta **`FP16 + torch.amp.GradScaler` (`#4 A`)**.
+- **Contexto:** El código actual (`schema.py:56-57`, `trainer.py`, `sft_trainer.py`, `checkpoint.py`, `dataset.py`, `loader.py`) opera únicamente en CPU FP32. Por acuerdo del equipo (**`#17 A`: solo `2× T4`**), el entorno GPU objetivo de entrenamiento es exclusivamente **Kaggle Notebooks (`GPU T4 x2`, `~30 h/semana` por cuenta, sesiones en segundo plano de hasta `12 h` mediante *Save & Run All*, con tope de `20 GB` persistentes en `/kaggle/working` y datos montados solo lectura en `/kaggle/input/`)**, manteniendo **CPU FP32 local** para inferencia, pruebas unitarias y desarrollo. Las tarjetas **NVIDIA T4 (arquitectura Turing, compute capability `sm_75`, 16 GB VRAM por GPU)** aceleran FP16 con sus Tensor Cores, por lo que se adopta **`FP16 + torch.amp.GradScaler` (`#4 A`)**.
 - **Alternativas evaluadas:**
   1. Entrenar en FP32 puro en GPU T4: desperdicia los Tensor Cores FP16 de Turing y duplica el consumo de VRAM en activaciones.
-  2. Usar BF16 en T4: emulado sin aceleración nativa en `sm_75`, degradando rendimiento y estabilidad.
-  3. **Motor unificado con `FP16 + GradScaler` (`#4 A`) y DDP vía `torchrun` enfocado exclusivamente en `2× T4` (`#17 A`), con prueba previa en Kaggle antes de A1/B1 (`#1 A`), ensayo B3 corto de 1–2 h (`#12 B`), mezcla en línea por secuencia (`#5 B`), sin máscara de documento (`#7 A`), respaldo triple Kaggle + Google Drive + Hugging Face privado (`#2 C`), Capa 1 con plazo de borrado (`#3 C`) y compatibilidad íntegra en CPU FP32 local.**
+  2. **Descartado:** usar BF16 en T4, sin aceleración nativa en `sm_75`.
+  3. **Motor unificado con `FP16 + GradScaler` (`#4 A`) y DDP vía `torchrun` enfocado exclusivamente en `2× T4` (`#17 A`), con prueba previa en Kaggle antes de A1/B1 (`#1 A`), ensayo B3 corto de 1–2 h (`#12 B`), mezcla en línea por secuencia (`#5 B`), sin máscara de documento (`#7 A`), respaldo triple Kaggle + Google Drive + Hugging Face privado (`#2 C`), Capa 1: textos originales crudos conservados con plazo de borrado (`#3 C`) y compatibilidad íntegra en CPU FP32 local.**
 - **Decisión aprobada (`2026-12-19`):** Adoptar la Alternativa 3 con los siguientes invariantes de ingeniería obligatorios:
   1. **Orden estricto de actualización `FP16 + GradScaler` (`#4 A`) en `trainer.py` (y `sft_trainer.py`):**
      - `with torch.amp.autocast(device_type="cuda", dtype=torch.float16, enabled=use_amp): ...`
@@ -70,10 +70,10 @@ Este documento registra las decisiones técnicas y arquitectónicas aprobadas pa
      - Recorrido secuencial barajado por época sin reemplazo (corrigiendo `L-13`, cobertura 100 % del corpus) con **mezcla en línea por secuencia (`#5 B`)** y **sin máscara de documento (`#7 A`)**.
      - Particionado determinista por `rank` y `world_size` para garantizar que ambos ranks en `2× T4` **nunca consuman las mismas ventanas**.
      - Uso de `.pin_memory()` en tensores CPU cuando el destino es CUDA y transferencia `.to(device, non_blocking=True)`.
-  4. **Checkpoints atómicos GPU/CPU, respaldo triple (`#2 C`), Capa 1 con plazo de borrado (`#3 C`) y telemetría VRAM:**
+  4. **Checkpoints atómicos GPU/CPU, respaldo triple (`#2 C`), Capa 1: textos originales crudos conservados con plazo de borrado (`#3 C`) y telemetría VRAM:**
      - Guardar en `trainer_state.pt` los estados de `scaler.state_dict()`, RNG CUDA, RNG CPU, época y cursor del sampler determinista, además de pesos `.safetensors` y `config_resolved.json` en LF (`ADR-010`).
      - Separar explícitamente la ruta de lectura en `--resume` (`/kaggle/input/<notebook-output-previo>/` en modo solo lectura) de la ruta de escritura `--checkpoint-root` (`/kaggle/working/checkpoints/`), y aplicar **rotación automática estricta (`keep_last_k = 2..3` + `best/`)** para permanecer siempre por debajo del límite de `20 GB` persistentes de `/kaggle/working`.
-     - Mantener **respaldo triple en Kaggle + Google Drive + Hugging Face privado (`#2 C`)** para hitos/releases verificados por SHA-256, y gestionar temporales/staging de **Capa 1 con plazo de borrado explícito (`#3 C`)**.
+     - Mantener **respaldo triple en Kaggle + Google Drive + Hugging Face privado (`#2 C`)** para hitos/releases verificados por SHA-256, y aplicar a los datos la **Capa 1: textos originales crudos conservados con plazo de borrado (`#3 C`)**.
      - Registrar en cada log/eval telemetría real de VRAM (`torch.cuda.memory_allocated`, `torch.cuda.max_memory_allocated`, `torch.cuda.memory_reserved`, `torch.cuda.max_memory_reserved`) junto al RSS del proceso.
 - **Consecuencias:** Permite entrenar `CIRYN-1-Base-50M` en **solo `2× T4` en Kaggle (`#17 A`)** con validación previa (`#1 A`, `#12 B`), respaldo triple (`#2 C`) y control de almacenamiento (`#3 C`), manteniendo `100 %` operativa la ruta CPU FP32 en portátiles locales.
 
@@ -88,7 +88,7 @@ Este documento registra las decisiones técnicas y arquitectónicas aprobadas pa
   3. **ETL (`#9 A`):** Implementación del pipeline ETL en **Python + PyArrow**.
   4. **Deduplicación (`#8 A+C`):** Conservar el primer documento encontrado + **confirmar similitud** antes de descartar candidatos de MinHash LSH.
   5. **PII (`#10 B+C`):** Enmascaramiento de PII con **validación + contexto** y **política específica por fuente**.
-  6. **Mezcla y ciclo de temporales (`#5 B`, `#3 C`):** **Mezcla en línea por secuencia (`#5 B`)** en el entrenamiento y **Capa 1 (temporales/staging) con plazo explícito de borrado (`#3 C`)**.
+  6. **Mezcla y Capa 1 (`#5 B`, `#3 C`):** **Mezcla en línea por secuencia (`#5 B`)** en el entrenamiento y **Capa 1: textos originales crudos conservados con plazo de borrado (`#3 C`)**.
   7. **Separación de etapas (`#13 B`):** **Preentrenamiento y SFT v2 por separado** (no mezclar datos conversacionales SFT dentro del preentrenamiento base).
 - **Decisión aprobada (`2026-12-19`):**
   - Mantener el formato `np.uint16` `memmap` tokenizado con `CIRYN-Tok-v1` (`ADR-004`, `ADR-011`, `#15 A`) y fijación obligatoria de `revision` SHA en `src/ciryn/data/ingest.py`, con descontaminación 13-gramas (`0` fuga frente a `val`/`test` y `CIRYN-Eval-Blind-v1`).

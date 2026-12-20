@@ -33,21 +33,21 @@ Incorporar el perfil arquitectónico **`CIRYN-1-Base-50M`** (`50,675,200` parám
 ## 5. Actividades, 6. Tareas y 7. Subtareas
 - **Act. 17.1 — Perfil `CIRYN-1-Base-50M` y Esquema Multi-Dispositivo (Obligatoria)**
   - **T17.1.1:** Crear `configs/model/base_50m.yaml` (`n_layers=15, d_model=512, n_heads=8, n_kv_heads=2, d_ff=1408, max_seq_len=1024`) y añadir prueba unitaria verificando exactamente `50,675,200` parámetros (`42,286,592` no-embedding), causalidad estricta, GQA y equivalencia KV-cache.
-  - **T17.1.2:** Extender `HardwareConfig` y `TrainingConfig` en `src/ciryn/config/schema.py` para aceptar `device: Literal["cpu", "cuda", "auto"]`, `dtype: Literal["float32", "float16", "bfloat16"]`, `use_grad_scaler: bool`, `ddp_enabled: bool`, `pin_memory: bool`, `sampler_mode: Literal["sequential_epoch", "random"]` y `target_effective_batch_tokens: int | None` (para ajustar `grad_accum_steps` automáticamente en fallback `2× T4 → 1× T4`).
-  - **T17.1.3:** Verificar que `pyproject.toml` mantenga intacta la instalación local CPU y documente el comando exacto de instalación en Google Colab reutilizando el PyTorch CUDA preinstalado en el entorno Colab.
+  - **T17.1.2:** Extender `HardwareConfig` y `TrainingConfig` en `src/ciryn/config/schema.py` para aceptar `device: Literal["cpu", "cuda", "auto"]`, `dtype: Literal["float32", "float16"]`, `use_grad_scaler: bool`, `ddp_enabled: bool`, `pin_memory: bool`, `sampler_mode: Literal["sequential_epoch", "random"]` y `target_effective_batch_tokens: int | None` (para calcular `grad_accum_steps` según el batch efectivo en `2× T4`).
+  - **T17.1.3:** Verificar que `pyproject.toml` mantenga intacta la instalación local CPU y documente el comando exacto de instalación en Kaggle reutilizando el PyTorch CUDA preinstalado en el entorno.
 - **Act. 17.2 — `MemmapDataset` Rank-Aware, Secuencial y `pin_memory` (Obligatoria)**
   - **T17.2.1:** Implementar en `src/ciryn/training/dataset.py` un iterador/sampler determinista por época que baraje índices de ventana no solapados (100 % cobertura del corpus por época, resolviendo `L-13`) con estado serializable (`epoch`, `cursor`, `permutation_seed`).
   - **T17.2.2:** Implementar particionado estricto por `(rank, world_size)` (e.g., `indices[rank::world_size]`) garantizando `0` solapamiento de ventanas entre ranks en `2× T4` DDP.
   - **T17.2.3:** Añadir soporte opcional `pin_memory=True` en `get_batch_at_starts()` y transferencia `.to(device, non_blocking=True)` en el bucle de entrenamiento cuando el dispositivo es CUDA.
 - **Act. 17.3 — Motor `CIRYNTrainer` DDP FP16 + `GradScaler`, Checkpoints y Telemetría VRAM (Obligatoria)**
-  - **T17.3.1:** Integrar detección de `DDP` (`torch.distributed.init_process_group("nccl")` cuando `WORLD_SIZE > 1`) y fallback limpio a `1× T4` (o CPU FP32 si no hay CUDA), preservando idéntico batch efectivo de tokens/paso.
+  - **T17.3.1:** Integrar detección de `DDP` (`torch.distributed.init_process_group("nccl")` cuando `WORLD_SIZE > 1`) para entrenar solo en `2× T4` (`#17 A`), conservando CPU FP32 local para pruebas e inferencia.
   - **T17.3.2:** Implementar el bucle AMP FP16 en `trainer.py` con el orden exacto obligatorio:
     1. `autocast("cuda", dtype=torch.float16)` en forward,
     2. `scaler.scale(out.loss / grad_accum_steps).backward()` bajo `model.no_sync()` en los primeros `grad_accum_steps - 1` micro-pasos,
     3. **`scaler.unscale_(self.optimizer)` ANTES de `self._compute_grad_norm()` (`clip_grad_norm_`)**,
     4. `scaler.step(self.optimizer)` y `scaler.update()`.
   - **T17.3.3:** Añadir telemetría VRAM en `trainer.py` (`vram_allocated_mb`, `vram_max_allocated_mb`, `vram_reserved_mb`, `vram_max_reserved_mb` usando `torch.cuda.max_memory_allocated()` y `max_memory_reserved()`), registrada en `metrics.jsonl`, logs de consola y resumen final junto a `peak_rss_mb`.
-  - **T17.3.4:** Actualizar `src/ciryn/training/checkpoint.py` (`format_version = "ciryn_ckpt_v2"` retrocompatible en lectura con `v1`) para guardar/restaurar `scaler_state_dict`, `cuda_rng_state` y estado del sampler secuencial, ejecutando guardado atómico exclusivamente en `rank == 0`, imponiendo rotación automática (`keep_last_k = 2..3` + `best/`) para no exceder los `20 GB` de `/kaggle/working`, y permitiendo `--resume` desde un directorio de **solo lectura** (e.g. `/kaggle/input/<notebook-output-previo>/`) mientras se escribe en `/kaggle/working/checkpoints/` (o en Google Drive en modo Colab).
+  - **T17.3.4:** Actualizar `src/ciryn/training/checkpoint.py` (`format_version = "ciryn_ckpt_v2"` retrocompatible en lectura con `v1`) para guardar/restaurar `scaler_state_dict`, `cuda_rng_state` y estado del sampler secuencial, ejecutando guardado atómico exclusivamente en `rank == 0`, imponiendo rotación automática (`keep_last_k = 2..3` + `best/`) para no exceder los `20 GB` de `/kaggle/working`, y permitiendo `--resume` desde un directorio de **solo lectura** (e.g. `/kaggle/input/<notebook-output-previo>/`) mientras se escribe en `/kaggle/working/checkpoints/`.
   - **T17.3.5:** Actualizar `src/ciryn/inference/loader.py` para aceptar `device` configurable (`cpu` por defecto, `cuda` opcional) sin romper pruebas existentes.
 - **Act. 17.4 — Prueba Previa en Kaggle (`#1 A`) y Ensayo B3 Corto de 1–2 h (`#12 B`) en Solo `2× T4` (`EXP-17-BENCH-50M-GPU`) (Obligatoria)**
   - **T17.4.1:** Ejecutar **prueba previa en Kaggle antes de A1/B1 (`#1 A`)** verificando entorno `2× T4`, lectura en `/kaggle/input/`, paridad numérica CPU FP32 vs GPU `FP16 + GradScaler` (`#4 A`) y ausencia de divergencias.
@@ -57,27 +57,27 @@ Incorporar el perfil arquitectónico **`CIRYN-1-Base-50M`** (`50,675,200` parám
 ## 8. Dependencias
 - Cierre aprobado de **Fase 16** (canonicidad LF en `checkpoint.py`, `checksums.json`, `test_environment.py` portable y CI).
 - Aprobación del equipo el `2026-12-19` de `ADR-011`, `ADR-012` y este `PLAN_FASE_17` (versión objetivo `v0.2` en rama `features`).
-- **Nota de paralelismo:** No depende de Fase 18; la prueba previa `#1 A` y el benchmark `EXP-17-*` pueden ejecutarse con `dataset_v1` o un split de verificación mientras Owen construye `dataset_v2` en Fase 18.
+- **Nota de paralelismo:** No depende de Fase 18; la prueba previa `#1 A` se ejecuta primero, con `dataset_v1` o un split de verificación, y el benchmark `EXP-17-*` puede usar esos mismos datos mientras Owen construye `dataset_v2` en Fase 18.
 
 ## 9. Orden de Ejecución
-`Act. 17.1 (base_50m.yaml + schema) → Act. 17.2 (MemmapDataset mezcla en línea #5 B + rank-aware/pin_memory) → Act. 17.3 (CIRYNTrainer solo 2× T4 #17 A + FP16 GradScaler #4 A + VRAM + checkpoint v2 + respaldo triple #2 C) → Pruebas CPU locales y CI → Act. 17.4 (Prueba previa Kaggle #1 A + Ensayo B3 corto 1–2 h #12 B + cierre Regla 19)`.
+`T17.4.1 (Prueba previa Kaggle #1 A, con una adaptación mínima del código) → Act. 17.1 (base_50m.yaml + schema) → Act. 17.2 (MemmapDataset mezcla en línea #5 B + rank-aware/pin_memory) → Act. 17.3 (CIRYNTrainer solo 2× T4 #17 A + FP16 GradScaler #4 A + VRAM + checkpoint v2 + respaldo triple #2 C) → Pruebas CPU locales y CI → T17.4.2 y T17.4.3 (Ensayo B3 corto 1–2 h #12 B + registro) → Cierre Regla 19`.
 
 ## 10. Tecnologías y Herramientas
 PyTorch (CUDA en **Kaggle Notebooks solo `GPU T4 x2` `#17 A`** sobre `NVIDIA T4 sm_75` + CPU FP32 local para inferencia/tests), `torch.amp.autocast`, `torch.amp.GradScaler` (`#4 A`), `torch.distributed` (`torchrun`, `nccl`), `safetensors`, `numpy` (`memmap` solo lectura en `/kaggle/input/`), `psutil`, respaldo triple **Kaggle + Google Drive + Hugging Face privado (`#2 C`)**, `pytest`, `ruff`, `mypy`.
 
 ## 11. Archivos y Módulos Involucrados
 - Nuevo perfil: `configs/model/base_50m.yaml`, `configs/train/pretrain_base_50m_gpu.yaml` *(configuración base ajustable tras `EXP-17-*`)*.
-- Código fuente: `src/ciryn/config/schema.py`, `src/ciryn/training/{dataset,trainer,checkpoint,optim}.py`, `src/ciryn/inference/loader.py`, `scripts/train_pretrain.py`, `scripts/benchmark_gpu_50m.py` (o equivalente para Kaggle/Colab).
+- Código fuente: `src/ciryn/config/schema.py`, `src/ciryn/training/{dataset,trainer,checkpoint,optim}.py`, `src/ciryn/inference/loader.py`, `scripts/train_pretrain.py`, `scripts/benchmark_gpu_50m.py` (o equivalente para Kaggle).
 - Pruebas y documentación: `tests/test_model.py`, `tests/test_training.py`, `tests/test_checkpoint.py`, `tests/test_dataset.py`, `Documentacion/01_Arquitectura/ARQUITECTURA_MODELO_CIRYN_1.md`, `Documentacion/04_Entrenamiento/ESPECIFICACION_ENTRENAMIENTO.md`, `Documentacion/06_Registro_de_Experimentos/REGISTRO_EXPERIMENTOS.md`, `INFORME_CIERRE_FASE_17.md`.
 
 ## 12. Estrategia de Implementación
-Diseño estrictamente portable y retrocompatible: todas las configuraciones de `CIRYN-1-Small` en CPU FP32 continúan funcionando sin cambios. Las rutas CUDA/FP16/DDP se aíslan tras comprobaciones explícitas de dispositivo y `world_size`, con tests unitarios en CPU que validan la lógica de particionado `rank`, el cálculo de `grad_accum_steps` en fallback y la serialización de checkpoints `v2`, complementados con pruebas reales en Colab T4.
+Diseño estrictamente portable y retrocompatible: todas las configuraciones de `CIRYN-1-Small` en CPU FP32 continúan funcionando sin cambios. Las rutas CUDA/FP16/DDP se aíslan tras comprobaciones explícitas de dispositivo y `world_size`, con tests unitarios en CPU que validan la lógica de particionado `rank`, el cálculo de `grad_accum_steps` y la serialización de checkpoints `v2`, complementados con pruebas reales en Kaggle `2× T4`.
 
 ## 13. Pruebas Previstas
 1. `tests/test_model.py`: conteo exacto `50,675,200` parámetros (`42,286,592` no-embedding), causalidad estricta a `T = 1024`, GQA 4:1, paridad con/sin KV-cache.
 2. `tests/test_dataset.py`: cobertura del 100 % de ventanas en una época sin repetición, intersección vacía entre ventanas asignadas a `rank=0` y `rank=1` en `world_size=2`, y reanudación exacta del cursor tras serialización.
-3. `tests/test_training.py` y `tests/test_checkpoint.py`: verificación de orden `unscale_` antes de `clip_grad_norm_` (mediante *spy/mock* en CPU y prueba real en T4), cálculo de `grad_accum_steps` en fallback `2× → 1×`, guardado/carga `ciryn_ckpt_v2` (con `scaler_state_dict`, LF canónico, SHA-256, rotación `keep_last_k` y `--resume` desde ruta de solo lectura a ruta de escritura distinta), y lectura retrocompatible de checkpoints `v1`.
-4. Ejecución real en GPU T4 (`EXP-17-BENCH-50M-GPU`): humo en Kaggle `2× T4` y fallback `1× T4` (Kaggle/Colab), registro real de VRAM (`max_memory_allocated` / `reserved`), verificación de uso de disco `< 20 GB` en `/kaggle/working` y reanudación desde output previo de solo lectura.
+3. `tests/test_training.py` y `tests/test_checkpoint.py`: verificación de orden `unscale_` antes de `clip_grad_norm_` (mediante *spy/mock* en CPU y prueba real en T4), cálculo de `grad_accum_steps` según `target_effective_batch_tokens`, guardado/carga `ciryn_ckpt_v2` (con `scaler_state_dict`, LF canónico, SHA-256, rotación `keep_last_k` y `--resume` desde ruta de solo lectura a ruta de escritura distinta), y lectura retrocompatible de checkpoints `v1`.
+4. Ejecución real en GPU T4 (`EXP-17-BENCH-50M-GPU`): humo en Kaggle `2× T4`, registro real de VRAM (`max_memory_allocated` / `reserved`), verificación de uso de disco `< 20 GB` en `/kaggle/working` y reanudación desde output previo de solo lectura.
 
 ## 14. Criterios de Aceptación
 1. `CIRYN-1-Base-50M` instanciado y verificado con `50,675,200` parámetros exactos y `0` errores en pruebas de causalidad/KV-cache.
@@ -91,16 +91,16 @@ Diseño estrictamente portable y retrocompatible: todas las configuraciones de `
 - **R17.1 (OOM en 16 GB VRAM de T4):** A `T = 1024` y `50.68M` parámetros, un `micro_batch_size` excesivo puede agotar los 16 GB VRAM (especialmente en las activaciones de `lm_head` `[B, T, 16384]`).
 - **R17.2 (Inestabilidad numérica FP16 en Turing `sm_75`):** Overflow de gradientes en pasos iniciales o en `RMSNorm`/SDPA si no se mantiene precisión FP32 interna donde corresponde.
 - **R17.3 (Agotamiento de los `20 GB` persistentes en `/kaggle/working` o cuota semanal `~30 h` en Kaggle):** Acumular checkpoints sin rotación llena `/kaggle/working` y aborta el *Save & Run All*.
-- **R17.4 (Indisponibilidad de `2× T4` o cuello de botella I/O en modo fallback Colab):** En Colab la sesión puede asignar `1× T4` y leer `train.bin` directo desde Drive montado degradaría el I/O.
+- **R17.4 (Indisponibilidad de `2× T4` o cuello de botella I/O en Kaggle):** Kaggle puede tardar en asignar `GPU T4 x2`, y una lectura lenta de `train.bin` dejaría las GPU en espera.
 
 ## 16. Plan de Contingencia
 - **Ante R17.1:** Escalar `micro_batch_size` de forma progresiva desde `1` o `2` en `EXP-17-*`, activar *gradient checkpointing* opcional por bloque si se requiere, y mantener `lm_head` / `cross_entropy` bajo control de VRAM monitorizado.
-- **Ante R17.2:** Verificar que `RMSNorm` ya opera en FP32 interno (`src/ciryn/model/norm.py:21`), mantener `GradScaler` con `unscale_` previo al clipping y probar fallback temporal a `FP32` o *warmup* más largo si el factor de escala colapsa repetidamente.
-- **Ante R17.3:** Imponer rotación automática obligatoria (`keep_last_k = 2..3` + `best/`) en `/kaggle/working`, detener la sesión limpiamente antes del límite de `12 h` (`max_session_minutes`, e.g. margen de seguridad para cierre/guardado), y conmutar al fallback **Google Colab (`1×/2× T4`)** o segunda cuenta autorizada si se agota la cuota semanal de Kaggle.
-- **Ante R17.4:** En Kaggle leer directamente vía `np.memmap(..., mode="r")` desde el Kaggle Dataset privado montado en `/kaggle/input/`; en modo fallback Colab, activar automáticamente `1× T4` (mismo batch efectivo duplicando `grad_accum_steps`) y copiar `train.bin` al SSD efímero `/content/data/` antes de entrenar.
+- **Ante R17.2:** Verificar que `RMSNorm` ya opera en FP32 interno (`src/ciryn/model/norm.py:21`), mantener `GradScaler` con `unscale_` previo al clipping y probar un *warmup* más largo o una tasa de aprendizaje menor si el factor de escala colapsa repetidamente. Cambiar la precisión acordada (`#4 A`) requiere decisión del equipo.
+- **Ante R17.3:** Imponer rotación automática obligatoria (`keep_last_k = 2..3` + `best/`) en `/kaggle/working`, detener la sesión limpiamente antes del límite de `12 h` (`max_session_minutes`, e.g. margen de seguridad para cierre/guardado), y, si se agota la cuota semanal de Kaggle, esperar a su renovación o continuar con una segunda cuenta autorizada, siempre en `2× T4`.
+- **Ante R17.4:** En Kaggle leer directamente vía `np.memmap(..., mode="r")` desde el Kaggle Dataset privado montado en `/kaggle/input/`. Si `GPU T4 x2` no está disponible, reprogramar la sesión sin cambiar de hardware (`#17 A`).
 
 ## 17. Entregables
-`configs/model/base_50m.yaml`, motor `CIRYNTrainer` + `MemmapDataset` + `checkpoint.py` v2 con soporte `2× T4` DDP FP16 (Kaggle principal) / fallback `1×/2× T4` (Colab) / CPU FP32, rotación `<= 20 GB`, `--resume` desde solo lectura y telemetría VRAM, notebooks/scripts reproducibles para Kaggle y Colab, pruebas unitarias/integración verdes, reporte de calibración `EXP-17-BENCH-50M-GPU` e `INFORME_CIERRE_FASE_17.md`.
+`configs/model/base_50m.yaml`, motor `CIRYNTrainer` + `MemmapDataset` + `checkpoint.py` v2 con soporte `2× T4` DDP FP16 en Kaggle / CPU FP32 local, rotación `<= 20 GB`, `--resume` desde solo lectura y telemetría VRAM, notebooks/scripts reproducibles para Kaggle, pruebas unitarias/integración verdes, reporte de calibración `EXP-17-BENCH-50M-GPU` e `INFORME_CIERRE_FASE_17.md`.
 
 ## 18. Condiciones para Considerar Terminada la Fase
 Cumplimiento íntegro de los 13 pasos de la **Regla 19**, evidencia real medida en `EXP-17-BENCH-50M-GPU` sin métricas inventadas (Regla 10 y Regla 16), CI en verde tras `git push` y **aprobación humana explícita** antes de lanzar el preentrenamiento de Fase 19.

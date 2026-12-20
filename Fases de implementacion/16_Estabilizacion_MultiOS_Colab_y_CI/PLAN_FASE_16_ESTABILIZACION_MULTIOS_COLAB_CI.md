@@ -1,4 +1,4 @@
-# PLAN DE IMPLEMENTACIÓN — FASE 16: ESTABILIZACIÓN MULTI-OS PARA KAGGLE/COLAB Y CI BÁSICO (CAMINO CRÍTICO)
+# PLAN DE IMPLEMENTACIÓN — FASE 16: ESTABILIZACIÓN MULTI-OS PARA KAGGLE/LINUX Y CI BÁSICO (CAMINO CRÍTICO)
 ## CIRYN-1 Hito 2 (`CIRYN-1-Base-50M` / `v0.2` en rama `features`) — `Fases de implementacion/16_Estabilizacion_MultiOS_Colab_y_CI/`
 
 - **Estado:** **Aprobado por el equipo el 2026-12-19 (17 acuerdos cerrados en rama `features` — Reglas 3, 5 y 20)**
@@ -9,20 +9,20 @@
 ---
 
 ## 1. Identificación y Nombre de la Fase
-**FASE 16 — Estabilización Multi-OS para Google Colab/Linux, Canonicidad LF de Checksums y CI Básico (Camino Crítico).**
+**FASE 16 — Estabilización Multi-OS para Kaggle/Linux, Canonicidad LF de Checksums y CI Básico (Camino Crítico).**
 
 ## 2. Objetivo General
-Eliminar exclusivamente los bloqueos técnicos que hoy impiden clonar, instalar, probar y verificar checksums de **CIRYN-1** en **Google Colab (Linux)**, macOS y Windows con total portabilidad, estableciendo una red mínima de integración continua (CI) para habilitar inmediatamente el trabajo en paralelo de las **Fases 17 y 18**.
+Eliminar exclusivamente los bloqueos técnicos que hoy impiden clonar, instalar, probar y verificar checksums de **CIRYN-1** en **Kaggle (Linux)**, macOS y Windows con total portabilidad, estableciendo una red mínima de integración continua (CI) para habilitar inmediatamente el trabajo en paralelo de las **Fases 17 y 18**.
 
 ## 3. Objetivos Específicos
 1. Implementar la canonicidad estricta de finales de línea **LF (`newline="\n"`)** definida en **`ADR-010`**: fijar reglas en `.gitattributes`, corregir la escritura JSON en `src/ciryn/tokenizer/trainer.py:111` y `src/ciryn/training/checkpoint.py:150,159` (`config_resolved.json` y `checksums.json`), y regenerar `artifacts/tokenizer/ciryn_tok_v1/checksums.json` bajo LF sin alterar los bytes lógicos de `tokenizer.json`.
 2. Convertir en **imports perezosos (*lazy imports*)** las dependencias opcionales del extra `data` (`datasketch`, `datasets`) en `src/ciryn/data/` y `src/ciryn/tokenizer/` para que `pytest` recolecte y ejecute pruebas base sin exigir dependencias ajenas al entorno mínimo.
-3. Actualizar `tests/test_environment.py` para eliminar la aserción fija de Python `3.11` exacto (admitir Python `>= 3.11`, compatible con Colab `3.11`/`3.12`) y eliminar `assert torch.cuda.is_available() is False` (permitir entornos CPU y CUDA por igual).
+3. Actualizar `tests/test_environment.py` para eliminar la aserción fija de Python `3.11` exacto (admitir Python `>= 3.11`, compatible con la versión que ofrezca Kaggle) y eliminar `assert torch.cuda.is_available() is False` (permitir entornos CPU y CUDA por igual).
 4. Configurar un flujo de **CI básico** en `.github/workflows/ci.yml` que ejecute `ruff`, `mypy` y `pytest` en Linux y Windows en cada *push* y *pull request*.
 5. Añadir una verificación ligera de trazabilidad (`git status --porcelain`) en `ExperimentTracker` para registrar si un experimento se lanzó con árbol limpio o sucio sin bloquear pruebas de desarrollo.
 
 ## 4. Alcance
-- **Obligatorio (camino crítico para Colab):**
+- **Obligatorio (camino crítico para Kaggle):**
   - `.gitattributes` con `eol=lf` para código, configuraciones y artefactos JSON/YAML (preservando `*.bat text eol=crlf`).
   - Escritura con `newline="\n"` en `src/ciryn/tokenizer/trainer.py`, `src/ciryn/training/checkpoint.py` (`config_resolved.json`, `checksums.json`, `latest.txt`) y escritores de manifiestos de entrenamiento.
   - Regeneración auditable de `artifacts/tokenizer/ciryn_tok_v1/checksums.json` bajo LF (`ADR-010`) + registro de incidencia técnica en `Documentacion/07_Registro_de_Incidencias/`.
@@ -32,7 +32,7 @@ Eliminar exclusivamente los bloqueos técnicos que hoy impiden clonar, instalar,
   - Registro de estado `git_dirty` en `src/ciryn/training/tracker.py`.
 - **Opcional (solo si no retrasa Fases 17/18):**
   - Agregar job macOS a la matriz de CI si la cuota de GitHub Actions lo permite.
-- **Fuera de alcance (movido explícitamente a Fase 21 o parche independiente para no bloquear Colab):**
+- **Fuera de alcance (movido explícitamente a Fase 21 o parche independiente para no bloquear Kaggle):**
   - Correcciones de frontend (`frontend/src/components/{CirynApp,Sidebar,InspectorPanel}.tsx`), auditoría `npm audit` y prompts de inicio (`L-22`, `L-23`, `L-24`).
   - Creación de archivos legales `LICENSE` / `NOTICE` y limpieza de rutas personales o inconsistencias documentales históricas (`L-18`, `L-19`, `L-20`, `Lim 13`).
   - Corrección del manifiesto RAG de `v1.1.0-beta` (`L-02` / `Lim 2`) e ingesta `user_docs` (`L-06`), atendidos junto al paquete RAG en Fase 20 o Fase 21.
@@ -43,7 +43,7 @@ Eliminar exclusivamente los bloqueos técnicos que hoy impiden clonar, instalar,
   - **T16.1.1:** Actualizar `.gitattributes` declarando `text eol=lf` para `*.py`, `*.json`, `*.yaml`, `*.yml`, `*.md`, `*.txt`, `*.toml`, `*.sh` y conservando `*.bat text eol=crlf`.
   - **T16.1.2:** Corregir `src/ciryn/training/checkpoint.py` (líneas 150 y 159: `config_resolved.json` y `checksums.json`, además de `_atomic_write_text`) y `src/ciryn/tokenizer/trainer.py` (línea 111: `tokenizer_meta.json` y `checksums.json`) para escribir explícitamente con `encoding="utf-8", newline="\n"`.
   - **T16.1.3:** Normalizar `artifacts/tokenizer/ciryn_tok_v1/tokenizer_meta.json` a LF, regenerar `artifacts/tokenizer/ciryn_tok_v1/checksums.json` bajo LF verificando que `tokenizer.json` y `special_tokens.json` mantienen intacto su hash, y registrar la incidencia formal en `Documentacion/07_Registro_de_Incidencias/`.
-- **Act. 16.2 — Imports Perezosos y Portabilidad de Tests para Colab (Obligatoria)**
+- **Act. 16.2 — Imports Perezosos y Portabilidad de Tests para Kaggle (Obligatoria)**
   - **T16.2.1:** Refactorizar `src/ciryn/data/__init__.py` y `src/ciryn/tokenizer/__init__.py` (mediante `__getattr__` o importación diferida dentro de funciones que usen `datasketch`/`datasets`) para no romper `import ciryn` ni la recolección de `pytest` cuando `--extra data` no está instalado.
   - **T16.2.2:** Actualizar `tests/test_environment.py` para validar `sys.version_info >= (3, 11)` y aceptar tanto entornos CPU como entornos con CUDA disponible, sin exigir `torch.cuda.is_available() is False`.
   - **T16.2.3:** Añadir pruebas de regresión en `tests/test_checkpoint.py` y `tests/test_tokenizer.py` verificando ausencia de `\r\n` en archivos JSON generados y estabilidad de SHA-256 entre plataformas.
@@ -68,7 +68,7 @@ Python `>= 3.11`, `uv`, Git (`.gitattributes`), GitHub Actions (`ubuntu-latest`,
 - Pruebas y documentación: `tests/test_environment.py`, `tests/test_checkpoint.py`, `tests/test_tokenizer.py`, `Documentacion/07_Registro_de_Incidencias/`, `Documentacion/09_Informes_de_Fases/INFORME_CIERRE_FASE_16.md`.
 
 ## 12. Estrategia de Implementación
-Cambios quirúrgicos y mínimos enfocados estrictamente en desbloquear Google Colab (Linux) y garantizar paridad de hashes entre Colab y Windows. No alterar contratos públicos de inferencia, modelo ni entrenamiento en esta fase; todas las pruebas previas deben seguir pasando más las nuevas pruebas multi-OS.
+Cambios quirúrgicos y mínimos enfocados estrictamente en desbloquear Kaggle (Linux) y garantizar paridad de hashes entre Kaggle y Windows. No alterar contratos públicos de inferencia, modelo ni entrenamiento en esta fase; todas las pruebas previas deben seguir pasando más las nuevas pruebas multi-OS.
 
 ## 13. Pruebas Previstas
 1. `uv run ruff check src tests scripts` y `uv run mypy src` con `0` errores.
@@ -77,7 +77,7 @@ Cambios quirúrgicos y mínimos enfocados estrictamente en desbloquear Google Co
 4. Ejecución real del workflow `.github/workflows/ci.yml` en GitHub Actions sobre Linux (`ubuntu-latest`) y Windows (`windows-latest`).
 
 ## 14. Criterios de Aceptación
-1. `artifacts/tokenizer/ciryn_tok_v1/checksums.json` valida correctamente en Linux (Colab/CI) y Windows sin parches manuales, manteniendo intacto el SHA-256 de `tokenizer.json` (`7ae9dbf6…`).
+1. `artifacts/tokenizer/ciryn_tok_v1/checksums.json` valida correctamente en Linux (Kaggle/CI) y Windows sin parches manuales, manteniendo intacto el SHA-256 de `tokenizer.json` (`7ae9dbf6…`).
 2. `src/ciryn/training/checkpoint.py` escribe `config_resolved.json` y `checksums.json` con `newline="\n"` verificado por prueba automatizada.
 3. `tests/test_environment.py` pasa en entornos Python `>= 3.11`, tanto en CPU como con CUDA presente.
 4. Imports perezosos operativos sin errores de recolección de `pytest` en entorno sin `--extra data`.
