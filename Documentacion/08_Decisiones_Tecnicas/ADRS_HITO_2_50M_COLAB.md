@@ -22,12 +22,13 @@ Este documento registra las decisiones técnicas y arquitectónicas aprobadas pa
   3. Canonicidad estricta LF (`newline="\n"`) en toda escritura de artefactos JSON/texto + `.gitattributes` fijando `text eol=lf` para artefactos/código/configs + regeneración auditable de `artifacts/tokenizer/ciryn_tok_v1/checksums.json` bajo LF (preservando sin cambios los bytes lógicos de `tokenizer.json` y `special_tokens.json`): haría coincidir `sha256sum` nativo en Windows, macOS y Linux/Kaggle, pero modifica un artefacto histórico de `v1.1.0-beta`.
   4. **`.gitattributes` con `text eol=lf` + verificación SHA-256 tolerante a LF/CRLF solo en archivos de texto, conservando `checksums.json` intacto:** resuelve la portabilidad sin alterar artefactos históricos.
 - **Decisión aprobada (`2026-12-19`), implementada en el commit `4050659`:** Adoptar la Alternativa 4 en Fase 16:
-  - **Conservar intacto `artifacts/tokenizer/ciryn_tok_v1/checksums.json`**, incluido el hash CRLF `cc640732…` de `tokenizer_meta.json`, para no alterar un artefacto histórico de `v1.1.0-beta` (Regla 17). No se regenera.
+  - **Conservar intacto `artifacts/tokenizer/ciryn_tok_v1/checksums.json`**, incluido el hash CRLF `cc640732…` de `tokenizer_meta.json`, para no alterar un artefacto histórico congelado de `v1.1.0-beta` (Regla 17). No se regenera.
   - **Añadir reglas en `.gitattributes`:** `*.json`, `*.md`, `*.yaml` y `*.yml` con `text eol=lf`; `*.safetensors`, `*.pt`, `*.bin` y `*.sqlite` como `binary`; `*.bat` conserva `text eol=crlf`.
   - **Verificar con `verify_file_sha256`** (`src/ciryn/utils/integrity.py`):
     - Archivos de texto (`.json`, `.md`, `.yaml`, `.yml`): el hash registrado es válido si coincide con el contenido en modo raw, normalizado a LF o normalizado a CRLF.
     - Binarios y demás extensiones: raw estricto, sin normalización.
   - **Usar esa función** en la carga del tokenizador (`src/ciryn/tokenizer/wrapper.py`), en la verificación de checkpoints (`src/ciryn/training/checkpoint.py`) y en los scripts de auditoría y release.
+  - **Endurecer la escritura con `newline="\n"`** en `src/ciryn/training/checkpoint.py`: integrado en el commit `cc65f38`. `checkpoint.py` v2 (Fase 17) debe conservarlo.
 - **Consecuencias:**
   - Desaparecen los fallos falsos de corrupción por LF/CRLF entre Kaggle (Linux), macOS y Windows. Una corrupción real se sigue rechazando, según la prueba de regresión en `tests/test_tokenizer.py`.
   - Un `sha256sum` nativo sobre `tokenizer_meta.json` en LF devuelve `e65bcedf…`, distinto del `cc640732…` registrado. Es una diferencia esperada: la comprobación válida es `verify_file_sha256`.

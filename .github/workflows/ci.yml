@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, features]
   pull_request:
+    branches: [main, features]
 
 permissions:
   contents: read
@@ -36,6 +37,8 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
+          python-version: "3.11"
+      # El extra `dev` solo no basta: las pruebas importan tokenizers y FastAPI.
       - name: Instalar dependencias
         run: uv sync --frozen ${{ matrix.extras }}
       - name: Ruff
