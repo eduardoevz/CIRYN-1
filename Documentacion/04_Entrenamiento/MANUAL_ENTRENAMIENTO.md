@@ -230,7 +230,7 @@ PYTHONPATH=src torchrun --standalone --nproc_per_node=2 scripts/train.py \
 
 Para continuar en otra sesión, añade `--resume /kaggle/input/<salida-previa>/checkpoints/<EXP-ID>`. Usa el último checkpoint de esa carpeta, solo lee de ella y escribe en `--checkpoint-root`.
 
-- **Configuración provisional:** `pretrain_base_50m_gpu.yaml` sirve para el ensayo B3. El equipo fija los pasos, la tasa de aprendizaje y los hitos en `T19.1.1`.
+- **Configuración:** `pretrain_base_50m_gpu.yaml` tiene 15,259 pasos de 65,536 tokens: una pasada por los 1,000M tokens de entrenamiento de `dataset_v2`, sin contar validación y prueba, una rampa inicial de 763 pasos (5 %) y una tasa de aprendizaje máxima de `6e-4`, que baja hasta `6e-5`, según la decisión del equipo del 2026-12-20. Cuando exista `train.bin`, `max_steps` se ajusta a su número real de tokens (acuerdo 6) y la rampa vuelve a ser el 5 %. Siguen pendientes, para `T19.1.1`, los hitos. Con la velocidad medida en Kaggle, la corrida tardaría unas 7.4 horas (estimado).
 - **Precisión:** FP16 con `GradScaler`. Si un gradiente no es finito, ese paso se salta y se cuenta en `skipped_steps`. Tras 20 saltos seguidos, el entrenamiento se detiene con un error.
 - **Datos:** `sampler_mode: sequential_epoch` recorre todas las ventanas barajadas, sin repetir ninguna dentro de la época ni entre las dos GPU.
 - **Lote:** `target_effective_batch_tokens` fija los tokens por paso; la acumulación se calcula según el número de GPU.

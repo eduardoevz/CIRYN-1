@@ -2,8 +2,9 @@
 #   PYTHONPATH=src torchrun --standalone --nproc_per_node=2 scripts/train.py \
 #     --model-config configs/model/base_50m.yaml --config configs/train/pretrain_base_50m_gpu.yaml
 #
-# PROVISIONAL: sirve para el ensayo B3 (T17.4.2). El equipo fija max_steps, warmup_steps, la tasa
-# de aprendizaje y los hitos en T19.1.1, segun el tamano real de dataset_v2 (acuerdo 6).
+# Decision del equipo del 2026-12-20: 1,000M tokens de train en dataset_v2 (aparte de val y test),
+# warmup del 5 % y lr_max de 6e-4. Cuando exista train.bin, max_steps se ajusta a su numero real
+# (acuerdo 6) y warmup_steps vuelve a ser el 5 %. Siguen pendientes (T19.1.1): los hitos.
 hardware:
   device: "cuda"
   dtype: "float16"
@@ -17,13 +18,13 @@ training:
   tokenized_dir: "data/tokenized/v1"
   tokenizer_dir: "artifacts/tokenizer/ciryn_tok_v1"
   seq_len: 1024
-  micro_batch_size: 16  # por GPU: 11.3 de 14.56 GB en EXP-17-PREVIA-KAGGLE-001
+  micro_batch_size: 16  # por GPU: 12.6 de 14.56 GB reservados en EXP-17-MOTOR-KAGGLE-001
   target_effective_batch_tokens: 65536  # 2 GPU x 16 x 1024 x 2 micro-pasos
   sampler_mode: "sequential_epoch"
-  max_steps: 3509  # provisional: una pasada por los 230.0M tokens de dataset_v1
-  lr_max: 6.0e-4
-  lr_min: 6.0e-5
-  warmup_steps: 175
+  max_steps: 15259  # 15,259 x 65,536 = 1,000,013,824 tokens: una pasada por dataset_v2
+  lr_max: 6.0e-4  # equipo, 2026-12-20; probada estable en EXP-17-MOTOR-KAGGLE-001
+  lr_min: 6.0e-5  # 10 % de lr_max al final del coseno
+  warmup_steps: 763  # 5 % de max_steps (equipo, 2026-12-20)
   weight_decay: 0.1
   beta1: 0.9
   beta2: 0.95
