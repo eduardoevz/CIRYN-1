@@ -1,0 +1,8 @@
+$ uv run ciryn-chat --once Hola
+exit_code: 0
+elapsed_seconds: 0.81
+--- STDOUT ---
+¡Hola! Soy CIRYN-1, tu asistente experimental local desarrollado por CIRYS. ¿En qué puedo ayudarte?
+
+--- STDERR ---
+[CIRYN-1-small-v1.1.0-beta | finish=im_end | prompt=56 tok | gen=31 tok | TTFT=4.3 ms | 588.4 tok/s]
