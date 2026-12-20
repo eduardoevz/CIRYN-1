@@ -9,6 +9,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+import torch
+
 from ciryn.config.schema import ModelConfig
 from ciryn.model.transformer import CIRYNTransformer
 from ciryn.tokenizer.wrapper import CIRYNTokenizer
@@ -69,8 +71,15 @@ def load_inference_bundle(
     model_cfg: ModelConfig | None = None,
     verify_checksums: bool = True,
     num_threads: int = 4,
+    device: str = "cpu",
 ) -> tuple[CIRYNTransformer, CIRYNTokenizer, LoadedReleaseInfo]:
-    """Carga exclusivamente `.safetensors` + `CIRYN-Tok-v1` validando SHA-256 en CPU FP32."""
+    """Carga exclusivamente `.safetensors` + `CIRYN-Tok-v1` validando SHA-256, en FP32.
+
+    `device` es `"cpu"` por defecto; `"cuda"` usa la GPU si está disponible.
+    """
+    target = torch.device(device)
+    if target.type == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError(f"Se pidió device={device!r}, pero no hay GPU con CUDA disponible.")
     t0 = time.perf_counter()
     active_threads = configure_cpu_threads(num_threads)
 
@@ -114,6 +123,7 @@ def load_inference_bundle(
         expected_sha256=expected_model_sha,
     )
     actual_sha = expected_model_sha or _sha256_file(model_path)
+    model.to(target)
     model.eval()
     for param in model.parameters():
         param.requires_grad_(False)
@@ -143,7 +153,7 @@ def load_inference_bundle(
         tokenizer_sha256=str(tok_checks.get("tokenizer.json", "")),
         release_dir=str(rel),
         load_seconds=round(load_sec, 4),
-        device="cpu",
+        device=str(target),
         dtype="float32",
         num_threads=active_threads,
     )

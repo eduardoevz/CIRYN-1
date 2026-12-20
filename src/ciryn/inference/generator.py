@@ -121,6 +121,7 @@ class CIRYNGenerator:
     ) -> None:
         self.model = model
         self.model.eval()
+        self._device = next(model.parameters()).device
         self.tokenizer = tokenizer
         self.info = info
         self.use_prefix_cache = use_prefix_cache
@@ -173,7 +174,7 @@ class CIRYNGenerator:
             return cached
 
         with torch.inference_mode():
-            inp = torch.tensor([list(prefix_key)], dtype=torch.long)
+            inp = torch.tensor([list(prefix_key)], dtype=torch.long, device=self._device)
             out = self.model(inp, use_cache=True)
             assert out.past_key_values is not None
             computed: tuple[KVCache, ...] = tuple(out.past_key_values)
@@ -297,11 +298,13 @@ class CIRYNGenerator:
                             cached_kv = self._lookup_prefix_kv(prefix_key)
                             if cached_kv is not None:
                                 suffix_ids = p_ids[len(prefix_key) :]
-                                inp = torch.tensor([suffix_ids], dtype=torch.long)
+                                inp = torch.tensor(
+                                    [suffix_ids], dtype=torch.long, device=self._device
+                                )
                                 out = self.model(inp, past_key_values=cached_kv, use_cache=True)
                             else:
                                 # Prefill único en frío: extraer los primeros N tokens causales
-                                inp = torch.tensor([p_ids], dtype=torch.long)
+                                inp = torch.tensor([p_ids], dtype=torch.long, device=self._device)
                                 out = self.model(inp, use_cache=True)
                                 if out.past_key_values is not None:
                                     n_pre = len(prefix_key)
@@ -314,18 +317,20 @@ class CIRYNGenerator:
                                     )
                                     self._store_prefix_kv(prefix_key, sliced)
                         else:
-                            inp = torch.tensor([p_ids], dtype=torch.long)
+                            inp = torch.tensor([p_ids], dtype=torch.long, device=self._device)
                             out = self.model(inp, use_cache=True)
                     else:
-                        inp = torch.tensor([[generated_ids[-1]]], dtype=torch.long)
+                        inp = torch.tensor(
+                            [[generated_ids[-1]]], dtype=torch.long, device=self._device
+                        )
                         out = self.model(inp, past_key_values=past_kv, use_cache=True)
                     past_kv = out.past_key_values
                 else:
-                    inp = torch.tensor([context_ids], dtype=torch.long)
+                    inp = torch.tensor([context_ids], dtype=torch.long, device=self._device)
                     out = self.model(inp, use_cache=False)
 
                 next_id = self._select_next_token(
-                    out.logits[0, -1],
+                    out.logits[0, -1].cpu(),  # el muestreo y su semilla siempre van en CPU
                     context_ids=context_ids,
                     generated_ids=generated_ids,
                     params=params,

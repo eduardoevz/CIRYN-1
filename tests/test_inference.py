@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import threading
 from pathlib import Path
+from typing import Any
 
 import pytest
 import torch
@@ -323,6 +324,28 @@ def test_loader_detects_one_byte_corruption_and_loads_valid_release(tmp_path: Pa
     (rel_dir / "model.safetensors").write_bytes(bytes(raw))
     with pytest.raises(ValueError, match="Corrupción SHA-256"):
         load_inference_bundle(rel_dir, TOK_DIR, verify_checksums=True, num_threads=2)
+
+
+@pytest.mark.skipif(torch.cuda.is_available(), reason="Comprueba el error cuando no hay GPU")
+def test_loader_rejects_cuda_without_gpu(tmp_path: Path) -> None:
+    with pytest.raises(RuntimeError, match="no hay GPU"):
+        load_inference_bundle(tmp_path, TOK_DIR, device="cuda")
+
+
+def test_generator_keeps_tensors_on_model_device(monkeypatch: pytest.MonkeyPatch) -> None:
+    gen = _make_tiny_generator()
+    devices: set[str] = set()
+    original = gen.model.forward
+
+    def spy(input_ids: torch.Tensor, **kwargs: Any) -> Any:
+        devices.add(input_ids.device.type)
+        return original(input_ids, **kwargs)
+
+    monkeypatch.setattr(gen.model, "forward", spy)
+    prompt = gen.tokenizer.encode("Hola")
+    chunks = list(gen.stream_tokens(prompt, GenerationParams(max_new_tokens=5, temperature=0.0)))
+    assert devices == {"cpu"}
+    assert chunks[-1].is_final
 
 
 def test_min_p_filter_math_and_safeguards() -> None:
