@@ -15,6 +15,32 @@ from ciryn.tokenizer.wrapper import CIRYNTokenizer
 
 IGNORE_INDEX = -100
 
+# Repeticiones base por categoría curada (sft_v2). La categoría `identity` se controla
+# desde el YAML (`sft.identity_repeat_factor`); el resto permanece fijo.
+CATEGORY_REPEAT_BASE: dict[str, int] = {
+    "language_switch": 6,
+    "context_memory": 10,
+    "multi_turn": 6,
+    "ambiguous": 4,
+    "nonsense": 4,
+    "simple_instructions": 4,
+    "simple_qa": 4,
+}
+DEFAULT_CATEGORY_REPEAT = 2
+
+
+def identity_repeat_count(category: str, identity_repeat_factor: int, *, polish: bool) -> int:
+    """Repeticiones de una ficha curada: `identity` usa el factor del YAML; el perfil
+    `polish` lo reduce al 70 % con mínimo 2."""
+    if identity_repeat_factor < 1:
+        raise ValueError("identity_repeat_factor debe ser >= 1")
+    base = (
+        identity_repeat_factor
+        if category == "identity"
+        else CATEGORY_REPEAT_BASE.get(category, DEFAULT_CATEGORY_REPEAT)
+    )
+    return max(2, round(base * 0.7)) if polish else base
+
 
 @dataclass(frozen=True)
 class EncodedChatExample:

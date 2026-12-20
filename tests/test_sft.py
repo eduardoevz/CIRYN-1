@@ -305,3 +305,36 @@ def test_sft_v2_rag_context_masking_and_config_contract() -> None:
     decoded_sup = tok.decode(supervised_ids, skip_special_tokens=True)
     assert "RX-509" in decoded_sup
     assert "[Contexto local]" not in decoded_sup
+
+
+def test_identity_repeat_count_reads_factor_and_polish() -> None:
+    from ciryn.data.sft_dataset import identity_repeat_count
+
+    assert identity_repeat_count("identity", 3, polish=False) == 3
+    assert identity_repeat_count("identity", 2, polish=False) == 2
+    assert identity_repeat_count("identity", 3, polish=True) == 2
+    assert identity_repeat_count("simple_qa", 3, polish=False) == 4
+    assert identity_repeat_count("unknown_cat", 3, polish=False) == 2
+    with pytest.raises(ValueError):
+        identity_repeat_count("identity", 0, polish=False)
+
+
+def test_sft_v2_idrep3_config_and_identity_curated_mentions_ciryn() -> None:
+    cfg = load_project_config(
+        REPO_ROOT / "configs" / "base.yaml",
+        override_paths=(
+            REPO_ROOT / "configs" / "model" / "small_10m.yaml",
+            REPO_ROOT / "configs" / "sft" / "sft_small_v2_idrep3.yaml",
+        ),
+        env={},
+    )
+    assert cfg.sft is not None
+    assert cfg.sft.identity_repeat_factor == 3
+    path = REPO_ROOT / "data_curated" / "ciryn_identity_es_en.jsonl"
+    rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+    ident = [r for r in rows if r.get("category") == "identity"]
+    hits = sum(
+        any(m["role"] == "assistant" and "CIRYN" in m["content"] for m in r["messages"])
+        for r in ident
+    )
+    assert ident and hits / len(ident) >= 0.9

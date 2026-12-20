@@ -22,7 +22,7 @@ from ciryn.config import load_project_config
 from ciryn.data.cleaning import clean_text
 from ciryn.data.language import detect_document_language
 from ciryn.data.pii import mask_pii
-from ciryn.data.sft_dataset import encode_chat_example
+from ciryn.data.sft_dataset import encode_chat_example, identity_repeat_count
 from ciryn.evaluation.factual_eval import normalize_eval_text
 from ciryn.inference.chat_manager import format_rag_context_prompt
 from ciryn.tokenizer import CIRYNTokenizer
@@ -59,17 +59,6 @@ EN_UNANS_TEMPLATES: tuple[str, ...] = (
     "I cannot confirm that detail because it does not appear in the local context.",
     "The given excerpt does not mention that answer, so I prefer not to invent it.",
 )
-
-IDENTITY_REPEAT_V2: dict[str, int] = {
-    "identity": 12,
-    "language_switch": 6,
-    "context_memory": 10,
-    "multi_turn": 6,
-    "ambiguous": 4,
-    "nonsense": 4,
-    "simple_instructions": 4,
-    "simple_qa": 4,
-}
 
 
 def _norm_user_hash(messages: list[dict[str, str]]) -> str:
@@ -682,8 +671,7 @@ def main() -> int:
     conv_identity: list[dict[str, Any]] = []
     for rec in identity_unique.values():
         cat = str(rec.get("category", "simple_qa"))
-        base_rep = IDENTITY_REPEAT_V2.get(cat, 2)
-        rep = max(2, round(base_rep * 0.7)) if polish else base_rep
+        rep = identity_repeat_count(cat, sft_cfg.identity_repeat_factor, polish=polish)
         for _ in range(rep):
             conv_identity.append(copy.deepcopy(rec))
 
@@ -789,6 +777,8 @@ def main() -> int:
         "elapsed_seconds": round(time.perf_counter() - t0, 2),
         "seed": args.seed,
         "max_supervised_tokens": args.max_supervised_tokens,
+        "identity_repeat_factor": sft_cfg.identity_repeat_factor,
+        "profile": args.profile,
         "sources_licenses": {
             "sft_v1_stage2_core": (
                 "Apache 2.0 (OASST2/Aya) + CC BY-SA 3.0 (Dolly-15k) + Proprietary-CIRYN"
