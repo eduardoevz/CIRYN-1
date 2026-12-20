@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main, features]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: ${{ matrix.os }} (${{ matrix.deps }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            deps: completo
+            extras: --extra tokenizer --extra api --extra data --extra dev
+          - os: windows-latest
+            deps: completo
+            extras: --extra tokenizer --extra api --extra data --extra dev
+          # Comprueba que el proyecto funciona sin las dependencias opcionales de datos.
+          - os: ubuntu-latest
+            deps: sin extra data
+            extras: --extra tokenizer --extra api --extra dev
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - name: Instalar dependencias
+        run: uv sync --frozen ${{ matrix.extras }}
+      - name: Ruff
+        run: uv run --no-sync ruff check src tests scripts
+      - name: Mypy
+        run: uv run --no-sync mypy src
+      - name: Pytest
+        run: uv run --no-sync pytest -v
