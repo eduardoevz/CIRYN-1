@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import hashlib
+from array import array
+from collections.abc import Hashable
+from typing import Any
 
 from ciryn._optional import import_data_extra
 from ciryn.config.schema import DataDedupConfig
@@ -22,13 +25,23 @@ def _build_word_shingles(text: str, *, ngram_size: int, max_shingles: int) -> li
     return [" ".join(words[i : i + ngram_size]).encode("utf-8") for i in range(limit)]
 
 
+def _hash_shingles(shingles: list[bytes]) -> set[int]:
+    """Reduce cada shingle a un hash de 64 bits para no retener su texto."""
+    return {int.from_bytes(hashlib.blake2b(s, digest_size=8).digest(), "little") for s in shingles}
+
+
 class DocumentDeduplicator:
     """Deduplicador incremental en memoria acotada (exacta + MinHash LSH por idioma)."""
 
     def __init__(self, cfg: DataDedupConfig) -> None:
         datasketch = import_data_extra("datasketch", feature="La deduplicación MinHash")
         self._minhash_cls = datasketch.MinHash
+        self._lean_minhash_cls = datasketch.LeanMinHash
         self._cfg = cfg
+        # Firmas de los documentos aceptados; solo se llena la del modo configurado.
+        self._minhashes: dict[Hashable, object] = {}
+        self._shingle_hashes: dict[Hashable, array[int]] = {}
+        self.lsh_false_positives_avoided = 0
         self._exact_hashes: set[bytes] = set()
         self._lsh = datasketch.MinHashLSH(
             threshold=cfg.minhash_threshold,
@@ -50,10 +63,33 @@ class DocumentDeduplicator:
         if shingles:
             mh = self._minhash_cls(num_perm=self._cfg.minhash_num_perm)
             mh.update_batch(shingles)
-            if self._lsh.query(mh):
-                self._exact_hashes.add(digest)
-                return True, "near_dup"
+            mode = self._cfg.verify_similarity
+            hashed = _hash_shingles(shingles) if mode == "exact" else set()
+            candidates = self._lsh.query(mh)
+            if candidates:
+                if self._is_confirmed(candidates, mh, hashed):
+                    self._exact_hashes.add(digest)
+                    return True, "near_dup"
+                self.lsh_false_positives_avoided += 1
             self._lsh.insert(doc_id, mh)
+            if mode == "minhash":
+                self._minhashes[doc_id] = self._lean_minhash_cls(mh)
+            elif mode == "exact":
+                self._shingle_hashes[doc_id] = array("Q", hashed)
 
         self._exact_hashes.add(digest)
         return False, None
+
+    def _is_confirmed(self, candidates: list[Hashable], mh: Any, hashed: set[int]) -> bool:
+        """Indica si algún candidato de LSH alcanza el umbral según `verify_similarity`."""
+        threshold = self._cfg.minhash_threshold
+        if self._cfg.verify_similarity == "minhash":
+            return any(mh.jaccard(self._minhashes[c]) >= threshold for c in candidates)
+        if self._cfg.verify_similarity == "exact":
+            for candidate in candidates:
+                other = self._shingle_hashes[candidate]
+                shared = len(hashed.intersection(other))
+                if shared / (len(hashed) + len(other) - shared) >= threshold:
+                    return True
+            return False
+        return True

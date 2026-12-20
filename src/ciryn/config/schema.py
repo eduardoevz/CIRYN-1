@@ -215,6 +215,8 @@ class DataDedupConfig(BaseModel):
     minhash_max_shingles_per_doc: int = Field(default=500, ge=50, le=5000)
     decontam_ngram_size: int = Field(default=13, ge=5, le=25)
     decontam_index_stride: int = Field(default=6, ge=1, le=13)
+    # Confirmación de los candidatos de LSH antes de descartar (acuerdo #8 C).
+    verify_similarity: Literal["none", "minhash", "exact"] = "none"
 
 
 class DataPipelineConfig(BaseModel):

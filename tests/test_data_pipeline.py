@@ -331,6 +331,94 @@ def test_dedup_exact_and_minhash_near_duplicates() -> None:
     assert dedup.is_duplicate_and_add("d4", distinct) == (False, None)
 
 
+def _reference_shingles(text: str, n: int = 5) -> set[str]:
+    words = text.lower().split()
+    return {" ".join(words[i : i + n]) for i in range(len(words) - n + 1)}
+
+
+def _word_shingle_jaccard(a: str, b: str, n: int = 5) -> float:
+    """Jaccard exacto de referencia, calculado aparte del deduplicador."""
+    first, second = _reference_shingles(a, n), _reference_shingles(b, n)
+    return len(first & second) / len(first | second)
+
+
+def _dedup_cfg(mode: str) -> DataDedupConfig:
+    return DataDedupConfig(minhash_num_perm=64, minhash_threshold=0.80, verify_similarity=mode)  # type: ignore[arg-type]
+
+
+def _words(prefix: str, count: int) -> list[str]:
+    return [f"{prefix}{i}" for i in range(count)]
+
+
+# Par fijo que LSH propone como candidato pero cuyo Jaccard real no llega a 0.80.
+# `datasketch` usa semilla fija, así que el resultado es determinista.
+_FP_FIRST = " ".join(_words("base31x", 100))
+_FP_SECOND = " ".join(_words("base31x", 80) + _words("alt31x", 20))
+
+
+def test_dedup_verify_similarity_defaults_to_none_and_rejects_unknown() -> None:
+    assert DataDedupConfig().verify_similarity == "none"
+    for name in ("pretrain_v1.yaml", "anneal_v1.yaml"):
+        cfg = load_project_config(
+            REPO_ROOT / "configs" / "base.yaml",
+            override_paths=(REPO_ROOT / "configs" / "data" / name,),
+            env={},
+        )
+        assert cfg.data_pipeline is not None
+        assert cfg.data_pipeline.dedup.verify_similarity == "none"
+    with pytest.raises(ValueError, match="verify_similarity"):
+        _dedup_cfg("aproximada")
+
+
+@needs_data("datasketch")
+@pytest.mark.parametrize("mode", ["none", "minhash", "exact"])
+def test_dedup_keeps_first_and_rejects_real_duplicates(mode: str) -> None:
+    dedup = DocumentDeduplicator(_dedup_cfg(mode))
+    first = " ".join(_words("palabra", 100))
+    near = " ".join(_words("palabra", 98) + _words("cambio", 2))
+    assert _word_shingle_jaccard(first, near) >= 0.80
+
+    assert dedup.is_duplicate_and_add("first", first) == (False, None)
+    assert dedup.is_duplicate_and_add("exact", f"  {first.upper()} ") == (True, "exact_dup")
+    assert dedup.is_duplicate_and_add("near", near) == (True, "near_dup")
+    assert "first" in dedup._lsh
+    assert "exact" not in dedup._lsh
+    assert "near" not in dedup._lsh
+    assert dedup.lsh_false_positives_avoided == 0
+
+
+@needs_data("datasketch")
+def test_dedup_none_discards_lsh_false_positive() -> None:
+    assert _word_shingle_jaccard(_FP_FIRST, _FP_SECOND) < 0.80
+    dedup = DocumentDeduplicator(_dedup_cfg("none"))
+
+    assert dedup.is_duplicate_and_add("first", _FP_FIRST) == (False, None)
+    assert dedup.is_duplicate_and_add("second", _FP_SECOND) == (True, "near_dup")
+    assert "second" not in dedup._lsh
+    assert dedup.lsh_false_positives_avoided == 0
+
+
+@needs_data("datasketch")
+@pytest.mark.parametrize("mode", ["minhash", "exact"])
+def test_dedup_confirmation_keeps_and_indexes_lsh_false_positive(mode: str) -> None:
+    dedup = DocumentDeduplicator(_dedup_cfg(mode))
+    near_second = " ".join(_words("base31x", 80) + _words("alt31x", 19) + ["final"])
+    assert _word_shingle_jaccard(_FP_SECOND, near_second) >= 0.80
+    assert _word_shingle_jaccard(_FP_FIRST, near_second) < 0.80
+
+    assert dedup.is_duplicate_and_add("first", _FP_FIRST) == (False, None)
+    assert dedup.is_duplicate_and_add("second", _FP_SECOND) == (False, None)
+    assert dedup.lsh_false_positives_avoided == 1
+    assert "second" in dedup._lsh
+
+    # Solo "second" supera el umbral: queda registrado y se compara contra todos.
+    query = dedup._minhash_cls(num_perm=64)
+    query.update_batch([s.encode() for s in _reference_shingles(near_second)])
+    assert sorted(dedup._lsh.query(query)) == ["first", "second"]
+    assert dedup.is_duplicate_and_add("third", near_second) == (True, "near_dup")
+    assert dedup.lsh_false_positives_avoided == 1
+
+
 @needs_data("datasketch", "fast_langdetect")
 def test_end_to_end_process_decontam_and_uint16_memmap(tmp_path: Path) -> None:
     raw_dir = tmp_path / "raw"
