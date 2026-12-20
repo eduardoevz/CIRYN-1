@@ -399,3 +399,216 @@ def test_factual_rag_eval_v1_contract_and_zero_overlap_with_curated() -> None:
             u = str(rec["messages"][1]["content"])
             assert normalize_eval_text(u) not in eval_blocked
             assert normalize_eval_text(u) not in chat_users
+
+
+# --- Fase 18: evaluador estricto, Wilson al 95 % y sellado de CIRYN-Eval-Blind-v1 ---------
+
+
+def test_answer_matches_strict_rejects_naive_substrings() -> None:
+    from ciryn.evaluation import answer_matches_expected, answer_matches_strict
+
+    # El evaluador ingenuo `in` de v1 da estos falsos positivos; el estricto no.
+    assert answer_matches_expected("Me gusta el helado", ["la"])
+    assert not answer_matches_strict("Me gusta el helado", ["la"])
+    assert not answer_matches_strict("La respuesta es 14.", ["4"])
+    assert not answer_matches_strict("Todo está bueno", ["no"])
+    assert not answer_matches_strict("Pi vale 3.14", ["3"])
+    assert not answer_matches_strict("Son 4,5 kilos", ["4"])
+    assert not answer_matches_strict("", ["4"])
+    assert not answer_matches_strict("La respuesta es 4.", ["", "  "])
+
+
+def test_answer_matches_strict_accepts_legitimate_answers() -> None:
+    from ciryn.evaluation import answer_matches_strict
+
+    assert answer_matches_strict("París.", ["Paris"])
+    assert answer_matches_strict("La capital de Francia es PARIS", ["París"])
+    assert answer_matches_strict("La respuesta es 4.", ["4"])
+    assert answer_matches_strict("No, no lo es.", ["no"])
+    assert answer_matches_strict("Fue en 1492, según el texto.", ["1492"])
+    assert answer_matches_strict("El océano Pacífico es el mayor.", ["océano pacífico"])
+    assert answer_matches_strict("Respuesta: Berlín", ["Madrid", "berlin"])
+
+
+def test_answer_matches_strict_exact_mode() -> None:
+    from ciryn.evaluation import answer_matches_strict
+
+    assert answer_matches_strict("  París. ", ["paris"], mode="exact")
+    assert answer_matches_strict("¿4?", ["4"], mode="exact")
+    assert not answer_matches_strict("La respuesta es 4.", ["4"], mode="exact")
+    assert not answer_matches_strict("París, Francia", ["París"], mode="exact")
+    with pytest.raises(ValueError):
+        answer_matches_strict("4", ["4"], mode="fuzzy")  # type: ignore[arg-type]
+
+
+def test_wilson_confidence_interval_known_values() -> None:
+    from ciryn.evaluation import wilson_confidence_interval
+
+    assert wilson_confidence_interval(0, 0) == {
+        "rate": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "successes": 0,
+        "total": 0,
+    }
+    # Valores de referencia de Wilson con z = 1.96 (Newcombe 1998, método 3).
+    zero = wilson_confidence_interval(0, 10)
+    assert zero["rate"] == 0.0
+    assert zero["ci_low"] == 0.0
+    assert zero["ci_high"] == pytest.approx(0.277533, abs=1e-6)
+    half = wilson_confidence_interval(5, 10)
+    assert half["rate"] == 0.5
+    assert half["ci_low"] == pytest.approx(0.236593, abs=1e-6)
+    assert half["ci_high"] == pytest.approx(0.763407, abs=1e-6)
+    full = wilson_confidence_interval(10, 10)
+    assert full["rate"] == 1.0
+    assert full["ci_low"] == pytest.approx(0.722467, abs=1e-6)
+    assert full["ci_high"] == pytest.approx(1.0, abs=1e-12)
+    assert full["ci_high"] <= 1.0
+    assert (full["successes"], full["total"]) == (10, 10)
+    # El intervalo es simétrico alrededor de 0.5 e incluye siempre la tasa observada.
+    assert half["ci_low"] + half["ci_high"] == pytest.approx(1.0, abs=1e-12)
+
+
+@pytest.mark.parametrize(("successes", "total"), [(11, 10), (-1, 10), (0, -1), (-1, -1)])
+def test_wilson_confidence_interval_rejects_invalid_inputs(successes: int, total: int) -> None:
+    from ciryn.evaluation import wilson_confidence_interval
+
+    with pytest.raises(ValueError):
+        wilson_confidence_interval(successes, total)
+
+
+def _write_blind_suite(tmp_path: Path, n_items: int = 3) -> Path:
+    import yaml
+
+    suite = {
+        "suite": "CIRYN-Eval-Blind-v1-test",
+        "items": [
+            {
+                "id": f"b{i:02d}",
+                "category": "basic_world_facts",
+                "language": "es",
+                "question": f"Pregunta sintética número {i} sobre un hecho inventado",
+                "expected_answers": [f"respuesta {i}"],
+            }
+            for i in range(n_items)
+        ],
+    }
+    path = tmp_path / "private" / "blind_suite.yaml"
+    path.parent.mkdir(parents=True)
+    path.write_text(yaml.safe_dump(suite, allow_unicode=True), encoding="utf-8")
+    return path
+
+
+def _write_seal(tmp_path: Path, payload: dict[str, object]) -> Path:
+    import yaml
+
+    path = tmp_path / "blind_eval_seal.yaml"
+    path.write_text(yaml.safe_dump(payload), encoding="utf-8")
+    return path
+
+
+def test_load_sealed_blind_suite_accepts_valid_seal(tmp_path: Path) -> None:
+    import hashlib
+
+    from ciryn.evaluation import compute_file_sha256, load_sealed_blind_suite
+
+    suite_path = _write_blind_suite(tmp_path)
+    digest = hashlib.sha256(suite_path.read_bytes()).hexdigest()
+    assert compute_file_sha256(suite_path) == digest
+    seal = _write_seal(
+        tmp_path, {"suite": "CIRYN-Eval-Blind-v1", "sha256": digest, "item_count": 3}
+    )
+
+    loaded = load_sealed_blind_suite(suite_path, seal_metadata_path=seal)
+    assert len(loaded["items"]) == 3
+    assert loaded["seal_verification"] == {"sha256": digest, "item_count": 3, "verified": True}
+
+
+def test_load_sealed_blind_suite_rejects_one_byte_change(tmp_path: Path) -> None:
+    from ciryn.evaluation import compute_file_sha256, load_sealed_blind_suite
+
+    suite_path = _write_blind_suite(tmp_path)
+    seal = _write_seal(
+        tmp_path, {"sha256": compute_file_sha256(suite_path), "item_count": 3}
+    )
+    data = bytearray(suite_path.read_bytes())
+    idx = data.index(b"0 sobre")  # cambia "número 0" por "número 1": sigue siendo YAML válido
+    data[idx] = ord("1")
+    suite_path.write_bytes(bytes(data))
+
+    with pytest.raises(ValueError, match="SHA-256"):
+        load_sealed_blind_suite(suite_path, seal_metadata_path=seal)
+
+
+def test_load_sealed_blind_suite_rejects_item_count_mismatch(tmp_path: Path) -> None:
+    from ciryn.evaluation import compute_file_sha256, load_sealed_blind_suite
+
+    suite_path = _write_blind_suite(tmp_path)
+    seal = _write_seal(
+        tmp_path, {"sha256": compute_file_sha256(suite_path), "item_count": 4}
+    )
+    with pytest.raises(ValueError, match="preguntas"):
+        load_sealed_blind_suite(suite_path, seal_metadata_path=seal)
+
+
+@pytest.mark.parametrize("leak_key", ["prompts", "questions", "items"])
+def test_load_sealed_blind_suite_rejects_plaintext_questions(
+    tmp_path: Path, leak_key: str
+) -> None:
+    from ciryn.evaluation import compute_file_sha256, load_sealed_blind_suite
+
+    suite_path = _write_blind_suite(tmp_path)
+    seal = _write_seal(
+        tmp_path,
+        {
+            "sha256": compute_file_sha256(suite_path),
+            "item_count": 3,
+            leak_key: [{"question": "Pregunta filtrada"}],
+        },
+    )
+    with pytest.raises(ValueError, match="en claro"):
+        load_sealed_blind_suite(suite_path, seal_metadata_path=seal)
+
+
+def test_load_sealed_blind_suite_requires_seal_fields(tmp_path: Path) -> None:
+    from ciryn.evaluation import compute_file_sha256, load_sealed_blind_suite
+
+    suite_path = _write_blind_suite(tmp_path)
+    no_sha = _write_seal(tmp_path, {"item_count": 3})
+    with pytest.raises(ValueError, match="sha256"):
+        load_sealed_blind_suite(suite_path, seal_metadata_path=no_sha)
+    no_count = _write_seal(tmp_path, {"sha256": compute_file_sha256(suite_path)})
+    with pytest.raises(ValueError, match="item_count"):
+        load_sealed_blind_suite(suite_path, seal_metadata_path=no_count)
+
+
+def test_extract_blind_eval_texts_includes_question_context_and_answers() -> None:
+    from ciryn.evaluation import extract_blind_eval_texts
+
+    suite = {
+        "items": [
+            {
+                "id": "b01",
+                "category": "extractive_with_context",
+                "language": "es",
+                "question": "¿Dónde nació la autora?",
+                "context": "La autora nació en Valparaíso en 1910.",
+                "expected_answers": ["Valparaíso"],
+            },
+            {
+                "id": "b02",
+                "turns": [{"role": "user", "content": "Hola"}, {"role": "user", "content": "¿Y?"}],
+            },
+        ]
+    }
+    texts = extract_blind_eval_texts(suite)
+    assert len(texts) == 2
+    assert "¿Dónde nació la autora?" in texts[0]
+    assert "La autora nació en Valparaíso en 1910." in texts[0]
+    assert "Valparaíso" in texts[0]
+    assert "b01" not in texts[0]
+    assert "extractive_with_context" not in texts[0]
+    assert texts[1] == "Hola\n¿Y?"
+    with pytest.raises(ValueError):
+        extract_blind_eval_texts({"prompts": []})

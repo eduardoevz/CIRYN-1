@@ -1,5 +1,12 @@
-"""Paquete público de evaluación lingüística, multilingüe y técnica (Fase 07)."""
+"""Paquete público de evaluación lingüística, multilingüe y técnica (Fases 07 y 18)."""
 
+from ciryn.evaluation.blind_eval import (
+    answer_matches_strict,
+    compute_file_sha256,
+    extract_blind_eval_texts,
+    load_sealed_blind_suite,
+    wilson_confidence_interval,
+)
 from ciryn.evaluation.chat_eval import evaluate_chat_suite, load_chat_eval_suite
 from ciryn.evaluation.factual_eval import (
     answer_matches_expected,
@@ -31,9 +38,11 @@ __all__ = [
     "GenerationSample",
     "SplitPerplexityResult",
     "answer_matches_expected",
+    "answer_matches_strict",
     "apply_repetition_penalty",
     "compute_bilingual_gap",
     "compute_distinct_n",
+    "compute_file_sha256",
     "compute_logits_cross_entropy",
     "compute_ngram_repetition",
     "compute_perplexity_from_loss",
@@ -42,11 +51,14 @@ __all__ = [
     "evaluate_factual_suite",
     "evaluate_memmap_perplexity",
     "evaluate_prompt_suite",
+    "extract_blind_eval_texts",
     "generate_text",
     "is_abstention_response",
     "load_chat_eval_suite",
     "load_factual_eval_suite",
+    "load_sealed_blind_suite",
     "normalize_eval_text",
     "run_technical_benchmarks",
     "sample_next_token",
+    "wilson_confidence_interval",
 ]

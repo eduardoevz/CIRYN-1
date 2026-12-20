@@ -1212,3 +1212,78 @@ def test_data_modules_import_without_pyarrow() -> None:
         [sys.executable, "-c", code], capture_output=True, text=True, check=False
     )
     assert result.returncode == 0, result.stderr
+
+
+# --- Fase 18: descontaminación 13-gramas contra CIRYN-Eval-Blind-v1 ------------------------
+
+
+@needs_data("datasketch", "fast_langdetect")
+def test_pack_drops_train_doc_sharing_ngram_with_blind_eval(tmp_path: Path) -> None:
+    es_docs, en_docs = _synthetic_bilingual_docs()
+    raw_dir = tmp_path / "raw"
+    raw_dir.mkdir()
+    with gzip.open(raw_dir / "src_es.jsonl.gz", "wt", encoding="utf-8") as fh:
+        for doc in es_docs:
+            fh.write(json.dumps({"text": doc, "source": "src_es", "lang": "es"}) + "\n")
+    with gzip.open(raw_dir / "src_en.jsonl.gz", "wt", encoding="utf-8") as fh:
+        for doc in en_docs:
+            fh.write(json.dumps({"text": doc, "source": "src_en", "lang": "en"}) + "\n")
+    cfg = _e2e_cfg(tmp_path, "jsonl_gz")
+    process_raw_to_clean(cfg, raw_dir, cfg.processed_dir)
+    tokenizer = CIRYNTokenizer.from_dir(TOKENIZER_DIR, verify_checksum=True)
+
+    def _pack(out: Path, extra: list[str] | None) -> dict[str, Any]:
+        return pack_tokenized_dataset(
+            cfg,
+            cfg.processed_dir,
+            out,
+            tokenizer,
+            seed=42,
+            val_tokens_per_lang=200,
+            test_tokens_per_lang=200,
+            extra_eval_texts=extra,
+        )
+
+    def _decode(path: Path) -> str:
+        mm = np.memmap(path, dtype=np.uint16, mode="r")
+        text = tokenizer.decode([int(x) for x in mm])
+        del mm
+        return text
+
+    base_dir = tmp_path / "tok_base"
+    base = _pack(base_dir, None)
+    assert "extra_eval_texts_count" not in base["anti_contamination"]
+    assert base["anti_contamination"]["verified_remaining_overlap"] == 0
+    base_train = _decode(base_dir / "train.bin")
+
+    # Elegir un documento ES que quedó en train (no en val/test) en la corrida base.
+    target_idx = next(
+        idx for idx in range(29) if f"Informe {idx} publicado en" in base_train
+    )
+    marker = f"Informe {target_idx} publicado en"
+    assert base_train.count(marker) == 1
+    # Exactamente un 13-grama, que contiene el número del informe y por tanto es único.
+    blind_question = " ".join(es_docs[target_idx].split()[:13])
+    assert len(blind_question.split()) == 13
+    unrelated = "Pregunta ciega corta sin solapamiento"
+
+    blind_dir = tmp_path / "tok_blind"
+    meta = _pack(blind_dir, [blind_question, unrelated])
+    anti = meta["anti_contamination"]
+    assert anti["extra_eval_texts_count"] == 2
+    assert anti["extra_eval_indexed_ngrams"] == 1
+    assert anti["indexed_eval_ngrams"] == base["anti_contamination"]["indexed_eval_ngrams"] + 1
+    assert (
+        anti["dropped_train_ngram_overlap"]
+        == base["anti_contamination"]["dropped_train_ngram_overlap"] + 1
+    )
+    assert anti["dropped_train_exact_overlap"] == base["anti_contamination"][
+        "dropped_train_exact_overlap"
+    ]
+    assert anti["verified_remaining_overlap"] == 0
+    assert meta["splits"]["train"]["docs_es"] == base["splits"]["train"]["docs_es"] - 1
+    assert meta["splits"]["train"]["docs_en"] == base["splits"]["train"]["docs_en"]
+    assert marker not in _decode(blind_dir / "train.bin")
+    # val/test no dependen de los textos externos: mismos binarios que la corrida base.
+    for split in ("val_es", "test_es", "val_en", "test_en"):
+        assert meta["splits"][split]["sha256"] == base["splits"][split]["sha256"]

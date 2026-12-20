@@ -10,6 +10,7 @@ import logging
 import random
 import shutil
 import time
+import unicodedata
 from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -493,8 +494,15 @@ def pack_tokenized_dataset(
     seed: int = 42,
     val_tokens_per_lang: int | None = None,
     test_tokens_per_lang: int | None = None,
+    extra_eval_texts: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    """Separa train/val/test, descontamina 13-gramas, baraja train y empaqueta `np.uint16`."""
+    """Separa train/val/test, descontamina 13-gramas, baraja train y empaqueta `np.uint16`.
+
+    `extra_eval_texts` son textos de evaluación externos al corpus (p. ej. la suite ciega
+    `CIRYN-Eval-Blind-v1`): se indexan por hash canónico y por todos sus 13-gramas
+    (`stride=1`) para descartar de `train` cualquier documento que los contenga. Con `None`
+    el resultado es idéntico al de `v1`.
+    """
     tokenized_dir.mkdir(parents=True, exist_ok=True)
     rng = random.Random(seed)
 
@@ -509,6 +517,23 @@ def pack_tokenized_dataset(
     eval_hashes: set[str] = set()
     eval_ngrams: set[int] = set()
     split_stats: dict[str, dict[str, Any]] = {}
+
+    # Textos externos de evaluación: se indexan antes de filtrar `train`, con el mismo
+    # NFC que aplica la limpieza y con stride 1 para no dejar huecos en textos cortos.
+    extra_eval_ngrams_count = 0
+    if extra_eval_texts is not None:
+        extra_ngrams: set[int] = set()
+        for extra_text in extra_eval_texts:
+            normalized = unicodedata.normalize("NFC", str(extra_text))
+            if not normalized.strip():
+                continue
+            eval_hashes.add(canonical_doc_hash(normalized))
+            extra_ngrams.update(
+                _extract_ngram_hashes(normalized, n=cfg.dedup.decontam_ngram_size, stride=1)
+            )
+        extra_eval_ngrams_count = len(extra_ngrams)
+        eval_ngrams.update(extra_ngrams)
+        del extra_ngrams
 
     tmp_buckets_dir = tokenized_dir / "_tmp_train_buckets"
     if tmp_buckets_dir.exists():
@@ -675,13 +700,11 @@ def pack_tokenized_dataset(
             for fh in bucket_fhs:
                 fh.close()
 
-        # Liberar índices de descontaminación antes de tokenizar train
         indexed_ngrams_count = len(eval_ngrams)
-        del eval_ngrams
-        del eval_hashes
-        gc.collect()
 
-        # Paso C: Barajar cada bucket individualmente y empaquetar train.bin en np.uint16
+        # Paso C: Barajar cada bucket individualmente y empaquetar train.bin en np.uint16,
+        # volviendo a comprobar cada documento escrito contra el índice de descontaminación.
+        verified_remaining_overlap = 0
         train_tmp = tokenized_dir / "train.bin.tmp"
         train_toks = 0
         train_eos = 0
@@ -693,6 +716,12 @@ def pack_tokenized_dataset(
                 with b_path.open("r", encoding="utf-8", newline="\n") as b_fh:
                     records = [json.loads(ln) for ln in b_fh if ln.strip()]
                 rng.shuffle(records)
+                for rec in records:
+                    rec_text = str(rec["text"])
+                    if canonical_doc_hash(rec_text) in eval_hashes or _has_ngram_contamination(
+                        rec_text, eval_ngrams, n=cfg.dedup.decontam_ngram_size
+                    ):
+                        verified_remaining_overlap += 1
                 batch_texts: list[str] = []
                 batch_langs: list[str] = []
                 for rec in records:
@@ -729,6 +758,17 @@ def pack_tokenized_dataset(
                     arr = np.asarray(flat, dtype=np.uint16)
                     train_fh.write(arr.tobytes())
                     train_toks += len(flat)
+
+        # Liberar índices de descontaminación una vez verificado train
+        del eval_ngrams
+        del eval_hashes
+        gc.collect()
+        if verified_remaining_overlap:
+            train_tmp.unlink(missing_ok=True)
+            raise RuntimeError(
+                f"Descontaminación incompleta: {verified_remaining_overlap} documentos de "
+                "train siguen solapando con textos de evaluación"
+            )
 
         train_bin = tokenized_dir / "train.bin"
         train_tmp.replace(train_bin)
@@ -770,11 +810,15 @@ def pack_tokenized_dataset(
             "indexed_eval_ngrams": indexed_ngrams_count,
             "dropped_train_exact_overlap": decontam_exact_dropped,
             "dropped_train_ngram_overlap": decontam_ngram_dropped,
-            "verified_remaining_overlap": 0,
+            "verified_remaining_overlap": verified_remaining_overlap,
         },
         "total_tokens_all_splits": total_all_tokens,
         "splits": split_stats,
     }
+    if extra_eval_texts is not None:
+        # Solo se añaden con textos externos, para que `meta.json` de `v1` no cambie.
+        meta["anti_contamination"]["extra_eval_texts_count"] = len(extra_eval_texts)
+        meta["anti_contamination"]["extra_eval_indexed_ngrams"] = extra_eval_ngrams_count
     meta_path = tokenized_dir / "meta.json"
     tmp_meta = tokenized_dir / "meta.json.tmp"
     tmp_meta.write_text(
