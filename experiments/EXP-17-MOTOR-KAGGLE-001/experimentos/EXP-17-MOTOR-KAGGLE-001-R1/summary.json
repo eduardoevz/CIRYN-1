@@ -1,0 +1,75 @@
+{
+  "experiment_id": "EXP-17-MOTOR-KAGGLE-001-R1",
+  "completed_at_utc": "2026-12-20T20:11:02.163048+00:00",
+  "git_commit": "c58ef14e807dda5338e7bcd628b7c965eeb5779a",
+  "model_name": "CIRYN-1-Base-50M",
+  "parameters": 50675200,
+  "optimizer_stats": {
+    "decay_tensors": 106,
+    "decay_params": 50659328,
+    "no_decay_tensors": 31,
+    "no_decay_params": 15872,
+    "total_unique_params": 50675200
+  },
+  "seed": 42,
+  "stop_reason": "max_session_steps",
+  "finished_target_steps": false,
+  "global_step": 300,
+  "max_steps": 3509,
+  "tokens_seen": 19660800,
+  "tokens_per_step": 65536,
+  "device": "cuda",
+  "dtype": "float16",
+  "world_size": 2,
+  "grad_accum_steps": 2,
+  "sampler_mode": "sequential_epoch",
+  "epoch": 21,
+  "skipped_steps": 0,
+  "scaler_scale": 65536.0,
+  "session_steps": 50,
+  "session_tokens": 3276800,
+  "session_wall_seconds": 77.61,
+  "session_train_seconds": 75.13,
+  "cumulative_train_seconds": 492.31,
+  "session_avg_tokens_per_sec": 43616.04,
+  "avg_tokens_per_sec": 39935.67,
+  "first_session_train_loss": 0.716916,
+  "last_train_loss": 0.393968,
+  "initial_eval": null,
+  "last_eval": null,
+  "best_val_loss": 2.488619,
+  "peak_rss_mb": 1602.69,
+  "vram_per_rank": [
+    {
+      "vram_allocated_mb": 804.24,
+      "vram_max_allocated_mb": 10985.59,
+      "vram_reserved_mb": 11900.0,
+      "vram_max_reserved_mb": 11900.0
+    },
+    {
+      "vram_allocated_mb": 804.24,
+      "vram_max_allocated_mb": 10985.59,
+      "vram_reserved_mb": 11900.0,
+      "vram_max_reserved_mb": 11900.0
+    }
+  ],
+  "diagnostic_samples": [],
+  "hardware_snapshot": {
+    "python_version": "3.13.16",
+    "os_platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "architecture": "x86_64",
+    "torch_version": "2.11.0+cu130",
+    "cuda_available": true,
+    "gpus": [
+      "Tesla T4",
+      "Tesla T4"
+    ],
+    "cpu_physical_cores": 2,
+    "cpu_logical_cores": 4,
+    "torch_num_threads": 2,
+    "ram_total_gb": 31.35,
+    "ram_available_gb": 27.67,
+    "process_rss_mb": 1226.26,
+    "recorded_at_utc": "2026-12-20T20:09:44.551556+00:00"
+  }
+}

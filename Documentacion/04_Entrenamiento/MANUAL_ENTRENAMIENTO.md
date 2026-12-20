@@ -237,4 +237,4 @@ Para continuar en otra sesión, añade `--resume /kaggle/input/<salida-previa>/c
 - **Checkpoints (`ciryn_ckpt_v2`):** añaden el estado de `GradScaler`, la posición en los datos y el estado aleatorio de cada GPU. Los `v1` se siguen leyendo, salvo con `sequential_epoch`, porque no guardan la posición.
 - **`best/`:** se escribe en la sesión que mejora la validación. Si una sesión no mejora, el mejor modelo sigue en la salida de la anterior.
 
-**Verificado en CPU:** FP16 emulado, pasos saltados, reanudación exacta y dos procesos con `gloo`, que dan los mismos pesos que uno solo. **Pendiente en Kaggle:** este entrenador con `nccl`, su velocidad y la lectura desde `/kaggle/input/`.
+**Verificado en CPU:** FP16 emulado, pasos saltados, reanudación exacta y dos procesos con `gloo`, que dan los mismos pesos que uno solo. **Verificado en Kaggle (`EXP-17-MOTOR-KAGGLE-001`):** dos T4 con `nccl`, `39,234 tok/s`, `12.6 GB` por GPU y continuación desde `/kaggle/input/`.

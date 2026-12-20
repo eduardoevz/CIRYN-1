@@ -1,0 +1,18 @@
+{
+  "python_version": "3.13.16",
+  "os_platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "architecture": "x86_64",
+  "torch_version": "2.11.0+cu130",
+  "cuda_available": true,
+  "gpus": [
+    "Tesla T4",
+    "Tesla T4"
+  ],
+  "cpu_physical_cores": 2,
+  "cpu_logical_cores": 4,
+  "torch_num_threads": 2,
+  "ram_total_gb": 31.35,
+  "ram_available_gb": 28.28,
+  "process_rss_mb": 1013.01,
+  "recorded_at_utc": "2026-12-20T19:30:57.412637+00:00"
+}

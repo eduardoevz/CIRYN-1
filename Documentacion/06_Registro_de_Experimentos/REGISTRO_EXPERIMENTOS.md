@@ -27,7 +27,8 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-14-SFT-DATA-001..003`** | 2026-12-01 | 14 | `2fe26e3` | Curaduría `sft_v2` / `v2_c2` / `v2_c3` (4 fuentes Parquet + 2 curados) | `data/sft/{v2,v2_c2,v2_c3}` | `12,222` / `12,432` / `6,436` conv. ES/EN (`0` fuga) | `18.2 / 21.3 / 17.3 s` | `0` overlap `chat_eval` + `factual_rag_v1` + `heldout` (`12` legacy filtr.); `v2_c3` `100%` oración completa `"Según el contexto:"` | **Exitoso y verificado (`INC-020`/`021`)** |
 | **`EXP-14-SFT-V2-001..003`** | 2026-12-01 | 14 | `2fe26e3` | Entrenamiento SFT v2 + Contingencia + Pulido Stage-2 | `v0.8.0` / `v0.8.1` / `v0.8.2-sft2` (`10.62M`) | `sft_v2` (`3` ep) / `v2_c2` (`2` ep) / `v2_c3` (`2` ep) | `1.84 h` / `1.22 h` / `43.6 min` | `0` NaN en las 3 corridas; picos `1,499–1,528 MB` RSS; `v0.8.1` `4/4` evals monótonas (`val 3.63→2.91`, drift `+0.1464`); `v2_c3` `step_402` `ext=70%, sw=100%` | **Completados 100 %** |
 | **`EXP-14-EVAL-SFT2-FINAL`** | 2026-12-01 | 14 | `2fe26e3` | Model Soup ($\alpha=0.70$) + Eval Oficial vs `v1.0.0-beta` + Drive | **`CIRYN-1-small-v0.8.3-sft2`** (`SHA-256 451c91e4...`) | `CIRYN-Eval-Factual-RAG-v1` (40) + `Chat-v1` (80) + `test_es/en` (`512` bl.) | `~6.5 min` | **`ext 80%`** (`100%` ES, `4×`), **`sw 100%`** (`10×`), **`im_end 100%`**, **`rep-4 0.00%`**, **`false_ref 8%`**, **`drift +0.1708`** (`PPL 56.11/63.75`), **`abs 50%`** (vs `0%` Beta); Drive SHA-256 `true` | **Ganador `6/7` puertas + Respaldado** |
-| **`EXP-17-PREVIA-KAGGLE-001`** | 2026-12-20 | 17 | `17e7227` | Prueba previa en Kaggle (`T17.4.1`) | Perfil de 15 capas (`50,675,200` parámetros, `T=1024`), pesos desechables | Textos del repositorio (`937,321` tokens) | `25.0 min` | 2× T4, FP16 + DDP: **`38,995 tok/s`**, `11.3 GB` por GPU, `0` NaN, `0` pasos saltados; reanudación con diferencia máx. `3.2e-05` | **Exitoso; falta probar `/kaggle/input/`** |
+| **`EXP-17-PREVIA-KAGGLE-001`** | 2026-12-20 | 17 | `17e7227` | Prueba previa en Kaggle (`T17.4.1`) | Perfil de 15 capas (`50,675,200` parámetros, `T=1024`), pesos desechables | Textos del repositorio (`937,321` tokens) | `25.0 min` | 2× T4, FP16 + DDP: **`38,995 tok/s`**, `11.3 GB` por GPU, `0` NaN, `0` pasos saltados; reanudación con diferencia máx. `3.2e-05` | **Exitoso**; `/kaggle/input/` se probó en `EXP-17-MOTOR-KAGGLE-001` |
+| **`EXP-17-MOTOR-KAGGLE-001`** | 2026-12-20 | 17 | `c58ef14` | Entrenador GPU en Kaggle (`T17.4.1`), dos ejecuciones | `CIRYN-1-Base-50M` con `scripts/train.py` | Textos del repositorio (`924,209` tokens) | `9.7` + `4.3 min` | **`39,234 tok/s`**, `12.6 GB` por GPU, `0` pasos saltados; continúa desde `/kaggle/input/` con diferencia máx. `2.2e-04` | **Exitoso** |
 
 ---
 
@@ -369,3 +370,27 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 - **Estimado, no medido:** a `38,995 tok/s`, `230M` tokens tardarían `1.6 h` y `1,013.5M`, `7.2 h`, sin contar la evaluación.
 - **Límites:** la corrida larga repitió los textos unas 37 veces, así que su pérdida final (`0.10`) indica memorización, no calidad. No hubo desbordamientos en GPU, por lo que la recuperación del `GradScaler` solo se comprobó en CPU. **No se probó** la lectura desde `/kaggle/input/`, que pide `T17.4.1`, ni los respaldos en Drive y Hugging Face.
 - **Artefactos:** `experiments/EXP-17-PREVIA-KAGGLE-001/` (`prueba_previa_kaggle.ipynb`, `resultados.json`, `prueba_previa/`).
+
+---
+
+## Ficha Detallada: `EXP-17-MOTOR-KAGGLE-001` (Entrenador GPU en Kaggle, `T17.4.1` — Fase 17)
+
+- **Entorno:** Kaggle, 2× Tesla T4, Python `3.13.16`, PyTorch `2.11.0+cu130`, `31.35 GB` de RAM. Commit `c58ef14` (incluye el entrenador de `da61b94`), árbol limpio con `--require-clean-git`.
+- **Método:** `scripts/train.py` con `torchrun` y `configs/train/pretrain_base_50m_gpu.yaml` sin cambios. Datos: textos públicos del repositorio convertidos con `CIRYN-Tok-v1`. La segunda ejecución recibe la salida de la primera en `/kaggle/input/`.
+
+| Comprobación | Medido |
+| :--- | :--- |
+| `pytest` en Kaggle | `126 passed`, incluida la prueba de dos procesos |
+| 300 pasos, FP16 + DDP, lote 16 por GPU | `39,234 tok/s` de media; `37,700 tok/s` contando evaluaciones y guardados |
+| Memoria por GPU | `10.99 GB` asignados y `12.6 GB` reservados como máximo, de `14.56 GB` |
+| RAM por proceso | `1.6 GB` como máximo |
+| Estabilidad | `0` pasos saltados, escala `65,536` constante |
+| Evaluación (24 lotes por idioma) | `6.3`–`6.5 s` |
+| Checkpoint | `580.07 MB`, `2.2`–`2.6 s` |
+| Lectura desde `/kaggle/input/` | Solo lectura; checkpoint de origen intacto |
+| Continuar desde el paso 250 | Pasos 260 a 300: diferencia de pérdida entre `1.4e-05` y `2.2e-04`; tasa de aprendizaje, escala y tokens idénticos |
+| `--resume` con la carpeta completa | Eligió el paso 300 y paró por tiempo en el 380 |
+
+- **Velocidad:** la segunda ejecución dio `43,616 tok/s`, pero sus corridas fueron cortas y bajaron de `46,664` a `42,803 tok/s`. La primera se estabilizó en unos `39,000`, que es la cifra que se usa para estimar tiempos.
+- **Límites:** los textos se repitieron unas 21 veces, así que la pérdida mide memorización, no calidad. No hubo desbordamientos en GPU. No se probaron las copias en Drive y Hugging Face.
+- **Artefactos:** `experiments/EXP-17-MOTOR-KAGGLE-001/` (`prueba_motor_kaggle.ipynb`, `resultados_sesion1.json`, `resultados_sesion2.json`, `experimentos/`). Los checkpoints y los datos no se suben.

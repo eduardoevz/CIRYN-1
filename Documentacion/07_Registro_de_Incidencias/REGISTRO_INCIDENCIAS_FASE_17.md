@@ -13,7 +13,7 @@ Registro auditable conforme a la **Regla 15** del Reglamento General de Desarrol
 - **Solución aplicada:** repetir K y V antes de la llamada. La caché KV los guarda sin repetir.
 - **Archivos afectados:** `src/ciryn/model/attention.py`, `tests/test_model.py`.
 - **Pruebas posteriores:** en CPU, misma pérdida y mismos logits; gradientes con diferencia máx. de `5.4e-08`.
-- **Estado:** **Resuelta en código; falta medirla en Kaggle desde `src/`.**
+- **Estado:** **Resuelta.** Medida en Kaggle desde `src/`: `39,234 tok/s` con lote 16 por GPU (`EXP-17-MOTOR-KAGGLE-001`).
 
 ## INC-027: `tokenizers 1.0.0` rompe el proyecto
 - **Fecha:** 2026-12-20

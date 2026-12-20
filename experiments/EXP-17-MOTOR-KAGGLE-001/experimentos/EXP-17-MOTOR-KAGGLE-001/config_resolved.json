@@ -1,0 +1,101 @@
+{
+  "project": {
+    "name": "CIRYN-1",
+    "version": "1.1.0-beta",
+    "seed": 42,
+    "languages": [
+      "es",
+      "en"
+    ]
+  },
+  "paths": {
+    "data_dir": "/tmp/ciryn/CIRYN-1/data",
+    "checkpoint_dir": "/tmp/ciryn/CIRYN-1/checkpoints",
+    "experiments_dir": "/kaggle/working/experimentos",
+    "logs_dir": "/tmp/ciryn/logs"
+  },
+  "hardware": {
+    "device": "cuda",
+    "dtype": "float16",
+    "use_grad_scaler": true,
+    "ddp_enabled": true,
+    "pin_memory": true,
+    "num_threads": 2,
+    "max_ram_gb": 12.0
+  },
+  "backup": {
+    "provider": "gdrive",
+    "folder_name": "CIRYN-1-Backups"
+  },
+  "model": {
+    "name": "CIRYN-1-Base-50M",
+    "vocab_size": 16384,
+    "n_layers": 15,
+    "d_model": 512,
+    "n_heads": 8,
+    "n_kv_heads": 2,
+    "d_ff": 1408,
+    "max_seq_len": 1024,
+    "rope_theta": 10000.0,
+    "rms_norm_eps": 1e-06,
+    "tie_word_embeddings": true,
+    "bias": false,
+    "dropout": 0.0
+  },
+  "tokenizer": null,
+  "data_pipeline": null,
+  "training": {
+    "tokenized_dir": "data/tokenized/v1",
+    "eval_tokenized_dir": null,
+    "init_from_release": null,
+    "tokenizer_dir": "artifacts/tokenizer/ciryn_tok_v1",
+    "seq_len": 1024,
+    "micro_batch_size": 16,
+    "grad_accum_steps": 8,
+    "target_effective_batch_tokens": 65536,
+    "sampler_mode": "sequential_epoch",
+    "max_steps": 3509,
+    "lr_max": 0.0006,
+    "lr_min": 6e-05,
+    "warmup_steps": 175,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "eps": 1e-08,
+    "grad_clip": 1.0,
+    "log_interval": 10,
+    "eval_interval": 250,
+    "eval_batches": 24,
+    "checkpoint_interval": 250,
+    "keep_last_k": 2,
+    "milestone_steps": [],
+    "max_session_steps": null,
+    "max_session_minutes": 690.0,
+    "diagnostic_max_new_tokens": 48,
+    "diagnostic_prompts": [
+      "La inteligencia artificial es una disciplina que",
+      "Artificial intelligence is a field of computer science that"
+    ]
+  },
+  "evaluation": null,
+  "sft": null,
+  "inference": null,
+  "rag_index": null,
+  "effective_runtime": {
+    "experiment_id": "EXP-17-MOTOR-KAGGLE-001",
+    "seed": 42,
+    "active_threads": 2,
+    "resume_arg": null,
+    "init_from_release": null,
+    "init_model_sha256": null,
+    "device": "cuda",
+    "dtype": "float16",
+    "world_size": 2,
+    "grad_accum_steps": 2,
+    "tokenized_dir_arg": "/kaggle/working/datos",
+    "max_session_steps": 300,
+    "max_session_minutes": null,
+    "model_config_file": "/tmp/ciryn/CIRYN-1/configs/model/base_50m.yaml",
+    "train_config_file": "/tmp/ciryn/CIRYN-1/configs/train/pretrain_base_50m_gpu.yaml"
+  }
+}
