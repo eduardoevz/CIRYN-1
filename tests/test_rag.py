@@ -208,3 +208,32 @@ def test_user_docs_ingestion_and_wikipedia_lead_cleaning(tmp_path: Path) -> None
     assert "(; )" not in lead
     assert "Andorra la Vieja" in lead
     assert extract_clean_wikipedia_lead("Categoría:Países", "Lista larga de países.") is None
+
+
+def test_kb_integrity_distinguishes_stale_manifest_from_corruption() -> None:
+    """L2 (Fase 16): una única fuente de verdad separa manifiesto obsoleto de archivo corrupto."""
+    import json
+
+    from ciryn.utils.integrity import KBStatus, classify_kb_integrity
+
+    good, old, bad = "a" * 64, "b" * 64, "c" * 64
+    assert classify_kb_integrity(good, canonical_sha256=good, local_manifest_sha256=good) is (
+        KBStatus.OK
+    )
+    # Coincide con la fuente canónica pero el manifiesto local quedó obsoleto.
+    assert classify_kb_integrity(good, canonical_sha256=good, local_manifest_sha256=old) is (
+        KBStatus.MANIFEST_STALE
+    )
+    # Discrepa y el zip no se verificó contra SHA256SUMS: no se puede descartar corrupción.
+    assert classify_kb_integrity(bad, canonical_sha256=good) is KBStatus.CORRUPT
+    # Discrepa pero el zip verificó contra SHA256SUMS: el manifiesto es el obsoleto.
+    assert classify_kb_integrity(bad, canonical_sha256=good, transport_verified=True) is (
+        KBStatus.MANIFEST_STALE
+    )
+    assert classify_kb_integrity(good, canonical_sha256=None) is KBStatus.UNVERIFIABLE
+
+    # El hash versionado del manifiesto coincide con el certificado en la evaluación final.
+    root = Path(__file__).resolve().parent.parent / "experiments"
+    manifest = json.loads((root / "EXP-15-RAG-INDEX-001/kb_manifest_ciryn_kb_v1.json").read_text())
+    final = json.loads((root / "EXP-15-EVAL-V1_1-FINAL/summary.json").read_text())
+    assert manifest["db_sha256"] == final["rag_kb"]["db_sha256"]

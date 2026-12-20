@@ -18,7 +18,10 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+from ciryn.utils.integrity import KBStatus, classify_kb_integrity
+
 DEFAULT_REPO = "eduardoevz/CIRYN-1"
+CANONICAL_KB_MANIFEST = "experiments/EXP-15-RAG-INDEX-001/kb_manifest_ciryn_kb_v1.json"
 
 
 def _sha256_file(path: Path) -> str:
@@ -27,6 +30,13 @@ def _sha256_file(path: Path) -> str:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def _read_db_sha256(manifest: Path) -> str | None:
+    if not manifest.is_file():
+        return None
+    value = json.loads(manifest.read_text(encoding="utf-8")).get("db_sha256")
+    return str(value) if value else None
 
 
 def _parse_sha256sums(sums_path: Path) -> dict[str, str]:
@@ -165,11 +175,22 @@ def main(argv: list[str] | None = None) -> int:
         if "ciryn_kb_v1.sqlite.zip" in required_zips:
             kb_fp = repo_root / "data/rag/ciryn_kb_v1.sqlite"
             kb_man = repo_root / "data/rag/kb_manifest_ciryn_kb_v1.json"
-            if kb_man.is_file():
-                exp_kb = json.loads(kb_man.read_text(encoding="utf-8")).get("db_sha256")
-                act_kb = _sha256_file(kb_fp)
-                if exp_kb and act_kb != exp_kb:
-                    raise ValueError("Corrupción SHA-256 en data/rag/ciryn_kb_v1.sqlite")
+            canon_man = repo_root / CANONICAL_KB_MANIFEST
+            status = classify_kb_integrity(
+                _sha256_file(kb_fp),
+                canonical_sha256=_read_db_sha256(canon_man),
+                local_manifest_sha256=_read_db_sha256(kb_man),
+                transport_verified="ciryn_kb_v1.sqlite.zip" in expected_sums,
+            )
+            if status is KBStatus.CORRUPT:
+                raise ValueError("Corrupción SHA-256 en data/rag/ciryn_kb_v1.sqlite")
+            if status is KBStatus.MANIFEST_STALE:
+                print(
+                    "  [AVISO] Manifiesto de la KB desactualizado: el .zip verificó contra "
+                    "SHA256SUMS, el archivo NO está corrupto."
+                )
+            elif status is KBStatus.UNVERIFIABLE:
+                print("  [AVISO] Sin manifiesto de referencia: KB no verificable.")
             print(f"  [VERIFICADO] data/rag/ciryn_kb_v1.sqlite ({kb_fp.stat().st_size:,} B OK)")
 
     (repo_root / "data/rag/user_docs").mkdir(parents=True, exist_ok=True)
