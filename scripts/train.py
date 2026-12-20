@@ -1,9 +1,10 @@
-"""CLI reproducible de entrenamiento y reanudación para CIRYN-1 (Fase 05/06)."""
+"""CLI reproducible de entrenamiento y reanudación para CIRYN-1, en CPU o en GPU con DDP."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import logging
 from contextlib import ExitStack
 from datetime import UTC, datetime
 from pathlib import Path
@@ -18,6 +19,7 @@ from ciryn.training import (
     ExperimentTracker,
     MemmapDataset,
     SessionLock,
+    TrainingRuntime,
     WindowsSleepInhibitor,
     compute_file_sha256,
     resolve_checkpoint_path,
@@ -58,7 +60,7 @@ def _load_verified_release_weights(model: CIRYNTransformer, release_dir: Path) -
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Entrenamiento autoregresivo reproducible de CIRYN-1 en CPU."
+        description="Entrenamiento reproducible de CIRYN-1 en CPU, o en GPU con torchrun."
     )
     parser.add_argument(
         "--base-config",
@@ -88,7 +90,22 @@ def main() -> int:
         "--resume",
         type=str,
         default=None,
-        help="Reanuda desde 'latest', 'best' o una ruta de checkpoint existente.",
+        help=(
+            "Reanuda desde 'latest', 'best', un checkpoint o una carpeta de checkpoints (usa el "
+            "último). La ruta puede ser de solo lectura, como /kaggle/input/."
+        ),
+    )
+    parser.add_argument(
+        "--checkpoint-root",
+        type=Path,
+        default=None,
+        help="Carpeta donde se escriben los checkpoints de los experimentos.",
+    )
+    parser.add_argument(
+        "--tokenized-dir",
+        type=Path,
+        default=None,
+        help="Carpeta con train.bin, val_es.bin y val_en.bin; reemplaza las de la configuración.",
     )
     parser.add_argument(
         "--init-from-release",
@@ -156,32 +173,48 @@ def main() -> int:
         raise ValueError("Se requieren secciones válidas 'model' y 'training' en los YAML.")
 
     seed = args.seed if args.seed is not None else cfg.project.seed
+    runtime = TrainingRuntime.from_config(cfg.hardware)
+    grad_accum_steps = cfg.training.resolve_grad_accum_steps(runtime.world_size)
     req_threads = args.threads if args.threads is not None else cfg.hardware.num_threads
     active_threads = configure_cpu_threads(req_threads)
     set_global_seed(seed)
 
     log_file = cfg.paths.logs_dir / f"{args.experiment_id}.jsonl"
-    logger = configure_logging(name="ciryn.train", log_file=log_file)
+    logger = configure_logging(
+        name="ciryn.train",
+        level=logging.INFO if runtime.is_main else logging.WARNING,
+        log_file=log_file if runtime.is_main else None,
+    )
     logger.info(
-        "Iniciando %s | modelo=%s | T=%d B=%d accum=%d (%d tok/paso) | threads=%d | seed=%d",
+        "Iniciando %s | modelo=%s | %s %s x%d | T=%d B=%d accum=%d | threads=%d | seed=%d",
         args.experiment_id,
         cfg.model.name,
+        runtime.device.type,
+        "FP16" if runtime.use_fp16 else "FP32",
+        runtime.world_size,
         cfg.training.seq_len,
         cfg.training.micro_batch_size,
-        cfg.training.grad_accum_steps,
-        cfg.training.tokens_per_step,
+        grad_accum_steps,
         active_threads,
         seed,
     )
 
-    tokenized_dir = _resolve_path(repo_root, cfg.training.tokenized_dir)
+    if cfg.hardware.dtype == "float16" and not runtime.use_fp16:
+        logger.warning("No hay GPU: device='auto' entrena en CPU con FP32.")
+
+    tokenized_dir = _resolve_path(repo_root, args.tokenized_dir or cfg.training.tokenized_dir)
     eval_tokenized_dir = (
         _resolve_path(repo_root, cfg.training.eval_tokenized_dir)
-        if cfg.training.eval_tokenized_dir is not None
+        if cfg.training.eval_tokenized_dir is not None and args.tokenized_dir is None
         else tokenized_dir
     )
     tokenizer_dir = _resolve_path(repo_root, cfg.training.tokenizer_dir)
-    checkpoint_root = cfg.paths.checkpoint_dir / args.experiment_id
+    checkpoint_base = (
+        _resolve_path(repo_root, args.checkpoint_root)
+        if args.checkpoint_root is not None
+        else cfg.paths.checkpoint_dir
+    )
+    checkpoint_root = checkpoint_base / args.experiment_id
     stop_file = (
         _resolve_path(repo_root, args.stop_file)
         if args.stop_file is not None
@@ -219,6 +252,11 @@ def main() -> int:
         "resume_arg": args.resume,
         "init_from_release": str(init_release_dir) if init_release_dir is not None else None,
         "init_model_sha256": init_model_sha,
+        "device": runtime.device.type,
+        "dtype": "float16" if runtime.use_fp16 else "float32",
+        "world_size": runtime.world_size,
+        "grad_accum_steps": grad_accum_steps,
+        "tokenized_dir_arg": str(args.tokenized_dir) if args.tokenized_dir is not None else None,
         "max_session_steps": args.max_session_steps,
         "max_session_minutes": args.max_session_minutes,
         "model_config_file": str(args.model_config),
@@ -238,16 +276,17 @@ def main() -> int:
         else train_cfg.max_session_minutes
     )
 
-    with (
-        SessionLock(
-            checkpoint_root,
-            experiment_id=args.experiment_id,
-            max_session_minutes=eff_minutes,
-            threads=active_threads,
-        ),
-        WindowsSleepInhibitor(),
-        ExitStack() as stack,
-    ):
+    with ExitStack() as stack:
+        if runtime.is_main:
+            stack.enter_context(
+                SessionLock(
+                    checkpoint_root,
+                    experiment_id=args.experiment_id,
+                    max_session_minutes=eff_minutes,
+                    threads=active_threads,
+                )
+            )
+            stack.enter_context(WindowsSleepInhibitor())
         train_ds = stack.enter_context(
             MemmapDataset(tokenized_dir / "train.bin", seq_len=train_cfg.seq_len)
         )
@@ -278,6 +317,7 @@ def main() -> int:
             tokenizer=tokenizer,
             stop_file=stop_file,
             logger=logger,
+            runtime=runtime,
         )
 
         if args.resume is not None:
@@ -289,7 +329,9 @@ def main() -> int:
             max_session_minutes=args.max_session_minutes,
         )
 
-    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    runtime.close()
+    if runtime.is_main:
+        print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0
 
 

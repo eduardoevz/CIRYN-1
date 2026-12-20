@@ -1,7 +1,8 @@
-"""Motor de entrenamiento autoregresivo FP32 en CPU para CIRYN-1 (Fase 05/06)."""
+"""Motor de entrenamiento autoregresivo de CIRYN-1: CPU FP32 y GPU FP16 con DDP (ADR-012)."""
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import math
 import signal
@@ -15,25 +16,33 @@ from typing import Any
 import numpy as np
 import psutil
 import torch
+from torch import Tensor, nn
+from torch.nn.parallel import DistributedDataParallel
 
 from ciryn.config.schema import HardwareConfig, TrainConfig
 from ciryn.model.transformer import CIRYNTransformer
 from ciryn.tokenizer.wrapper import CIRYNTokenizer
 from ciryn.training.checkpoint import (
+    CheckpointInfo,
     TrainingState,
     load_training_checkpoint,
     prune_old_checkpoints,
     save_training_checkpoint,
 )
-from ciryn.training.dataset import MemmapDataset
+from ciryn.training.dataset import EpochWindowSampler, MemmapDataset
 from ciryn.training.optim import (
     build_adamw_optimizer,
     collect_unique_trainable_params,
     compute_cosine_warmup_lr,
     set_optimizer_lr,
 )
+from ciryn.training.runtime import TrainingRuntime
 from ciryn.training.session_control import StopFlagController
 from ciryn.training.tracker import ExperimentTracker
+
+# Con FP16 es normal saltar algún paso: GradScaler reduce la escala a la mitad y sigue. Tras 20
+# seguidos, la escala inicial (65,536) ya bajó de 1 y el problema no es la precisión.
+MAX_CONSECUTIVE_SKIPPED_STEPS = 20
 
 
 @dataclass(frozen=True)
@@ -71,24 +80,35 @@ def evaluate_split(
     *,
     batch_size: int,
     max_batches: int,
+    runtime: TrainingRuntime | None = None,
 ) -> float:
-    """Calcula la pérdida cross-entropy media determinista en un split de validación."""
+    """Calcula la pérdida cross-entropy media determinista en un split de validación.
+
+    Con varios procesos, cada uno evalúa una parte de los lotes y todos devuelven la misma media.
+    """
+    if runtime is None:
+        runtime = TrainingRuntime(device=next(model.parameters()).device)
     was_training = model.training
     model.eval()
     total_loss = 0.0
     n_batches = 0
     try:
-        for x, y in dataset.iter_eval_batches(batch_size=batch_size, max_batches=max_batches):
-            out = model(x, targets=y)
+        batches = dataset.iter_eval_batches(batch_size=batch_size, max_batches=max_batches)
+        for index, (x, y) in enumerate(batches):
+            if index % runtime.world_size != runtime.rank:
+                continue
+            with runtime.autocast():
+                out = model(x.to(runtime.device), targets=y.to(runtime.device))
             assert out.loss is not None
             total_loss += float(out.loss.item())
             n_batches += 1
     finally:
         if was_training:
             model.train()
-    if n_batches == 0:
+    total_loss, total_batches = runtime.sum(total_loss, n_batches)
+    if total_batches == 0:
         raise RuntimeError(f"No se generaron lotes de evaluación para {dataset.bin_path}")
-    return total_loss / float(n_batches)
+    return total_loss / total_batches
 
 
 @torch.no_grad()
@@ -101,6 +121,7 @@ def generate_greedy_sample(
 ) -> dict[str, Any]:
     """Genera una muestra diagnóstica determinista (greedy + KV-cache) sin alterar RNG."""
     was_training = model.training
+    device = next(model.parameters()).device
     model.eval()
     try:
         prompt_ids = tokenizer.encode(prompt)
@@ -114,7 +135,7 @@ def generate_greedy_sample(
 
         generated: list[int] = []
         if steps > 0:
-            inp = torch.tensor([prompt_ids], dtype=torch.long)
+            inp = torch.tensor([prompt_ids], dtype=torch.long, device=device)
             out = model(inp, use_cache=True)
             past_kv = out.past_key_values
             next_id = int(torch.argmax(out.logits[0, -1]).item())
@@ -123,7 +144,7 @@ def generate_greedy_sample(
             for _ in range(steps - 1):
                 if next_id == tokenizer.eos_id:
                     break
-                step_inp = torch.tensor([[next_id]], dtype=torch.long)
+                step_inp = torch.tensor([[next_id]], dtype=torch.long, device=device)
                 out = model(step_inp, past_key_values=past_kv, use_cache=True)
                 past_kv = out.past_key_values
                 next_id = int(torch.argmax(out.logits[0, -1]).item())
@@ -141,8 +162,16 @@ def generate_greedy_sample(
             model.train()
 
 
+def _finite(value: float, digits: int = 6) -> float | None:
+    """Redondea para JSON, que no admite NaN ni infinito."""
+    return round(value, digits) if math.isfinite(value) else None
+
+
 class CIRYNTrainer:
-    """Entrenador autoregresivo reproducible con checkpointing atómico y control térmico."""
+    """Entrenador autoregresivo reproducible con checkpointing atómico y control térmico.
+
+    Con varios procesos (DDP) todos ejecutan los mismos pasos; solo `rank == 0` escribe en disco.
+    """
 
     def __init__(
         self,
@@ -160,8 +189,10 @@ class CIRYNTrainer:
         tokenizer: CIRYNTokenizer | None = None,
         stop_file: Path | None = None,
         logger: logging.Logger | None = None,
+        runtime: TrainingRuntime | None = None,
     ) -> None:
-        self.model = model
+        self.runtime = runtime or TrainingRuntime.from_config(hw_cfg)
+        self.model = model.to(self.runtime.device)
         self.train_cfg = train_cfg
         self.hw_cfg = hw_cfg
         self.train_ds = train_ds
@@ -172,17 +203,53 @@ class CIRYNTrainer:
         self.config_resolved = config_resolved
         self.seed = seed
         self.tokenizer = tokenizer
-        self._stop_controller = StopFlagController(stop_file) if stop_file is not None else None
+        self._stop_controller = (
+            StopFlagController(stop_file)
+            if stop_file is not None and self.runtime.is_main
+            else None
+        )
         self.logger = logger or logging.getLogger("ciryn.trainer")
 
         self.optimizer, self.optim_stats = build_adamw_optimizer(model, train_cfg)
         self._unique_params = collect_unique_trainable_params(model)
         self.sampler_rng = np.random.default_rng(seed)
+        self.scaler = torch.amp.GradScaler(
+            self.runtime.device.type, enabled=self.runtime.use_fp16
+        )
+
+        world_size = self.runtime.world_size
+        self.grad_accum_steps = train_cfg.resolve_grad_accum_steps(world_size)
+        self.tokens_per_step = (
+            train_cfg.micro_batch_size * train_cfg.seq_len * self.grad_accum_steps * world_size
+        )
+        self.sampler: EpochWindowSampler | None = None
+        if train_cfg.sampler_mode == "sequential_epoch":
+            self.sampler = EpochWindowSampler(
+                train_ds.num_windows, seed=seed, rank=self.runtime.rank, world_size=world_size
+            )
+        elif self.runtime.is_distributed:
+            raise ValueError(
+                "Con varios procesos se requiere sampler_mode='sequential_epoch': con 'random' "
+                "todos recibirían los mismos datos."
+            )
+
+        if self.runtime.is_cuda:
+            torch.cuda.manual_seed(seed + self.runtime.rank)
+            torch.cuda.reset_peak_memory_stats(self.runtime.device)
+        self.net: nn.Module = self.model
+        if self.runtime.is_distributed:
+            self.net = DistributedDataParallel(
+                self.model,
+                device_ids=[self.runtime.local_rank] if self.runtime.is_cuda else None,
+                broadcast_buffers=False,  # los únicos buffers son los de RoPE, constantes
+                gradient_as_bucket_view=True,
+            )
 
         self.global_step: int = 0
         self.tokens_seen: int = 0
         self.best_val_loss: float = float("inf")
         self.elapsed_train_seconds: float = 0.0
+        self.skipped_steps: int = 0
         self.last_train_loss: float | None = None
         self.last_eval: EvalResult | None = None
         self.initial_eval: EvalResult | None = None
@@ -217,11 +284,15 @@ class CIRYNTrainer:
             optimizer=self.optimizer,
             sampler_rng=self.sampler_rng,
             verify_checksums=verify_checksums,
+            scaler=self.scaler,
+            sampler=self.sampler,
+            rank=self.runtime.rank,
         )
         self.global_step = restored.global_step
         self.tokens_seen = restored.tokens_seen
         self.best_val_loss = restored.best_val_loss
         self.elapsed_train_seconds = restored.elapsed_train_seconds
+        self.skipped_steps = restored.skipped_steps
         self.logger.info(
             "Reanudado desde %s | step=%d | tokens=%d | best_val=%.4f",
             checkpoint_dir.name,
@@ -241,12 +312,14 @@ class CIRYNTrainer:
             self.val_es_ds,
             batch_size=self.train_cfg.micro_batch_size,
             max_batches=self.train_cfg.eval_batches,
+            runtime=self.runtime,
         )
         en_loss = evaluate_split(
             self.model,
             self.val_en_ds,
             batch_size=self.train_cfg.micro_batch_size,
             max_batches=self.train_cfg.eval_batches,
+            runtime=self.runtime,
         )
         mean_loss = 0.5 * (es_loss + en_loss)
         dt = time.perf_counter() - t0
@@ -267,18 +340,34 @@ class CIRYNTrainer:
             best_val_loss=self.best_val_loss,
             experiment_id=self.tracker.experiment_id,
             elapsed_train_seconds=self.elapsed_train_seconds,
+            skipped_steps=self.skipped_steps,
         )
 
-    def _save_step_checkpoint(self, milestone_steps: set[int]) -> Path:
-        info = save_training_checkpoint(
-            self.checkpoint_root,
-            model=self.model,
-            optimizer=self.optimizer,
-            sampler_rng=self.sampler_rng,
-            state=self._current_state(),
-            config_resolved=self.config_resolved,
-            update_latest_pointer=True,
-        )
+    def _save_checkpoint(self, *, dirname: str | None = None) -> CheckpointInfo | None:
+        """Guarda en `rank == 0` mientras los demás esperan; `None` en el resto de procesos."""
+        cuda_rng_states = self.runtime.cuda_rng_states()
+        info: CheckpointInfo | None = None
+        if self.runtime.is_main:
+            info = save_training_checkpoint(
+                self.checkpoint_root,
+                model=self.model,
+                optimizer=self.optimizer,
+                sampler_rng=self.sampler_rng,
+                state=self._current_state(),
+                config_resolved=self.config_resolved,
+                dirname=dirname,
+                update_latest_pointer=dirname is None,
+                scaler=self.scaler,
+                sampler=self.sampler,
+                cuda_rng_states=cuda_rng_states,
+            )
+        self.runtime.barrier()
+        return info
+
+    def _save_step_checkpoint(self, milestone_steps: set[int]) -> None:
+        info = self._save_checkpoint()
+        if info is None:
+            return
         pruned = prune_old_checkpoints(
             self.checkpoint_root,
             keep_last_k=self.train_cfg.keep_last_k,
@@ -302,25 +391,14 @@ class CIRYNTrainer:
             info.save_seconds,
             len(pruned),
         )
-        return info.path
 
-    def _save_best_checkpoint(self) -> Path:
-        info = save_training_checkpoint(
-            self.checkpoint_root,
-            model=self.model,
-            optimizer=self.optimizer,
-            sampler_rng=self.sampler_rng,
-            state=self._current_state(),
-            config_resolved=self.config_resolved,
-            dirname="best",
-            update_latest_pointer=False,
-        )
+    def _save_best_checkpoint(self) -> None:
+        self._save_checkpoint(dirname="best")
         self.logger.info(
             "Nuevo mejor modelo guardado en best/ | step=%d | val_mean=%.4f",
             self.global_step,
             self.best_val_loss,
         )
-        return info.path
 
     def _run_eval_and_track(self) -> EvalResult | None:
         ev = self.evaluate()
@@ -337,7 +415,7 @@ class CIRYNTrainer:
                 self._save_best_checkpoint()
 
         rss = self._update_peak_rss()
-        self.tracker.log_metric(
+        self._log_metric(
             {
                 "event": "eval",
                 "step": self.global_step,
@@ -361,6 +439,91 @@ class CIRYNTrainer:
         )
         return ev
 
+    def _log_metric(self, record: dict[str, Any]) -> None:
+        if self.runtime.is_main:
+            self.tracker.log_metric(record)
+
+    def _next_batch(self) -> tuple[Tensor, Tensor]:
+        batch_size = self.train_cfg.micro_batch_size
+        if self.sampler is not None:
+            x, y = self.train_ds.get_windows(
+                self.sampler.next_indices(batch_size),
+                pin_memory=self.hw_cfg.pin_memory and self.runtime.is_cuda,
+            )
+        else:
+            x, y = self.train_ds.sample_batch(batch_size, self.sampler_rng)
+        device = self.runtime.device
+        return x.to(device, non_blocking=True), y.to(device, non_blocking=True)
+
+    def _sync_gradients(self, enabled: bool) -> contextlib.AbstractContextManager[Any]:
+        """Solo el último micro-paso comunica gradientes. Debe envolver forward y backward."""
+        if enabled or not isinstance(self.net, DistributedDataParallel):
+            return contextlib.nullcontext()
+        no_sync: contextlib.AbstractContextManager[Any] = self.net.no_sync()
+        return no_sync
+
+    def _optimization_step(self) -> tuple[float, float, bool]:
+        """Ejecuta un paso de AdamW y devuelve `(pérdida media, norma de gradiente, saltado)`."""
+        self.optimizer.zero_grad(set_to_none=True)
+        step_loss = 0.0
+        for micro_step in range(self.grad_accum_steps):
+            x, y = self._next_batch()
+            with self._sync_gradients(micro_step == self.grad_accum_steps - 1):
+                with self.runtime.autocast():
+                    out = self.net(x, targets=y)
+                assert out.loss is not None
+                micro_loss = float(out.loss.item())
+                if not math.isfinite(micro_loss) and not self.scaler.is_enabled():
+                    raise RuntimeError(
+                        f"Pérdida no finita detectada en paso {self.global_step + 1}: {micro_loss}"
+                    )
+                self.scaler.scale(out.loss / float(self.grad_accum_steps)).backward()
+            step_loss += micro_loss / float(self.grad_accum_steps)
+
+        self.scaler.unscale_(self.optimizer)  # antes de recortar (ADR-012)
+        grad_norm = self._compute_grad_norm()
+        if not math.isfinite(grad_norm) and not self.scaler.is_enabled():
+            raise RuntimeError(
+                f"Norma de gradiente no finita en paso {self.global_step + 1}: {grad_norm}"
+            )
+
+        scale_before = self.scaler.get_scale()
+        self.scaler.step(self.optimizer)
+        self.scaler.update()
+        skipped = self.scaler.get_scale() < scale_before
+        self.optimizer.zero_grad(set_to_none=True)
+        return self.runtime.mean(step_loss), grad_norm, skipped
+
+    def _local_stop_reason(
+        self,
+        *,
+        session_steps: int,
+        max_steps: int | None,
+        elapsed_minutes: float,
+        max_minutes: float | None,
+    ) -> str | None:
+        """Motivo por el que este proceso quiere terminar la sesión, si lo hay."""
+        if self._stop_requested:
+            return self._stop_reason
+        if self._stop_controller is not None and self._stop_controller.is_stop_requested():
+            self.logger.warning(
+                "Bandera de parada detectada (%s): guardando checkpoint y saliendo...",
+                self._stop_controller.flag_path.name,
+            )
+            return "stop_file_requested"
+        if max_steps is not None and session_steps >= max_steps:
+            return "max_session_steps"
+        if max_minutes is not None and elapsed_minutes >= max_minutes:
+            return "max_session_minutes"
+        return None
+
+    def _agreed_stop_reason(self, local_reason: str | None) -> str | None:
+        """Si un proceso quiere parar, paran todos en el mismo paso."""
+        if self.runtime.sum(float(local_reason is not None))[0] == 0.0:
+            return None
+        reasons: list[str | None] = self.runtime.gather(local_reason)
+        return next(reason for reason in reasons if reason is not None)
+
     def _compute_grad_norm(self) -> float:
         if self.train_cfg.grad_clip > 0.0:
             return float(
@@ -383,7 +546,10 @@ class CIRYNTrainer:
         max_session_minutes: float | None = None,
         install_signal_handlers: bool = True,
     ) -> dict[str, Any]:
-        """Ejecuta el bucle principal de entrenamiento con parada limpia y resumen final."""
+        """Ejecuta el bucle principal de entrenamiento con parada limpia y resumen final.
+
+        Con varios procesos, solo `rank == 0` devuelve el resumen; los demás, un diccionario vacío.
+        """
         cfg = self.train_cfg
         eff_max_session_steps = (
             max_session_steps if max_session_steps is not None else cfg.max_session_steps
@@ -394,7 +560,9 @@ class CIRYNTrainer:
         milestone_set = set(cfg.milestone_steps)
         max_ram_mb = self.hw_cfg.max_ram_gb * 1024.0
 
-        meta = self.tracker.record_metadata(self.config_resolved)
+        meta: dict[str, Any] = (
+            self.tracker.record_metadata(self.config_resolved) if self.runtime.is_main else {}
+        )
 
         prev_sigint = None
         prev_sigterm = None
@@ -410,6 +578,7 @@ class CIRYNTrainer:
         session_tokens = 0
         session_train_seconds = 0.0
         last_checkpoint_step: int | None = None
+        consecutive_skipped = 0
         step_losses: list[float] = []
         self._stop_requested = False
         self._stop_reason = "completed"
@@ -422,23 +591,17 @@ class CIRYNTrainer:
                 self._run_eval_and_track()
 
             while self.global_step < cfg.max_steps:
-                if self._stop_requested:
-                    break
-                if self._stop_controller is not None and self._stop_controller.is_stop_requested():
-                    self._stop_reason = "stop_file_requested"
-                    self.logger.warning(
-                        "Bandera de parada detectada (%s): guardando checkpoint y saliendo...",
-                        self._stop_controller.flag_path.name,
+                stop_reason = self._agreed_stop_reason(
+                    self._local_stop_reason(
+                        session_steps=session_steps,
+                        max_steps=eff_max_session_steps,
+                        elapsed_minutes=(time.perf_counter() - session_wall_start) / 60.0,
+                        max_minutes=eff_max_session_minutes,
                     )
+                )
+                if stop_reason is not None:
+                    self._stop_reason = stop_reason
                     break
-                if eff_max_session_steps is not None and session_steps >= eff_max_session_steps:
-                    self._stop_reason = "max_session_steps"
-                    break
-                if eff_max_session_minutes is not None:
-                    elapsed_min = (time.perf_counter() - session_wall_start) / 60.0
-                    if elapsed_min >= eff_max_session_minutes:
-                        self._stop_reason = "max_session_minutes"
-                        break
 
                 lr = compute_cosine_warmup_lr(
                     self.global_step,
@@ -450,46 +613,35 @@ class CIRYNTrainer:
                 set_optimizer_lr(self.optimizer, lr)
 
                 self.model.train()
-                self.optimizer.zero_grad(set_to_none=True)
                 t_step = time.perf_counter()
-                step_loss = 0.0
-
-                for _ in range(cfg.grad_accum_steps):
-                    x, y = self.train_ds.sample_batch(cfg.micro_batch_size, self.sampler_rng)
-                    out = self.model(x, targets=y)
-                    assert out.loss is not None
-                    micro_loss = float(out.loss.item())
-                    if not math.isfinite(micro_loss):
-                        raise RuntimeError(
-                            f"Pérdida no finita detectada en paso {self.global_step + 1}: "
-                            f"{micro_loss}"
-                        )
-                    scaled = out.loss / float(cfg.grad_accum_steps)
-                    scaled.backward()
-                    step_loss += micro_loss / float(cfg.grad_accum_steps)
-
-                grad_norm = self._compute_grad_norm()
-                if not math.isfinite(grad_norm):
-                    raise RuntimeError(
-                        f"Norma de gradiente no finita en paso {self.global_step + 1}: "
-                        f"{grad_norm}"
-                    )
-
-                self.optimizer.step()
-                self.optimizer.zero_grad(set_to_none=True)
-
+                step_loss, grad_norm, skipped = self._optimization_step()
                 step_dt = time.perf_counter() - t_step
                 self.global_step += 1
-                self.tokens_seen += cfg.tokens_per_step
+                self.tokens_seen += self.tokens_per_step
                 self.elapsed_train_seconds += step_dt
                 session_steps += 1
-                session_tokens += cfg.tokens_per_step
+                session_tokens += self.tokens_per_step
                 session_train_seconds += step_dt
-                self.last_train_loss = step_loss
-                step_losses.append(step_loss)
+                if math.isfinite(step_loss):
+                    self.last_train_loss = step_loss
+                    step_losses.append(step_loss)
+
+                self.skipped_steps += int(skipped)
+                consecutive_skipped = consecutive_skipped + 1 if skipped else 0
+                if skipped:
+                    self.logger.warning(
+                        "Paso %d saltado por gradiente no finito; nueva escala=%.1f",
+                        self.global_step,
+                        self.scaler.get_scale(),
+                    )
+                if consecutive_skipped >= MAX_CONSECUTIVE_SKIPPED_STEPS:
+                    raise RuntimeError(
+                        f"{consecutive_skipped} pasos seguidos con gradiente no finito: "
+                        "el entrenamiento no se recupera."
+                    )
 
                 rss_mb = self._update_peak_rss()
-                tok_per_sec = float(cfg.tokens_per_step) / max(step_dt, 1e-9)
+                tok_per_sec = float(self.tokens_per_step) / max(step_dt, 1e-9)
 
                 should_log = (
                     self.global_step == 1
@@ -497,18 +649,21 @@ class CIRYNTrainer:
                     or self.global_step == cfg.max_steps
                 )
                 if should_log:
-                    self.tracker.log_metric(
+                    self._log_metric(
                         {
                             "event": "train_step",
                             "step": self.global_step,
                             "tokens_seen": self.tokens_seen,
-                            "train_loss": round(step_loss, 6),
+                            "train_loss": _finite(step_loss),
                             "lr": lr,
-                            "grad_norm": round(grad_norm, 6),
+                            "grad_norm": _finite(grad_norm),
+                            "scaler_scale": self.scaler.get_scale(),
+                            "skipped_steps": self.skipped_steps,
                             "step_ms": round(step_dt * 1000.0, 2),
                             "tokens_per_sec": round(tok_per_sec, 2),
                             "rss_mb": round(rss_mb, 2),
                             "elapsed_train_seconds": round(self.elapsed_train_seconds, 2),
+                            **self.runtime.vram_mb(),
                         }
                     )
                     self.logger.info(
@@ -544,7 +699,6 @@ class CIRYNTrainer:
                     )
                     self._stop_requested = True
                     self._stop_reason = "max_ram_exceeded"
-                    break
 
             # Si se detuvo antes de completar max_steps, asegurar guardado sin pérdida
             if session_steps > 0 and last_checkpoint_step != self.global_step:
@@ -559,6 +713,11 @@ class CIRYNTrainer:
                     signal.signal(signal.SIGINT, prev_sigint)
                 if hasattr(signal, "SIGTERM") and prev_sigterm is not None:
                     signal.signal(signal.SIGTERM, prev_sigterm)
+
+        vram_per_rank = self.runtime.gather(self.runtime.vram_mb())
+        if not self.runtime.is_main:
+            self.runtime.barrier()
+            return {}
 
         diagnostic_samples: list[dict[str, Any]] = []
         if (
@@ -626,7 +785,15 @@ class CIRYNTrainer:
             "global_step": self.global_step,
             "max_steps": cfg.max_steps,
             "tokens_seen": self.tokens_seen,
-            "tokens_per_step": cfg.tokens_per_step,
+            "tokens_per_step": self.tokens_per_step,
+            "device": self.runtime.device.type,
+            "dtype": "float16" if self.runtime.use_fp16 else "float32",
+            "world_size": self.runtime.world_size,
+            "grad_accum_steps": self.grad_accum_steps,
+            "sampler_mode": cfg.sampler_mode,
+            "epoch": self.sampler.epoch if self.sampler is not None else None,
+            "skipped_steps": self.skipped_steps,
+            "scaler_scale": self.scaler.get_scale(),
             "session_steps": session_steps,
             "session_tokens": session_tokens,
             "session_wall_seconds": round(wall_seconds, 2),
@@ -644,8 +811,10 @@ class CIRYNTrainer:
                 round(self.best_val_loss, 6) if math.isfinite(self.best_val_loss) else None
             ),
             "peak_rss_mb": round(self.peak_rss_mb, 2),
+            "vram_per_rank": vram_per_rank if self.runtime.is_cuda else None,
             "diagnostic_samples": diagnostic_samples,
             "hardware_snapshot": meta["hardware_snapshot"],
         }
         self.tracker.write_summary(summary)
+        self.runtime.barrier()
         return summary

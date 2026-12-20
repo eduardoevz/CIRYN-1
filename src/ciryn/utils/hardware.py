@@ -20,6 +20,7 @@ class HardwareSnapshot:
     architecture: str
     torch_version: str
     cuda_available: bool
+    gpus: list[str]
     cpu_physical_cores: int | None
     cpu_logical_cores: int | None
     torch_num_threads: int
@@ -53,6 +54,7 @@ def collect_hardware_snapshot() -> HardwareSnapshot:
         architecture=platform.machine(),
         torch_version=torch.__version__,
         cuda_available=torch.cuda.is_available(),
+        gpus=[torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())],
         cpu_physical_cores=psutil.cpu_count(logical=False),
         cpu_logical_cores=psutil.cpu_count(logical=True),
         torch_num_threads=torch.get_num_threads(),

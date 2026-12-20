@@ -212,3 +212,29 @@ uv run python scripts/evaluate_v1_1_release.py --experiment-id EXP-15-EVAL-V1_1-
 ```
 
 > **Nota:** Si tu equipo **solo quiere usar CIRYN-1 sin reentrenar**, NO ejecute nada de esta sección; basta con ejecutar `uv run python scripts/fetch_release_assets.py --tag v1.1.0-beta` (descarga pesos + Mini-RAG ya entrenados desde GitHub Releases con verificación `SHA-256`).
+
+---
+
+## 11. Entrenar en Kaggle con 2× T4 (Hito 2, `ADR-012`)
+
+Prepara el entorno como indica la sección 9 de `MANUAL_INSTALACION.md`. Desde la raíz del repositorio:
+
+```bash
+PYTHONPATH=src torchrun --standalone --nproc_per_node=2 scripts/train.py \
+  --model-config configs/model/base_50m.yaml \
+  --config configs/train/pretrain_base_50m_gpu.yaml \
+  --experiment-id <EXP-ID> \
+  --tokenized-dir /kaggle/input/<datos> \
+  --checkpoint-root /kaggle/working/checkpoints
+```
+
+Para continuar en otra sesión, añade `--resume /kaggle/input/<salida-previa>/checkpoints/<EXP-ID>`. Usa el último checkpoint de esa carpeta, solo lee de ella y escribe en `--checkpoint-root`.
+
+- **Configuración provisional:** `pretrain_base_50m_gpu.yaml` sirve para el ensayo B3. El equipo fija los pasos, la tasa de aprendizaje y los hitos en `T19.1.1`.
+- **Precisión:** FP16 con `GradScaler`. Si un gradiente no es finito, ese paso se salta y se cuenta en `skipped_steps`. Tras 20 saltos seguidos, el entrenamiento se detiene con un error.
+- **Datos:** `sampler_mode: sequential_epoch` recorre todas las ventanas barajadas, sin repetir ninguna dentro de la época ni entre las dos GPU.
+- **Lote:** `target_effective_batch_tokens` fija los tokens por paso; la acumulación se calcula según el número de GPU.
+- **Checkpoints (`ciryn_ckpt_v2`):** añaden el estado de `GradScaler`, la posición en los datos y el estado aleatorio de cada GPU. Los `v1` se siguen leyendo, salvo con `sequential_epoch`, porque no guardan la posición.
+- **`best/`:** se escribe en la sesión que mejora la validación. Si una sesión no mejora, el mejor modelo sigue en la salida de la anterior.
+
+**Verificado en CPU:** FP16 emulado, pasos saltados, reanudación exacta y dos procesos con `gloo`, que dan los mismos pesos que uno solo. **Pendiente en Kaggle:** este entrenador con `nccl`, su velocidad y la lectura desde `/kaggle/input/`.

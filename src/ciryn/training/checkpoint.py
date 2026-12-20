@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import random
 import re
@@ -19,10 +20,15 @@ import numpy as np
 import torch
 
 from ciryn.model.transformer import CIRYNTransformer
+from ciryn.training.dataset import EpochWindowSampler
 from ciryn.utils.integrity import verify_file_sha256
 
 STEP_DIR_PATTERN = re.compile(r"^step_(\d{8})$")
 LATEST_POINTER_FILENAME = "latest_checkpoint.txt"
+CHECKPOINT_FORMAT = "ciryn_ckpt_v2"
+READABLE_FORMATS = ("ciryn_ckpt_v1", CHECKPOINT_FORMAT)
+
+_LOGGER = logging.getLogger("ciryn.train.checkpoint")
 
 
 def compute_file_sha256(path: Path) -> str:
@@ -76,6 +82,7 @@ class TrainingState:
     best_val_loss: float
     experiment_id: str
     elapsed_train_seconds: float
+    skipped_steps: int = 0
 
 
 @dataclass(frozen=True)
@@ -99,8 +106,14 @@ def save_training_checkpoint(
     config_resolved: dict[str, Any],
     dirname: str | None = None,
     update_latest_pointer: bool = True,
+    scaler: torch.amp.GradScaler | None = None,
+    sampler: EpochWindowSampler | None = None,
+    cuda_rng_states: list[torch.Tensor] | None = None,
 ) -> CheckpointInfo:
     """Guarda atómicamente pesos `.safetensors`, estado completo RNG/AdamW y SHA-256.
+
+    En GPU guarda también GradScaler, la posición en los datos y el RNG CUDA de cada proceso
+    (`cuda_rng_states`, en orden de `rank`). Con varios procesos solo debe llamarla `rank == 0`.
 
     Nota de seguridad (Regla 12):
     - `model.safetensors` es el artefacto portable seguro sin serialización pickle.
@@ -128,19 +141,23 @@ def save_training_checkpoint(
 
         trainer_state_path = tmp_dir / "trainer_state.pt"
         trainer_payload: dict[str, Any] = {
-            "format_version": "ciryn_ckpt_v1",
+            "format_version": CHECKPOINT_FORMAT,
             "saved_at_utc": datetime.now(UTC).isoformat(),
             "global_step": state.global_step,
             "tokens_seen": state.tokens_seen,
             "best_val_loss": state.best_val_loss,
             "experiment_id": state.experiment_id,
             "elapsed_train_seconds": state.elapsed_train_seconds,
+            "skipped_steps": state.skipped_steps,
             "optimizer_state_dict": optimizer.state_dict(),
+            "scaler_state_dict": scaler.state_dict() if scaler is not None else {},
+            "sampler_state": sampler.state_dict() if sampler is not None else None,
             "rng_states": {
                 "python": random.getstate(),
                 "numpy_legacy": np.random.get_state(),
                 "torch": torch.get_rng_state(),
                 "sampler_bit_generator": sampler_rng.bit_generator.state,
+                "cuda": cuda_rng_states,
             },
         }
         torch.save(trainer_payload, trainer_state_path)
@@ -216,8 +233,14 @@ def load_training_checkpoint(
     optimizer: torch.optim.Optimizer | None = None,
     sampler_rng: np.random.Generator | None = None,
     verify_checksums: bool = True,
+    scaler: torch.amp.GradScaler | None = None,
+    sampler: EpochWindowSampler | None = None,
+    rank: int = 0,
 ) -> TrainingState:
-    """Restaura pesos, optimizador y todos los generadores RNG tras validar integridad."""
+    """Restaura pesos, optimizador y todos los generadores RNG tras validar integridad.
+
+    Solo lee de `checkpoint_dir`, que puede ser de solo lectura. Acepta checkpoints v1.
+    """
     expected_hashes: dict[str, str] | None = None
     if verify_checksums:
         expected_hashes = verify_checkpoint_integrity(checkpoint_dir)
@@ -231,9 +254,31 @@ def load_training_checkpoint(
 
     state_path = checkpoint_dir / "trainer_state.pt"
     payload: dict[str, Any] = torch.load(state_path, map_location="cpu", weights_only=False)
+    if payload.get("format_version") not in READABLE_FORMATS:
+        raise ValueError(f"Formato de checkpoint no soportado: {payload.get('format_version')!r}")
+
+    sampler_state = payload.get("sampler_state")
+    if sampler is not None:
+        if sampler_state is None:
+            raise ValueError(
+                "El checkpoint no guarda la posición en los datos: no se puede reanudar con "
+                "sampler_mode='sequential_epoch'."
+            )
+        sampler.load_state_dict(sampler_state)
+    elif sampler_rng is not None and sampler_state is not None:
+        raise ValueError(
+            "El checkpoint usó sampler_mode='sequential_epoch' y esta sesión usa 'random'."
+        )
 
     if optimizer is not None:
         optimizer.load_state_dict(payload["optimizer_state_dict"])
+
+    if scaler is not None and scaler.is_enabled():
+        scaler_state = payload.get("scaler_state_dict")
+        if scaler_state:
+            scaler.load_state_dict(scaler_state)
+        else:
+            _LOGGER.warning("El checkpoint no tiene estado de GradScaler: se usa la escala inicial")
 
     rng_states: dict[str, Any] = payload["rng_states"]
     random.setstate(rng_states["python"])
@@ -246,17 +291,31 @@ def load_training_checkpoint(
     if sampler_rng is not None:
         sampler_rng.bit_generator.state = rng_states["sampler_bit_generator"]
 
+    cuda_rng = rng_states.get("cuda")
+    if cuda_rng and rank < len(cuda_rng) and next(model.parameters()).is_cuda:
+        torch.cuda.set_rng_state(cuda_rng[rank])
+
     return TrainingState(
         global_step=int(payload["global_step"]),
         tokens_seen=int(payload["tokens_seen"]),
         best_val_loss=float(payload["best_val_loss"]),
         experiment_id=str(payload["experiment_id"]),
         elapsed_train_seconds=float(payload.get("elapsed_train_seconds", 0.0)),
+        skipped_steps=int(payload.get("skipped_steps", 0)),
     )
 
 
+def _checkpoint_or_latest(path: Path) -> Path:
+    """Acepta un checkpoint o la carpeta que contiene varios; en ese caso, usa el último."""
+    if not (path / "checksums.json").exists() and (
+        (path / LATEST_POINTER_FILENAME).exists() or list_step_checkpoints(path)
+    ):
+        return resolve_checkpoint_path(path, "latest")
+    return path
+
+
 def resolve_checkpoint_path(checkpoint_root: Path, resume_spec: str) -> Path:
-    """Resuelve `'latest'`, `'best'` o una ruta explícita a un directorio de checkpoint."""
+    """Resuelve `'latest'`, `'best'` o una ruta a un checkpoint o a una carpeta de checkpoints."""
     normalized = resume_spec.strip()
     if normalized == "best":
         best_dir = checkpoint_root / "best"
@@ -278,10 +337,10 @@ def resolve_checkpoint_path(checkpoint_root: Path, resume_spec: str) -> Path:
 
     explicit = Path(normalized)
     if explicit.is_dir():
-        return explicit.resolve()
+        return _checkpoint_or_latest(explicit.resolve())
     relative = checkpoint_root / normalized
     if relative.is_dir():
-        return relative.resolve()
+        return _checkpoint_or_latest(relative.resolve())
     raise FileNotFoundError(f"Checkpoint no encontrado para --resume={resume_spec!r}")
 
 

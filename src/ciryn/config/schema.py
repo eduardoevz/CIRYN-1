@@ -53,10 +53,22 @@ class HardwareConfig(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    device: Literal["cpu", "cuda"] = "cpu"
-    dtype: Literal["float32"] = "float32"
+    device: Literal["cpu", "cuda", "auto"] = "cpu"
+    dtype: Literal["float32", "float16"] = "float32"
+    use_grad_scaler: bool = False
+    ddp_enabled: bool = False
+    pin_memory: bool = False
     num_threads: int = Field(default=4, ge=1, le=32)
     max_ram_gb: float = Field(default=3.0, gt=0.5, le=64.0)
+
+    @model_validator(mode="after")
+    def validate_precision(self) -> HardwareConfig:
+        """FP16 solo en GPU y siempre con GradScaler (ADR-012, acuerdo #4)."""
+        if self.dtype == "float16" and self.device == "cpu":
+            raise ValueError("dtype='float16' requiere device='cuda' o 'auto'; en CPU se usa FP32.")
+        if self.use_grad_scaler != (self.dtype == "float16"):
+            raise ValueError("use_grad_scaler debe ser true con 'float16' y false con 'float32'.")
+        return self
 
 
 class BackupConfig(BaseModel):
@@ -295,6 +307,9 @@ class TrainConfig(BaseModel):
     seq_len: int = Field(default=256, ge=16, le=32768)
     micro_batch_size: int = Field(default=4, ge=1, le=256)
     grad_accum_steps: int = Field(default=8, ge=1, le=1024)
+    # Si se define, reemplaza a `grad_accum_steps` según el número de procesos.
+    target_effective_batch_tokens: int | None = Field(default=None, ge=16)
+    sampler_mode: Literal["random", "sequential_epoch"] = "random"
     max_steps: int = Field(default=611, ge=1, le=10_000_000)
 
     # Optimizador AdamW y scheduler Cosine Warmup
@@ -328,13 +343,28 @@ class TrainConfig(BaseModel):
 
     @property
     def tokens_per_step(self) -> int:
-        """Tokens procesados por cada paso de actualización de AdamW."""
+        """Tokens por paso de AdamW, sumando todos los procesos si hay lote efectivo objetivo."""
+        if self.target_effective_batch_tokens is not None:
+            return self.target_effective_batch_tokens
         return self.micro_batch_size * self.seq_len * self.grad_accum_steps
 
     @property
     def total_planned_tokens(self) -> int:
         """Volumen total de tokens planificados para el entrenamiento completo."""
         return self.tokens_per_step * self.max_steps
+
+    def resolve_grad_accum_steps(self, world_size: int = 1) -> int:
+        """Micro-pasos por actualización en cada proceso para alcanzar el lote efectivo."""
+        if self.target_effective_batch_tokens is None:
+            return self.grad_accum_steps
+        micro_tokens = self.micro_batch_size * self.seq_len * world_size
+        steps, remainder = divmod(self.target_effective_batch_tokens, micro_tokens)
+        if remainder != 0 or steps < 1:
+            raise ValueError(
+                f"target_effective_batch_tokens ({self.target_effective_batch_tokens}) debe ser "
+                f"múltiplo de micro_batch_size * seq_len * procesos ({micro_tokens})."
+            )
+        return steps
 
     @model_validator(mode="after")
     def validate_train_contract(self) -> TrainConfig:

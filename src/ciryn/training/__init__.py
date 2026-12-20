@@ -11,13 +11,14 @@ from ciryn.training.checkpoint import (
     save_training_checkpoint,
     verify_checkpoint_integrity,
 )
-from ciryn.training.dataset import MemmapDataset
+from ciryn.training.dataset import EpochWindowSampler, MemmapDataset
 from ciryn.training.optim import (
     build_adamw_optimizer,
     collect_unique_trainable_params,
     compute_cosine_warmup_lr,
     set_optimizer_lr,
 )
+from ciryn.training.runtime import TrainingRuntime
 from ciryn.training.session_control import (
     DEFAULT_LOCK_FILENAME,
     DEFAULT_STOP_FILENAME,
@@ -44,11 +45,13 @@ __all__ = [
     "CIRYNSFTTrainer",
     "CIRYNTrainer",
     "CheckpointInfo",
+    "EpochWindowSampler",
     "EvalResult",
     "ExperimentTracker",
     "MemmapDataset",
     "SessionLock",
     "StopFlagController",
+    "TrainingRuntime",
     "TrainingState",
     "WindowsSleepInhibitor",
     "build_adamw_optimizer",

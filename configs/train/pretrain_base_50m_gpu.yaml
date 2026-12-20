@@ -1,0 +1,39 @@
+# CIRYN-1-Base-50M en Kaggle con 2x T4 (ADR-012): FP16 + GradScaler + DDP
+#   PYTHONPATH=src torchrun --standalone --nproc_per_node=2 scripts/train.py \
+#     --model-config configs/model/base_50m.yaml --config configs/train/pretrain_base_50m_gpu.yaml
+#
+# PROVISIONAL: sirve para el ensayo B3 (T17.4.2). El equipo fija max_steps, warmup_steps, la tasa
+# de aprendizaje y los hitos en T19.1.1, segun el tamano real de dataset_v2 (acuerdo 6).
+hardware:
+  device: "cuda"
+  dtype: "float16"
+  use_grad_scaler: true
+  ddp_enabled: true
+  pin_memory: true
+  num_threads: 2
+  max_ram_gb: 12.0  # por proceso; incluye las paginas leidas de train.bin
+
+training:
+  tokenized_dir: "data/tokenized/v1"
+  tokenizer_dir: "artifacts/tokenizer/ciryn_tok_v1"
+  seq_len: 1024
+  micro_batch_size: 16  # por GPU: 11.3 de 14.56 GB en EXP-17-PREVIA-KAGGLE-001
+  target_effective_batch_tokens: 65536  # 2 GPU x 16 x 1024 x 2 micro-pasos
+  sampler_mode: "sequential_epoch"
+  max_steps: 3509  # provisional: una pasada por los 230.0M tokens de dataset_v1
+  lr_max: 6.0e-4
+  lr_min: 6.0e-5
+  warmup_steps: 175
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+  grad_clip: 1.0
+  log_interval: 10
+  eval_interval: 250
+  eval_batches: 24
+  checkpoint_interval: 250
+  keep_last_k: 2
+  milestone_steps: []
+  max_session_steps: null
+  max_session_minutes: 690.0  # margen de 30 minutos antes de las 12 h de Kaggle
