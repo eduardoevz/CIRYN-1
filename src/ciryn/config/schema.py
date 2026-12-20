@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class ProjectMetadata(BaseModel):
@@ -153,6 +153,14 @@ class DataSourceConfig(BaseModel):
     skip_rows: int = Field(default=0, ge=0)
     shard_num: int = Field(default=1, ge=1, le=1024)
     shard_index: int = Field(default=0, ge=0, le=1023)
+    revision: str | None = None
+
+    @field_validator("revision")
+    @classmethod
+    def validate_revision(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            raise ValueError("revision no puede ser una cadena vacía ni solo espacios.")
+        return value
 
     @model_validator(mode="after")
     def validate_targets(self) -> DataSourceConfig:

@@ -53,12 +53,16 @@ def _ingest_single_source(
     load_kwargs: dict[str, Any] = {"split": src.split, "streaming": True}
     if src.hf_config and src.hf_config != "default":
         load_kwargs["name"] = src.hf_config
+    if src.revision is not None:
+        load_kwargs["revision"] = src.revision
 
     logger.info(
-        "Ingesta streaming %s (%s / %s, shard=%d/%d, skip=%d) -> objetivo crudo %.2f MB",
+        "Ingesta streaming %s (%s / %s, revision=%s, shard=%d/%d, skip=%d) "
+        "-> objetivo crudo %.2f MB",
         src.id,
         src.hf_repo,
         src.hf_config,
+        src.revision or "<sin fijar>",
         src.shard_index,
         src.shard_num,
         src.skip_rows,
@@ -121,6 +125,7 @@ def _ingest_single_source(
         "id": src.id,
         "hf_repo": src.hf_repo,
         "hf_config": src.hf_config,
+        "revision": src.revision,
         "split": src.split,
         "category": src.category,
         "language": src.language,
@@ -142,10 +147,12 @@ def _ingest_single_source(
 def _load_verified_source_entry(
     raw_dir: Path,
     existing_sources: dict[str, dict[str, Any]],
-    src_id: str,
+    src: DataSourceConfig,
 ) -> dict[str, Any] | None:
-    entry = existing_sources.get(src_id)
+    entry = existing_sources.get(src.id)
     if entry is None:
+        return None
+    if entry.get("revision") != src.revision:
         return None
     file_path = raw_dir / str(entry.get("file", ""))
     if not file_path.exists():
@@ -161,8 +168,20 @@ def ingest_raw_sources(
     *,
     scale_factor: float = 1.0,
     reuse_existing: bool = True,
+    require_revision: bool = False,
 ) -> dict[str, Any]:
-    """Ingesta y verifica todas las fuentes crudas hacia `raw_dir` de forma reanudable."""
+    """Ingesta y verifica todas las fuentes crudas hacia `raw_dir` de forma reanudable.
+
+    Con `require_revision=True` toda fuente debe fijar `revision` (commit/tag de HF);
+    si falta alguna se lanza `ValueError` antes de crear nada o descargar.
+    """
+    if require_revision:
+        unpinned = [s.id for s in cfg.sources if s.revision is None]
+        if unpinned:
+            raise ValueError(
+                "require_revision=True pero estas fuentes no fijan `revision`: "
+                + ", ".join(unpinned)
+            )
     raw_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = raw_dir / "raw_manifest.json"
 
@@ -176,7 +195,7 @@ def ingest_raw_sources(
     for src in cfg.sources:
         out_path = raw_dir / f"{src.id}.jsonl.gz"
         if reuse_existing:
-            verified = _load_verified_source_entry(raw_dir, existing_sources, src.id)
+            verified = _load_verified_source_entry(raw_dir, existing_sources, src)
             if verified is not None:
                 logger.info("Reutilizando shard crudo verificado SHA-256: %s", out_path.name)
                 results.append(verified)

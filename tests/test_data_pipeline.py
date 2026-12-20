@@ -324,3 +324,131 @@ def test_anneal_v1_config_and_skip_rows_contract() -> None:
         tr = meta["splits"]["train"]
         assert tr["tokens"] >= 30_000_000
         assert 48.0 <= tr["es_token_share_pct"] <= 62.0
+
+
+# --- Fase 18: reproducibilidad de ingesta HF (L-16) -------------------------------------
+
+
+def _source_kwargs(src_id: str, lang: str, **extra: object) -> dict[str, object]:
+    return {
+        "id": src_id,
+        "hf_repo": f"org/{src_id}",
+        "category": "web",
+        "language": lang,
+        "license": "ODC-By 1.0",
+        "raw_target_mb": 1.0,
+        "clean_target_mb": 0.5,
+        **extra,
+    }
+
+
+def _ingest_cfg(*, revision_es: str | None, revision_en: str | None) -> DataPipelineConfig:
+    return DataPipelineConfig(
+        sources=(
+            DataSourceConfig(**_source_kwargs("src_es", "es", revision=revision_es)),  # type: ignore[arg-type]
+            DataSourceConfig(**_source_kwargs("src_en", "en", revision=revision_en)),  # type: ignore[arg-type]
+        )
+    )
+
+
+class _FakeDatasets:
+    """Sustituto de `datasets` que registra las llamadas a `load_dataset`."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, dict[str, object]]] = []
+
+    def load_dataset(self, repo: str, **kwargs: object) -> list[dict[str, str]]:
+        self.calls.append((repo, dict(kwargs)))
+        return [{"text": f"documento {i} de {repo}"} for i in range(5)]
+
+
+@pytest.fixture
+def fake_datasets(monkeypatch: pytest.MonkeyPatch) -> _FakeDatasets:
+    fake = _FakeDatasets()
+    monkeypatch.setattr(
+        "ciryn.data.ingest.import_data_extra", lambda module, *, feature: fake
+    )
+    return fake
+
+
+def test_revision_is_passed_to_load_dataset_and_saved_in_manifest(
+    tmp_path: Path, fake_datasets: _FakeDatasets
+) -> None:
+    from ciryn.data import ingest_raw_sources
+
+    cfg = _ingest_cfg(revision_es="a" * 40, revision_en=None)
+    manifest = ingest_raw_sources(cfg, tmp_path)
+
+    by_repo = dict(fake_datasets.calls)
+    assert by_repo["org/src_es"]["revision"] == "a" * 40
+    assert "revision" not in by_repo["org/src_en"]
+
+    on_disk = json.loads((tmp_path / "raw_manifest.json").read_text(encoding="utf-8"))
+    revisions = {s["id"]: s["revision"] for s in on_disk["sources"]}
+    assert revisions == {"src_es": "a" * 40, "src_en": None}
+    assert {s["id"]: s["revision"] for s in manifest["sources"]} == revisions
+
+
+def test_require_revision_fails_before_any_download(
+    tmp_path: Path, fake_datasets: _FakeDatasets
+) -> None:
+    from ciryn.data import ingest_raw_sources
+
+    cfg = _ingest_cfg(revision_es="a" * 40, revision_en=None)
+    with pytest.raises(ValueError, match="src_en"):
+        ingest_raw_sources(cfg, tmp_path, require_revision=True)
+    assert fake_datasets.calls == []
+    assert not (tmp_path / "raw_manifest.json").exists()
+
+    pinned = _ingest_cfg(revision_es="a" * 40, revision_en="b" * 40)
+    ingest_raw_sources(pinned, tmp_path, require_revision=True)
+    assert len(fake_datasets.calls) == 2
+
+
+@pytest.mark.parametrize("bad", ["", "   ", "\t\n"])
+def test_blank_revision_is_rejected_by_schema(bad: str) -> None:
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match="revision"):
+        DataSourceConfig(**_source_kwargs("src_es", "es", revision=bad))  # type: ignore[arg-type]
+
+
+def test_changing_revision_invalidates_cached_shard(
+    tmp_path: Path, fake_datasets: _FakeDatasets
+) -> None:
+    from ciryn.data import ingest_raw_sources
+
+    cfg_v1 = _ingest_cfg(revision_es="a" * 40, revision_en="b" * 40)
+    ingest_raw_sources(cfg_v1, tmp_path)
+    assert len(fake_datasets.calls) == 2
+
+    # Misma revisión: se reutilizan ambos shards verificados.
+    ingest_raw_sources(cfg_v1, tmp_path)
+    assert len(fake_datasets.calls) == 2
+
+    # Solo cambia la revisión de `src_es`: se vuelve a ingerir únicamente esa fuente.
+    cfg_v2 = _ingest_cfg(revision_es="c" * 40, revision_en="b" * 40)
+    manifest = ingest_raw_sources(cfg_v2, tmp_path)
+    assert [c[0] for c in fake_datasets.calls[2:]] == ["org/src_es"]
+    assert fake_datasets.calls[2][1]["revision"] == "c" * 40
+    assert {s["id"]: s["revision"] for s in manifest["sources"]} == {
+        "src_es": "c" * 40,
+        "src_en": "b" * 40,
+    }
+
+    # Fijar una revisión sobre un shard previo sin revisión también invalida el caché.
+    fake_datasets.calls.clear()
+    legacy = _ingest_cfg(revision_es=None, revision_en=None)
+    ingest_raw_sources(legacy, tmp_path)
+    assert len(fake_datasets.calls) == 2
+
+
+@pytest.mark.parametrize("name", ["pretrain_v1.yaml", "anneal_v1.yaml"])
+def test_existing_data_configs_still_validate_without_revision(name: str) -> None:
+    cfg = load_project_config(
+        REPO_ROOT / "configs" / "base.yaml",
+        override_paths=(REPO_ROOT / "configs" / "data" / name,),
+        env={},
+    )
+    assert cfg.data_pipeline is not None
+    assert all(s.revision is None for s in cfg.data_pipeline.sources)
