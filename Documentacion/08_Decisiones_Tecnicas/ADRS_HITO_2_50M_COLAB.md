@@ -22,7 +22,7 @@ Este documento registra las decisiones técnicas y arquitectónicas aprobadas pa
   3. Canonicidad estricta LF (`newline="\n"`) en toda escritura de artefactos JSON/texto + `.gitattributes` fijando `text eol=lf` para artefactos/código/configs + regeneración auditable de `artifacts/tokenizer/ciryn_tok_v1/checksums.json` bajo LF (preservando sin cambios los bytes lógicos de `tokenizer.json` y `special_tokens.json`): haría coincidir `sha256sum` nativo en Windows, macOS y Linux/Kaggle, pero modifica un artefacto histórico de `v1.1.0-beta`.
   4. **`.gitattributes` con `text eol=lf` + verificación SHA-256 tolerante a LF/CRLF solo en archivos de texto, conservando `checksums.json` intacto:** resuelve la portabilidad sin alterar artefactos históricos.
 - **Decisión aprobada (`2026-12-19`), implementada en el commit `4050659`:** Adoptar la Alternativa 4 en Fase 16:
-  - **Conservar intacto `artifacts/tokenizer/ciryn_tok_v1/checksums.json`**, incluido el hash CRLF `cc640732…` de `tokenizer_meta.json`, para no alterar un artefacto histórico de `v1.1.0-beta` (Regla 11). No se regenera.
+  - **Conservar intacto `artifacts/tokenizer/ciryn_tok_v1/checksums.json`**, incluido el hash CRLF `cc640732…` de `tokenizer_meta.json`, para no alterar un artefacto histórico de `v1.1.0-beta` (Regla 17). No se regenera.
   - **Añadir reglas en `.gitattributes`:** `*.json`, `*.md`, `*.yaml` y `*.yml` con `text eol=lf`; `*.safetensors`, `*.pt`, `*.bin` y `*.sqlite` como `binary`; `*.bat` conserva `text eol=crlf`.
   - **Verificar con `verify_file_sha256`** (`src/ciryn/utils/integrity.py`):
     - Archivos de texto (`.json`, `.md`, `.yaml`, `.yml`): el hash registrado es válido si coincide con el contenido en modo raw, normalizado a LF o normalizado a CRLF.

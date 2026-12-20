@@ -15,7 +15,7 @@
 Eliminar exclusivamente los bloqueos técnicos que hoy impiden clonar, instalar, probar y verificar checksums de **CIRYN-1** en **Kaggle (Linux)**, macOS y Windows con total portabilidad, estableciendo una red mínima de integración continua (CI) para habilitar inmediatamente el trabajo en paralelo de las **Fases 17 y 18**.
 
 ## 3. Objetivos Específicos
-1. Implementar la canonicidad estricta de finales de línea **LF (`newline="\n"`)** definida en **`ADR-010`**: fijar reglas en `.gitattributes`, corregir la escritura JSON en `src/ciryn/tokenizer/trainer.py:111` y `src/ciryn/training/checkpoint.py:150,159` (`config_resolved.json` y `checksums.json`), y regenerar `artifacts/tokenizer/ciryn_tok_v1/checksums.json` bajo LF sin alterar los bytes lógicos de `tokenizer.json`.
+1. Resolver la portabilidad de finales de línea entre sistemas operativos según **`ADR-010`**: fijar reglas en `.gitattributes`, corregir la escritura JSON en `src/ciryn/tokenizer/trainer.py:111` y `src/ciryn/training/checkpoint.py:150,159` (`config_resolved.json` y `checksums.json`) con **`newline="\n"`**, y verificar los archivos de texto con `verify_file_sha256` (raw/LF/CRLF) conservando intacto `artifacts/tokenizer/ciryn_tok_v1/checksums.json`.
 2. Convertir en **imports perezosos (*lazy imports*)** las dependencias opcionales del extra `data` (`datasketch`, `datasets`) en `src/ciryn/data/` y `src/ciryn/tokenizer/` para que `pytest` recolecte y ejecute pruebas base sin exigir dependencias ajenas al entorno mínimo.
 3. Actualizar `tests/test_environment.py` para eliminar la aserción fija de Python `3.11` exacto (admitir Python `>= 3.11`, compatible con la versión que ofrezca Kaggle) y eliminar `assert torch.cuda.is_available() is False` (permitir entornos CPU y CUDA por igual).
 4. Configurar un flujo de **CI básico** en `.github/workflows/ci.yml` que ejecute `ruff`, `mypy` y `pytest` en Linux y Windows en cada *push* y *pull request*.
@@ -25,7 +25,7 @@ Eliminar exclusivamente los bloqueos técnicos que hoy impiden clonar, instalar,
 - **Obligatorio (camino crítico para Kaggle):**
   - `.gitattributes` con `eol=lf` para código, configuraciones y artefactos JSON/YAML (preservando `*.bat text eol=crlf`).
   - Escritura con `newline="\n"` en `src/ciryn/tokenizer/trainer.py`, `src/ciryn/training/checkpoint.py` (`config_resolved.json`, `checksums.json`, `latest.txt`) y escritores de manifiestos de entrenamiento.
-  - Regeneración auditable de `artifacts/tokenizer/ciryn_tok_v1/checksums.json` bajo LF (`ADR-010`) + registro de incidencia técnica en `Documentacion/07_Registro_de_Incidencias/`.
+  - Conservación intacta de `artifacts/tokenizer/ciryn_tok_v1/checksums.json` y verificación con `verify_file_sha256` en `src/ciryn/utils/integrity.py` (`ADR-010`) + registro de incidencia técnica en `Documentacion/07_Registro_de_Incidencias/`.
   - Imports perezosos en `src/ciryn/data/__init__.py`, `src/ciryn/data/dedup.py`, `src/ciryn/tokenizer/__init__.py` y `src/ciryn/tokenizer/sample.py`.
   - Portabilidad de `tests/test_environment.py` (Python `>= 3.11` y compatibilidad CPU/CUDA).
   - Workflow `.github/workflows/ci.yml` (matriz Linux + Windows: `ruff`, `mypy`, `pytest`).
@@ -42,7 +42,7 @@ Eliminar exclusivamente los bloqueos técnicos que hoy impiden clonar, instalar,
 - **Act. 16.1 — Canonicidad LF y Checksums Multi-OS (`ADR-010`) (Obligatoria)**
   - **T16.1.1:** Actualizar `.gitattributes` declarando `text eol=lf` para `*.py`, `*.json`, `*.yaml`, `*.yml`, `*.md`, `*.txt`, `*.toml`, `*.sh` y conservando `*.bat text eol=crlf`.
   - **T16.1.2:** Corregir `src/ciryn/training/checkpoint.py` (líneas 150 y 159: `config_resolved.json` y `checksums.json`, además de `_atomic_write_text`) y `src/ciryn/tokenizer/trainer.py` (línea 111: `tokenizer_meta.json` y `checksums.json`) para escribir explícitamente con `encoding="utf-8", newline="\n"`.
-  - **T16.1.3:** Normalizar `artifacts/tokenizer/ciryn_tok_v1/tokenizer_meta.json` a LF, regenerar `artifacts/tokenizer/ciryn_tok_v1/checksums.json` bajo LF verificando que `tokenizer.json` y `special_tokens.json` mantienen intacto su hash, y registrar la incidencia formal en `Documentacion/07_Registro_de_Incidencias/`.
+  - **T16.1.3:** Conservar intacto `artifacts/tokenizer/ciryn_tok_v1/checksums.json` (`ADR-010`), comprobar con `verify_file_sha256` que los archivos del tokenizador validan en LF y en CRLF, y registrar la incidencia formal en `Documentacion/07_Registro_de_Incidencias/`.
 - **Act. 16.2 — Imports Perezosos y Portabilidad de Tests para Kaggle (Obligatoria)**
   - **T16.2.1:** Refactorizar `src/ciryn/data/__init__.py` y `src/ciryn/tokenizer/__init__.py` (mediante `__getattr__` o importación diferida dentro de funciones que usen `datasketch`/`datasets`) para no romper `import ciryn` ni la recolección de `pytest` cuando `--extra data` no está instalado.
   - **T16.2.2:** Actualizar `tests/test_environment.py` para validar `sys.version_info >= (3, 11)` y aceptar tanto entornos CPU como entornos con CUDA disponible, sin exigir `torch.cuda.is_available() is False`.
@@ -64,7 +64,7 @@ Python `>= 3.11`, `uv`, Git (`.gitattributes`), GitHub Actions (`ubuntu-latest`,
 ## 11. Archivos y Módulos Involucrados
 - Configuración y CI: `.gitattributes`, `.github/workflows/ci.yml`.
 - Código fuente: `src/ciryn/tokenizer/trainer.py`, `src/ciryn/tokenizer/__init__.py`, `src/ciryn/tokenizer/sample.py`, `src/ciryn/data/__init__.py`, `src/ciryn/data/dedup.py`, `src/ciryn/training/checkpoint.py`, `src/ciryn/training/tracker.py`.
-- Artefactos del tokenizador: `artifacts/tokenizer/ciryn_tok_v1/tokenizer_meta.json` (solo normalización LF), `artifacts/tokenizer/ciryn_tok_v1/checksums.json` (regenerado bajo LF conforme a `ADR-010`).
+- Artefactos del tokenizador: `artifacts/tokenizer/ciryn_tok_v1/tokenizer_meta.json` (LF mediante `.gitattributes`), `artifacts/tokenizer/ciryn_tok_v1/checksums.json` (sin cambios, conforme a `ADR-010`).
 - Pruebas y documentación: `tests/test_environment.py`, `tests/test_checkpoint.py`, `tests/test_tokenizer.py`, `Documentacion/07_Registro_de_Incidencias/`, `Documentacion/09_Informes_de_Fases/INFORME_CIERRE_FASE_16.md`.
 
 ## 12. Estrategia de Implementación
@@ -95,7 +95,7 @@ Cambios quirúrgicos y mínimos enfocados estrictamente en desbloquear Kaggle (L
 - **Ante R16.3:** Cualquier hallazgo de UI, legal o documental detectado durante Fase 16 se registra en el backlog de Fase 21 sin ampliar el alcance de esta fase (Regla 14).
 
 ## 17. Entregables
-`.gitattributes` actualizado, parches LF en `checkpoint.py` y `tokenizer/trainer.py`, `artifacts/tokenizer/ciryn_tok_v1/checksums.json` regenerado (`ADR-010`), imports perezosos en `data/` y `tokenizer/`, `tests/test_environment.py` portable, `.github/workflows/ci.yml` en verde, campo `git_dirty` en `tracker.py`, incidencia documentada e `INFORME_CIERRE_FASE_16.md`.
+`.gitattributes` actualizado, parches LF en `checkpoint.py` y `tokenizer/trainer.py`, `src/ciryn/utils/integrity.py` con `verify_file_sha256`, `artifacts/tokenizer/ciryn_tok_v1/checksums.json` intacto (`ADR-010`), imports perezosos en `data/` y `tokenizer/`, `tests/test_environment.py` portable, `.github/workflows/ci.yml` en verde, campo `git_dirty` en `tracker.py`, incidencia documentada e `INFORME_CIERRE_FASE_16.md`.
 
 ## 18. Condiciones para Considerar Terminada la Fase
 Cumplimiento íntegro de los 13 pasos de la **Regla 19**, verificación de CI verde en Linux y Windows tras `git push`, entrega del informe de 10 puntos (Regla 5) y **aprobación humana explícita** para habilitar el inicio paralelo de las Fases 17 y 18.
