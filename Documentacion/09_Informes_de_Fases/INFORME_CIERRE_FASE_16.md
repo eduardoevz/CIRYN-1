@@ -167,3 +167,28 @@ Esta adenda completa el informe anterior, que se conserva sin cambios.
 | Verificación en Linux `x64` | **Pendiente** | Depende de la primera ejecución del CI |
 
 **Para cerrar la fase faltan dos cosas:** que el CI termine en verde en Linux y Windows, y la aprobación del equipo (Regla 5).
+
+---
+
+## Parte IV — Cierre de la fase (2026-12-19)
+
+**Estado final: FASE 16 CERRADA.** Esta parte actualiza los pendientes de la Parte III. **Aprobada por el equipo (Regla 5)**, con los resultados de Linux y Windows en verde.
+
+### Criterios de aceptación del plan
+
+| Criterio | Resultado | Evidencia |
+| :--- | :--- | :--- |
+| 1. `checksums.json` valida en Linux y Windows sin parches | **Cumplido** | Pruebas del tokenizador en el CI; el archivo no cambió |
+| 2. `checkpoint.py` escribe en LF | **Cumplido** | Commit `cc65f38` y `tests/test_training.py` |
+| 3. `test_environment.py` pasa con Python `>= 3.11`, en CPU y con CUDA | **Cumplido en CPU; CUDA sin ejecutar** | Python `3.11` en el CI y `3.13` en Windows (`INC-025`) |
+| 4. Pruebas sin el extra `data` | **Cumplido** | `101 passed, 4 skipped` en Linux |
+| 5. CI verde en Linux y Windows | **Cumplido** | [Ejecución en GitHub Actions](https://github.com/eduardoevz/CIRYN-1/actions/runs/50581053993), commit `a5ba1b3` |
+| 6. Matriz macOS | **No aplica al CI** | macOS se verificó a mano en `EXP-16-MULTIOS-001` |
+
+### Qué pasa a la Fase 17
+- **Pruebas con CUDA:** se ejecutan en la prueba previa en Kaggle (`T17.4.1`). Si fallan, se registra una incidencia.
+- **`checkpoint.py` v2:** debe conservar la escritura en LF (`ADR-010`).
+
+### Riesgos para la siguiente fase
+- El proyecto no se ha ejecutado en Kaggle. La guía está en la sección 9 de `MANUAL_INSTALACION.md`.
+- `ciryn-chat` no se ha probado en Linux, porque el CI no descarga los pesos.

@@ -341,7 +341,7 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | :--- | :---: | :--- | :--- | :--- | :--- |
 | macOS `arm64` | `e31eeb9` | `91 passed, 4 skipped` (sin extra `data`) | `0` / `0` errores | `TTFT 4.3 ms`, `588.4 tok/s` | Verificado |
 | Windows `x64` | `4f1f6ab` | `105 passed` (todos los extras) | `0` / `0` errores | `TTFT 25.9 ms`, `76.6 tok/s` | Verificado |
-| Linux `x64` | — | — | — | — | Pendiente: lo ejecuta el CI al subir la rama |
+| Linux `x64` | `a5ba1b3` | `105 passed` (todos los extras); `101 passed, 4 skipped` (sin extra `data`) | `0` / `0` errores | No ejecutado | Verificado en [GitHub Actions](https://github.com/eduardoevz/CIRYN-1/actions/runs/50581053993) |
 
 - Las velocidades son de una sola respuesta corta en equipos distintos; no sirven para comparar rendimiento.
 - **Artefactos:** `experiments/EXP-16-MULTIOS-001/`, `REGISTRO_INCIDENCIAS_FASE_16.md`, `INFORME_CIERRE_FASE_16.md`.

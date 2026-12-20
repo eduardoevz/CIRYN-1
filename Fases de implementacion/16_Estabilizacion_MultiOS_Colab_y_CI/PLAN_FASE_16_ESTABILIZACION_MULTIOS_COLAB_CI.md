@@ -1,7 +1,7 @@
 # PLAN DE IMPLEMENTACIÓN — FASE 16: ESTABILIZACIÓN MULTI-OS PARA KAGGLE/LINUX Y CI BÁSICO (CAMINO CRÍTICO)
 ## CIRYN-1 Hito 2 (`CIRYN-1-Base-50M` / `v0.2` en rama `features`) — `Fases de implementacion/16_Estabilizacion_MultiOS_Colab_y_CI/`
 
-- **Estado:** **Aprobado por el equipo el 2026-12-19 (17 acuerdos cerrados en rama `features` — Reglas 3, 5 y 20)**
+- **Estado:** **Aprobado por el equipo el 2026-12-19 (17 acuerdos cerrados en rama `features` — Reglas 3, 5 y 20)** · **Fase cerrada por el equipo el 2026-12-19** (`INFORME_CIERRE_FASE_16.md`)
 - **Referencia arquitectónica:** [ANEXO_HITO_2_ESCALADO_50M_COLAB.md](../00_Plan_Maestro/ANEXO_HITO_2_ESCALADO_50M_COLAB.md) y `ADR-010` ([ADRS_HITO_2_50M_COLAB.md](../../Documentacion/08_Decisiones_Tecnicas/ADRS_HITO_2_50M_COLAB.md))
 - **Responsable:** Owen José Aburto Sang
 - **Hallazgos cubiertos (camino crítico):** `Lim 1` / `L-01` (CRLF/SHA-256 en `tokenizer_meta.json`), `G-02` (`checkpoint.py:150,159` CRLF en `config_resolved.json` y `checksums.json`), `Lim 3` / `G-03` (imports ansiosos de `datasketch`/`datasets`), `G-03` (`test_environment.py` fijo a Python 3.11 y `cuda == False`), `L-17` / `G-09` (ausencia de CI), `L-16` (guarda ligera de trazabilidad `dirty tree`).

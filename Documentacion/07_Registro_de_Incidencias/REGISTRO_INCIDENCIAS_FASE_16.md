@@ -15,7 +15,7 @@ Registro auditable conforme a la **Regla 15** del Reglamento General de Desarrol
   2. Escritura con `newline="\n"` en el tokenizador, los checkpoints, los manifiestos de datos y `git_commit.txt`.
 - **Archivos afectados:** `.gitattributes`, `src/ciryn/utils/integrity.py`, `src/ciryn/tokenizer/{trainer,sample,wrapper}.py`, `src/ciryn/training/{checkpoint,tracker}.py`, `src/ciryn/data/{ingest,pack}.py`.
 - **Pruebas posteriores:** regresión en `tests/test_tokenizer.py`, `tests/test_training.py` y `tests/test_tracker.py`.
-- **Estado:** **Resuelta.** Verificada en macOS y Windows; Linux queda pendiente de la primera ejecución del CI.
+- **Estado:** **Resuelta.** Verificada en macOS, Windows y Linux (CI del commit `a5ba1b3`).
 
 ## INC-024: El entorno de pruebas rechazaba Linux con GPU y versiones nuevas de Python
 - **Fecha:** 2026-12-19

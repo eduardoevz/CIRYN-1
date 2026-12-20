@@ -1,0 +1,35 @@
+{
+  "experiment_id": "EXP-16-MULTIOS-001",
+  "platform": "linux_x64",
+  "source": "GitHub Actions",
+  "run_url": "https://github.com/eduardoevz/CIRYN-1/actions/runs/50581053993",
+  "git_branch": "features",
+  "git_commit": "a5ba1b31218b21ccd23df554875cf6d24fca97e1",
+  "runner_image": "ubuntu-26.04",
+  "python_version": "3.11.18",
+  "started_at_utc": "2026-12-20T04:30:12Z",
+  "completed_at_utc": "2026-12-20T04:31:26Z",
+  "jobs": {
+    "ubuntu-latest (completo)": {
+      "ruff": "0 errores",
+      "mypy": "0 errores en 58 archivos",
+      "pytest": "105 passed"
+    },
+    "ubuntu-latest (sin extra data)": {
+      "ruff": "0 errores",
+      "mypy": "0 errores en 58 archivos",
+      "pytest": "101 passed, 4 skipped"
+    },
+    "windows-latest (completo)": {
+      "python_version": "3.11.9",
+      "ruff": "0 errores",
+      "mypy": "0 errores en 58 archivos",
+      "pytest": "105 passed"
+    }
+  },
+  "not_executed": [
+    "ciryn-chat en Linux: el CI no descarga los pesos del release",
+    "pruebas en un equipo con CUDA"
+  ],
+  "all_ci_checks_passed": true
+}
