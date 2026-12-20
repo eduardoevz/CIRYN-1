@@ -7,6 +7,7 @@ import importlib.util
 import json
 import unicodedata
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -419,14 +420,8 @@ def test_dedup_confirmation_keeps_and_indexes_lsh_false_positive(mode: str) -> N
     assert dedup.lsh_false_positives_avoided == 1
 
 
-@needs_data("datasketch", "fast_langdetect")
-def test_end_to_end_process_decontam_and_uint16_memmap(tmp_path: Path) -> None:
-    raw_dir = tmp_path / "raw"
-    proc_dir = tmp_path / "processed"
-    tok_out_dir = tmp_path / "tokenized"
-    raw_dir.mkdir()
-
-    # Crear dos shards crudos sintéticos ES y EN con duplicados y PII intencionados
+def _synthetic_bilingual_docs() -> tuple[list[str], list[str]]:
+    """Documentos sintéticos ES (30 + 1 duplicado exacto) y EN (30), con PII."""
     es_topics = [
         "astronomía", "biología", "historia", "ingeniería", "matemáticas",
         "geología", "literatura", "física", "química", "economía",
@@ -461,32 +456,50 @@ def test_end_to_end_process_decontam_and_uint16_memmap(tmp_path: Path) -> None:
         "Austin", "Sydney", "Edinburgh", "Chicago", "Montreal",
     ]
 
-    with gzip.open(raw_dir / "src_es.jsonl.gz", "wt", encoding="utf-8") as fh:
-        for idx, topic in enumerate(es_topics):
-            verb = es_verbs[idx % len(es_verbs)]
-            city = es_places[(idx * 3) % len(es_places)]
-            doc = (
-                f"Informe {idx} publicado en {city} sobre {topic} en el siglo XXI. "
-                f"Equipos locales {verb} patrones nuevos de {topic} con experimentos "
-                f"reproducibles y datos verificados del proyecto código alpha-{idx * 13}. "
-                f"Sus resultados en {city} aportan métricas originales sobre {topic} "
-                f"durante {1990 + idx}. Contacto: editor{idx}@revista.org."
-            )
-            fh.write(json.dumps({"text": doc, "source": "src_es", "lang": "es"}) + "\n")
-        # Inyectar duplicado exacto
-        fh.write(json.dumps({"text": doc, "source": "src_es", "lang": "es"}) + "\n")
+    es_docs: list[str] = []
+    for idx, topic in enumerate(es_topics):
+        verb = es_verbs[idx % len(es_verbs)]
+        city = es_places[(idx * 3) % len(es_places)]
+        doc = (
+            f"Informe {idx} publicado en {city} sobre {topic} en el siglo XXI. "
+            f"Equipos locales {verb} patrones nuevos de {topic} con experimentos "
+            f"reproducibles y datos verificados del proyecto código alpha-{idx * 13}. "
+            f"Sus resultados en {city} aportan métricas originales sobre {topic} "
+            f"durante {1990 + idx}. Contacto: editor{idx}@revista.org."
+        )
+        es_docs.append(doc)
+    # Inyectar duplicado exacto
+    es_docs.append(doc)
 
+    en_docs: list[str] = []
+    for idx, topic in enumerate(en_topics):
+        verb = en_verbs[idx % len(en_verbs)]
+        city = en_places[(idx * 3) % len(en_places)]
+        doc = (
+            f"Report {idx} published in {city} covering modern {topic} discoveries. "
+            f"Research groups {verb} core mechanisms of {topic} using reproducible "
+            f"benchmarks and curated archives from project code beta-{idx * 17}. "
+            f"Findings from {city} introduce distinct evidence about {topic} "
+            f"recorded in {1990 + idx}. Editorial contact: editor{idx}@journal.org."
+        )
+        en_docs.append(doc)
+    return es_docs, en_docs
+
+
+@needs_data("datasketch", "fast_langdetect")
+def test_end_to_end_process_decontam_and_uint16_memmap(tmp_path: Path) -> None:
+    raw_dir = tmp_path / "raw"
+    proc_dir = tmp_path / "processed"
+    tok_out_dir = tmp_path / "tokenized"
+    raw_dir.mkdir()
+
+    # Crear dos shards crudos sintéticos ES y EN con duplicados y PII intencionados
+    es_docs, en_docs = _synthetic_bilingual_docs()
+    with gzip.open(raw_dir / "src_es.jsonl.gz", "wt", encoding="utf-8") as fh:
+        for doc in es_docs:
+            fh.write(json.dumps({"text": doc, "source": "src_es", "lang": "es"}) + "\n")
     with gzip.open(raw_dir / "src_en.jsonl.gz", "wt", encoding="utf-8") as fh:
-        for idx, topic in enumerate(en_topics):
-            verb = en_verbs[idx % len(en_verbs)]
-            city = en_places[(idx * 3) % len(en_places)]
-            doc = (
-                f"Report {idx} published in {city} covering modern {topic} discoveries. "
-                f"Research groups {verb} core mechanisms of {topic} using reproducible "
-                f"benchmarks and curated archives from project code beta-{idx * 17}. "
-                f"Findings from {city} introduce distinct evidence about {topic} "
-                f"recorded in {1990 + idx}. Editorial contact: editor{idx}@journal.org."
-            )
+        for doc in en_docs:
             fh.write(json.dumps({"text": doc, "source": "src_en", "lang": "en"}) + "\n")
 
     dp_cfg = DataPipelineConfig(
@@ -620,18 +633,27 @@ class _FakeDatasets:
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, dict[str, object]]] = []
+        # Textos por repositorio; si falta, se devuelven 5 documentos genéricos.
+        self.texts_by_repo: dict[str, list[str]] = {}
 
     def load_dataset(self, repo: str, **kwargs: object) -> list[dict[str, str]]:
         self.calls.append((repo, dict(kwargs)))
+        if repo in self.texts_by_repo:
+            return [{"text": t} for t in self.texts_by_repo[repo]]
         return [{"text": f"documento {i} de {repo}"} for i in range(5)]
 
 
 @pytest.fixture
 def fake_datasets(monkeypatch: pytest.MonkeyPatch) -> _FakeDatasets:
+    from ciryn._optional import import_data_extra
+
     fake = _FakeDatasets()
-    monkeypatch.setattr(
-        "ciryn.data.ingest.import_data_extra", lambda module, *, feature: fake
-    )
+
+    # Solo se sustituye `datasets`; `pyarrow` sigue siendo el real.
+    def _import(module: str, *, feature: str) -> object:
+        return fake if module == "datasets" else import_data_extra(module, feature=feature)
+
+    monkeypatch.setattr("ciryn.data.ingest.import_data_extra", _import)
     return fake
 
 
@@ -757,3 +779,436 @@ def test_process_raw_to_clean_applies_each_source_pii_policy(
     }
     emails = {src["id"]: src["pii_masked_counts"]["email"] for src in manifest["sources"]}
     assert emails == {"src_es": 0, "src_en": 1}
+
+
+# --- Hito 2: ETL Parquet (#9), retención de Capa 1 (#3) y auditoría de dedup -------------
+
+
+def test_data_pipeline_defaults_keep_v1_storage_and_retention() -> None:
+    from pydantic import ValidationError
+
+    cfg = _ingest_cfg(revision_es=None, revision_en=None)
+    assert cfg.storage_format == "jsonl_gz"
+    assert cfg.raw_retention_days is None
+    for name in ("pretrain_v1.yaml", "anneal_v1.yaml"):
+        loaded = load_project_config(
+            REPO_ROOT / "configs" / "base.yaml",
+            override_paths=(REPO_ROOT / "configs" / "data" / name,),
+            env={},
+        )
+        assert loaded.data_pipeline is not None
+        assert loaded.data_pipeline.storage_format == "jsonl_gz"
+        assert loaded.data_pipeline.raw_retention_days is None
+
+    sources = cfg.sources
+    assert DataPipelineConfig(sources=sources, raw_retention_days=1).raw_retention_days == 1
+    assert DataPipelineConfig(sources=sources, raw_retention_days=3650).raw_retention_days == 3650
+    for bad_days in (0, -5, 3651):
+        with pytest.raises(ValidationError, match="raw_retention_days"):
+            DataPipelineConfig(sources=sources, raw_retention_days=bad_days)
+    with pytest.raises(ValidationError, match="storage_format"):
+        DataPipelineConfig(sources=sources, storage_format="csv")  # type: ignore[arg-type]
+
+
+def test_default_ingest_keeps_v1_jsonl_layout(
+    tmp_path: Path, fake_datasets: _FakeDatasets
+) -> None:
+    from ciryn.data.ingest import ingest_raw_sources
+
+    manifest = ingest_raw_sources(_ingest_cfg(revision_es=None, revision_en=None), tmp_path)
+
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "raw_manifest.json",
+        "src_en.jsonl.gz",
+        "src_es.jsonl.gz",
+    ]
+    assert "retention_policy" not in manifest
+    on_disk = json.loads((tmp_path / "raw_manifest.json").read_text(encoding="utf-8"))
+    assert "retention_policy" not in on_disk
+    assert on_disk["storage_format"] == "jsonl_gz"
+    with gzip.open(tmp_path / "src_es.jsonl.gz", "rt", encoding="utf-8") as fh:
+        first = json.loads(fh.readline())
+    assert first == {"text": "documento 0 de org/src_es", "source": "src_es", "lang": "es"}
+
+
+def _e2e_cfg(base: Path, storage_format: str) -> DataPipelineConfig:
+    return DataPipelineConfig(
+        version="test",
+        tokenizer_dir=TOKENIZER_DIR,
+        raw_dir=base / "raw",
+        processed_dir=base / "processed",
+        tokenized_dir=base / "tokenized",
+        shuffle_buckets=4,
+        val_tokens_per_lang=200,
+        test_tokens_per_lang=200,
+        quality=DataQualityConfig(min_chars=100, lang_confidence_threshold=0.70),
+        storage_format=storage_format,  # type: ignore[arg-type]
+        sources=(
+            DataSourceConfig(**_source_kwargs("src_es", "es", clean_target_mb=1.0)),  # type: ignore[arg-type]
+            DataSourceConfig(**_source_kwargs("src_en", "en", clean_target_mb=1.0)),  # type: ignore[arg-type]
+        ),
+    )
+
+
+def _run_full_pipeline(
+    base: Path, storage_format: str
+) -> tuple[DataPipelineConfig, dict[str, Any], dict[str, Any], dict[str, Any]]:
+    from ciryn.data.ingest import ingest_raw_sources
+
+    cfg = _e2e_cfg(base, storage_format)
+    raw_manifest = ingest_raw_sources(cfg, cfg.raw_dir)
+    proc_manifest, _ = process_raw_to_clean(cfg, cfg.raw_dir, cfg.processed_dir)
+    tokenizer = CIRYNTokenizer.from_dir(TOKENIZER_DIR, verify_checksum=True)
+    meta = pack_tokenized_dataset(
+        cfg,
+        cfg.processed_dir,
+        cfg.tokenized_dir,
+        tokenizer,
+        seed=42,
+        val_tokens_per_lang=200,
+        test_tokens_per_lang=200,
+    )
+    return cfg, raw_manifest, proc_manifest, meta
+
+
+def _sha256_of(path: Path) -> str:
+    import hashlib
+
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+@needs_data("datasketch", "fast_langdetect", "pyarrow")
+def test_parquet_end_to_end_matches_jsonl_pipeline(
+    tmp_path: Path, fake_datasets: _FakeDatasets
+) -> None:
+    import pyarrow.parquet as pq
+
+    from ciryn.data.pack import _verify_existing_processed
+
+    es_docs, en_docs = _synthetic_bilingual_docs()
+    fake_datasets.texts_by_repo = {"org/src_es": es_docs, "org/src_en": en_docs}
+
+    _, _, jsonl_proc, jsonl_meta = _run_full_pipeline(tmp_path / "jsonl", "jsonl_gz")
+    cfg, raw_manifest, proc_manifest, meta = _run_full_pipeline(tmp_path / "pq", "parquet")
+
+    # Capa cruda: solo `.parquet`, esquema explícito, zstd, SHA-256 y revisión en el manifiesto.
+    raw_dir = cfg.raw_dir
+    assert sorted(p.name for p in raw_dir.iterdir()) == [
+        "raw_manifest.json",
+        "src_en.parquet",
+        "src_es.parquet",
+    ]
+    assert raw_manifest["storage_format"] == "parquet"
+    for entry in raw_manifest["sources"]:
+        path = raw_dir / entry["file"]
+        assert entry["file"] == f"{entry['id']}.parquet"
+        assert entry["sha256"] == _sha256_of(path)
+        assert entry["revision"] is None
+        pf = pq.ParquetFile(path)
+        assert pf.schema_arrow.names == ["text", "source", "lang"]
+        assert all(str(t) == "string" for t in pf.schema_arrow.types)
+        assert pf.metadata.row_group(0).column(0).compression == "ZSTD"
+        assert pf.metadata.num_rows == entry["written_docs"]
+    es_rows = pq.read_table(raw_dir / "src_es.parquet").to_pylist()
+    assert [r["text"] for r in es_rows] == es_docs
+    assert {(r["source"], r["lang"]) for r in es_rows} == {("src_es", "es")}
+
+    # Capa procesada: `processed_{lang}.parquet` con `doc_hash` y verificación SHA-256.
+    proc_dir = cfg.processed_dir
+    assert proc_manifest["storage_format"] == "parquet"
+    assert sorted(proc_manifest["files"]) == ["processed_en.parquet", "processed_es.parquet"]
+    assert not list(proc_dir.glob("*.jsonl.gz"))
+    for name, info in proc_manifest["files"].items():
+        assert info["sha256"] == _sha256_of(proc_dir / name)
+        schema = pq.ParquetFile(proc_dir / name).schema_arrow
+        assert schema.names == ["id", "source", "lang", "doc_hash", "bytes", "text"]
+    assert proc_manifest["summary"]["total_kept_docs"] == 60
+    assert proc_manifest["summary"] == jsonl_proc["summary"]
+
+    # Auditoría de dedup: por idioma y total, coherente con las estadísticas por fuente.
+    dedup_summary = proc_manifest["dedup_summary"]
+    assert dedup_summary["verify_similarity"] == "none"
+    for lang in ("es", "en"):
+        stats = [s for s in proc_manifest["sources"] if s["language"] == lang]
+        assert dedup_summary[lang]["rejected_exact_dup"] == sum(
+            s["rejected_exact_dup"] for s in stats
+        )
+        assert isinstance(dedup_summary[lang]["lsh_false_positives_avoided"], int)
+    assert dedup_summary["es"]["rejected_exact_dup"] == 1
+    for key in ("rejected_exact_dup", "rejected_near_dup", "lsh_false_positives_avoided"):
+        assert dedup_summary["total"][key] == dedup_summary["es"][key] + dedup_summary["en"][key]
+
+    # Reutilización: el formato se detecta del manifiesto y se exige el esperado.
+    cached = _verify_existing_processed(proc_dir)
+    assert cached is not None
+    cached_manifest, samples = cached
+    assert cached_manifest == proc_manifest
+    assert len(samples["src_es"]) == 5
+    assert len(samples["src_en"]) == 5
+    assert _verify_existing_processed(proc_dir, expected_format="jsonl_gz") is None
+    reused, _ = process_raw_to_clean(cfg, raw_dir, proc_dir, reuse_existing=True)
+    assert reused["created_at"] == proc_manifest["created_at"]
+
+    # Binarios uint16 válidos e idénticos a los del pipeline `.jsonl.gz`.
+    tokenizer = CIRYNTokenizer.from_dir(TOKENIZER_DIR, verify_checksum=True)
+    assert meta["anti_contamination"]["verified_remaining_overlap"] == 0
+    for split_name in ("train", "val_es", "val_en", "test_es", "test_en"):
+        bin_path = cfg.tokenized_dir / f"{split_name}.bin"
+        mm = np.memmap(bin_path, dtype=np.uint16, mode="r")
+        assert len(mm) == meta["splits"][split_name]["tokens"] > 0
+        assert int(mm.max()) < tokenizer.vocab_size
+        assert tokenizer.eos_id in mm
+        del mm
+        assert meta["splits"][split_name]["sha256"] == jsonl_meta["splits"][split_name]["sha256"]
+
+    # Un byte alterado invalida la reutilización.
+    target = proc_dir / "processed_es.parquet"
+    data = bytearray(target.read_bytes())
+    data[len(data) // 2] ^= 0xFF
+    target.write_bytes(bytes(data))
+    assert _verify_existing_processed(proc_dir) is None
+
+
+def _alpha_words(prefix: str, count: int) -> list[str]:
+    """Palabras distintas solo con letras: `prefixaa`, `prefixab`, ..."""
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    return [f"{prefix}{letters[i // 26]}{letters[i % 26]}" for i in range(count)]
+
+
+@needs_data("datasketch")
+@pytest.mark.parametrize("storage_format", ["jsonl_gz", "parquet"])
+def test_lsh_false_positives_avoided_is_recorded_per_language(
+    storage_format: str,
+    tmp_path: Path,
+    fake_datasets: _FakeDatasets,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from ciryn.data.ingest import ingest_raw_sources
+
+    if storage_format == "parquet":
+        pytest.importorskip("pyarrow")
+    monkeypatch.setattr("ciryn.data.pack.matches_language", lambda *args, **kwargs: True)
+    # Par solo con letras (pasa `low_alpha`) que LSH propone como candidato aunque su
+    # Jaccard real es < 0.80. `datasketch` usa semilla fija: el resultado es determinista.
+    fp_first = " ".join(_alpha_words("lema", 100))
+    fp_second = " ".join(_alpha_words("lema", 83) + _alpha_words("alt", 17))
+    assert _word_shingle_jaccard(fp_first, fp_second) < 0.80
+    fake_datasets.texts_by_repo = {
+        "org/src_es": [fp_first, fp_second],
+        "org/src_en": [
+            " ".join(_alpha_words("solo", 100)),
+            " ".join(_alpha_words("otro", 100)),
+        ],
+    }
+    cfg = DataPipelineConfig(
+        quality=DataQualityConfig(min_chars=20),
+        dedup=_dedup_cfg("exact"),
+        storage_format=storage_format,  # type: ignore[arg-type]
+        sources=(
+            DataSourceConfig(**_source_kwargs("src_es", "es")),  # type: ignore[arg-type]
+            DataSourceConfig(**_source_kwargs("src_en", "en")),  # type: ignore[arg-type]
+        ),
+    )
+    ingest_raw_sources(cfg, tmp_path / "raw")
+    manifest, _ = process_raw_to_clean(cfg, tmp_path / "raw", tmp_path / "processed")
+
+    on_disk = json.loads(
+        (tmp_path / "processed" / "processed_manifest.json").read_text(encoding="utf-8")
+    )
+    assert on_disk["dedup_summary"] == manifest["dedup_summary"]
+    summary = on_disk["dedup_summary"]
+    assert summary["verify_similarity"] == "exact"
+    assert summary["es"] == {
+        "rejected_exact_dup": 0,
+        "rejected_near_dup": 0,
+        "lsh_false_positives_avoided": 1,
+    }
+    assert summary["en"]["lsh_false_positives_avoided"] == 0
+    assert summary["total"]["lsh_false_positives_avoided"] == 1
+    kept = {s["id"]: s["kept_docs"] for s in on_disk["sources"]}
+    assert kept == {"src_es": 2, "src_en": 2}
+
+
+def _retention_cfg(days: int | None, storage_format: str = "jsonl_gz") -> DataPipelineConfig:
+    return DataPipelineConfig(
+        raw_retention_days=days,
+        storage_format=storage_format,  # type: ignore[arg-type]
+        sources=_ingest_cfg(revision_es=None, revision_en=None).sources,
+    )
+
+
+def test_ingest_writes_auditable_retention_policy(
+    tmp_path: Path, fake_datasets: _FakeDatasets
+) -> None:
+    from datetime import datetime, timedelta
+
+    from ciryn.data.ingest import ingest_raw_sources
+
+    manifest = ingest_raw_sources(_retention_cfg(30), tmp_path)
+    on_disk = json.loads((tmp_path / "raw_manifest.json").read_text(encoding="utf-8"))
+    assert on_disk["retention_policy"] == manifest["retention_policy"]
+    policy = on_disk["retention_policy"]
+    assert policy["retention_days"] == 30
+    created = datetime.fromisoformat(on_disk["created_at"])
+    expires = datetime.fromisoformat(policy["expires_at"])
+    assert created.utcoffset() == timedelta(0)
+    assert expires - created == timedelta(days=30)
+
+
+def test_purge_without_retention_policy_deletes_nothing(
+    tmp_path: Path, fake_datasets: _FakeDatasets
+) -> None:
+    from datetime import UTC, datetime
+
+    from ciryn.data.ingest import ingest_raw_sources, purge_expired_raw_shards
+
+    ingest_raw_sources(_retention_cfg(None), tmp_path)
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+
+    report = purge_expired_raw_shards(
+        tmp_path, now=datetime(2999, 1, 1, tzinfo=UTC), dry_run=False
+    )
+
+    assert report["expired"] is False
+    assert report["reason"] == "no_retention_policy"
+    assert report["candidates"] == []
+    assert report["purged_files"] == []
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == before
+
+
+def test_purge_before_expiry_deletes_nothing(
+    tmp_path: Path, fake_datasets: _FakeDatasets
+) -> None:
+    from datetime import datetime, timedelta
+
+    from ciryn.data.ingest import ingest_raw_sources, purge_expired_raw_shards
+
+    manifest = ingest_raw_sources(_retention_cfg(30), tmp_path)
+    expires = datetime.fromisoformat(manifest["retention_policy"]["expires_at"])
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+
+    report = purge_expired_raw_shards(
+        tmp_path, now=expires - timedelta(seconds=1), dry_run=False
+    )
+
+    assert report["expired"] is False
+    assert report["reason"] == "not_expired"
+    assert report["candidates"] == []
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == before
+
+
+@pytest.mark.parametrize("storage_format", ["jsonl_gz", "parquet"])
+def test_purge_after_expiry_dry_run_only_lists_candidates(
+    storage_format: str, tmp_path: Path, fake_datasets: _FakeDatasets
+) -> None:
+    from datetime import datetime, timedelta
+
+    from ciryn.data.ingest import ingest_raw_sources, purge_expired_raw_shards
+
+    if storage_format == "parquet":
+        pytest.importorskip("pyarrow")
+    ext = ".parquet" if storage_format == "parquet" else ".jsonl.gz"
+    manifest = ingest_raw_sources(_retention_cfg(7, storage_format), tmp_path)
+    expires = datetime.fromisoformat(manifest["retention_policy"]["expires_at"])
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+
+    report = purge_expired_raw_shards(tmp_path, now=expires + timedelta(days=1))
+
+    assert report["dry_run"] is True
+    assert report["expired"] is True
+    assert report["candidates"] == [f"src_es{ext}", f"src_en{ext}"]
+    assert report["purged_files"] == []
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == before
+
+
+def test_purge_after_expiry_deletes_only_listed_shards_and_keeps_audit_trail(
+    tmp_path: Path, fake_datasets: _FakeDatasets
+) -> None:
+    from datetime import datetime
+
+    from ciryn.data.ingest import ingest_raw_sources, purge_expired_raw_shards
+
+    raw_dir = tmp_path / "raw"
+    manifest = ingest_raw_sources(_retention_cfg(7), raw_dir)
+    # Entradas manipuladas que nunca deben borrarse: el propio manifiesto y una ruta externa.
+    outside = tmp_path / "outside.jsonl.gz"
+    outside.write_bytes(b"fuera de raw_dir")
+    manifest["sources"].append({"id": "evil_up", "file": "../outside.jsonl.gz"})
+    manifest["sources"].append({"id": "evil_manifest", "file": "raw_manifest.json"})
+    (raw_dir / "raw_manifest.json").write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n"
+    )
+    notes = raw_dir / "notas.txt"
+    notes.write_text("no es un shard listado", encoding="utf-8")
+
+    now = datetime.fromisoformat(manifest["retention_policy"]["expires_at"])
+    report = purge_expired_raw_shards(raw_dir, now=now, dry_run=False)
+
+    assert report["expired"] is True
+    assert report["purged_files"] == ["src_es.jsonl.gz", "src_en.jsonl.gz"]
+    assert not (raw_dir / "src_es.jsonl.gz").exists()
+    assert not (raw_dir / "src_en.jsonl.gz").exists()
+    assert outside.exists()
+    assert notes.exists()
+    assert not (raw_dir / "raw_manifest.json.tmp").exists()
+
+    raw_bytes = (raw_dir / "raw_manifest.json").read_bytes()
+    assert b"\r\n" not in raw_bytes
+    after = json.loads(raw_bytes.decode("utf-8"))
+    policy = after["retention_policy"]
+    assert policy["purged_at"] == now.isoformat()
+    assert policy["purged_files"] == ["src_en.jsonl.gz", "src_es.jsonl.gz"]
+    assert policy["retention_days"] == 7
+    # La traza de origen (SHA-256, revisión) se conserva tras el borrado.
+    assert after["sources"] == manifest["sources"]
+
+    # Repetir la purga no reescribe la traza.
+    again = purge_expired_raw_shards(raw_dir, now=datetime(2999, 1, 1, tzinfo=now.tzinfo))
+    assert again["candidates"] == []
+    again_real = purge_expired_raw_shards(
+        raw_dir, now=datetime(2999, 1, 1, tzinfo=now.tzinfo), dry_run=False
+    )
+    assert again_real["purged_files"] == []
+    assert (raw_dir / "raw_manifest.json").read_bytes() == raw_bytes
+
+
+def test_purge_rejects_naive_now_and_missing_manifest(
+    tmp_path: Path, fake_datasets: _FakeDatasets
+) -> None:
+    from datetime import datetime
+
+    from ciryn.data.ingest import ingest_raw_sources, purge_expired_raw_shards
+
+    with pytest.raises(FileNotFoundError):
+        purge_expired_raw_shards(tmp_path)
+    ingest_raw_sources(_retention_cfg(7), tmp_path)
+    with pytest.raises(ValueError, match="zona horaria"):
+        purge_expired_raw_shards(tmp_path, now=datetime(2999, 1, 1), dry_run=False)
+    assert (tmp_path / "src_es.jsonl.gz").exists()
+
+
+def test_data_modules_import_without_pyarrow() -> None:
+    import subprocess
+    import sys
+
+    code = "\n".join(
+        [
+            "import sys",
+            "import ciryn.data.ingest, ciryn.data.pack",
+            "assert 'pyarrow' not in sys.modules, 'pyarrow importado a nivel de módulo'",
+            "sys.modules['pyarrow'] = None",
+            "sys.modules['pyarrow.parquet'] = None",
+            "from pathlib import Path",
+            "from ciryn.data.pack import _iter_shard_rows",
+            "try:",
+            "    next(_iter_shard_rows(Path('x.parquet')))",
+            "except ImportError as exc:",
+            "    assert 'uv sync --extra data' in str(exc), exc",
+            "else:",
+            "    raise AssertionError('se esperaba ImportError')",
+        ]
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stderr

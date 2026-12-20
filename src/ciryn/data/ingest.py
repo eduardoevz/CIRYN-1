@@ -8,7 +8,7 @@ import itertools
 import json
 import logging
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
@@ -18,6 +18,58 @@ from ciryn.config.schema import DataPipelineConfig, DataSourceConfig
 logger = logging.getLogger("ciryn.data.ingest")
 
 _FALLBACK_TEXT_FIELDS = ("text", "complete_text", "content")
+_RAW_EXTENSIONS: dict[str, str] = {"jsonl_gz": ".jsonl.gz", "parquet": ".parquet"}
+_PARQUET_BATCH_ROWS = 1024
+_MANIFEST_NAME = "raw_manifest.json"
+
+
+def raw_shard_name(source_id: str, storage_format: str) -> str:
+    """Nombre del shard crudo de una fuente según el formato de almacenamiento."""
+    try:
+        return f"{source_id}{_RAW_EXTENSIONS[storage_format]}"
+    except KeyError:
+        raise ValueError(f"storage_format desconocido: {storage_format!r}") from None
+
+
+def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n"
+    )
+    tmp.replace(path)
+
+
+class _RawParquetSink:
+    """Escribe filas crudas `text/source/lang` en lotes con `ParquetWriter` (zstd)."""
+
+    def __init__(self, path: Path) -> None:
+        pa = import_data_extra("pyarrow", feature="El formato Parquet")
+        pq = import_data_extra("pyarrow.parquet", feature="El formato Parquet")
+        self._pa = pa
+        self._schema = pa.schema(
+            [
+                pa.field("text", pa.string(), nullable=False),
+                pa.field("source", pa.string(), nullable=False),
+                pa.field("lang", pa.string(), nullable=False),
+            ]
+        )
+        self._writer = pq.ParquetWriter(str(path), self._schema, compression="zstd")
+        self._rows: list[dict[str, str]] = []
+
+    def write(self, row: dict[str, str]) -> None:
+        self._rows.append(row)
+        if len(self._rows) >= _PARQUET_BATCH_ROWS:
+            self.flush()
+
+    def flush(self) -> None:
+        if self._rows:
+            batch = self._pa.RecordBatch.from_pylist(self._rows, schema=self._schema)
+            self._writer.write_batch(batch)
+            self._rows = []
+
+    def close(self) -> None:
+        self.flush()
+        self._writer.close()
 
 
 def _sha256_file(path: Path) -> str:
@@ -46,6 +98,7 @@ def _ingest_single_source(
     *,
     raw_target_mb: float,
     max_retries: int = 5,
+    storage_format: str = "jsonl_gz",
 ) -> dict[str, Any]:
     target_bytes = int(raw_target_mb * 1024 * 1024)
     tmp_path = out_path.with_suffix(out_path.suffix + ".tmp")
@@ -74,6 +127,10 @@ def _ingest_single_source(
     scanned_rows = 0
     t0 = time.perf_counter()
 
+    # Parquet no admite anexar a un archivo cerrado: el escritor sigue abierto entre
+    # reintentos y las filas ya leídas se vuelcan antes de reintentar.
+    sink = _RawParquetSink(tmp_path) if storage_format == "parquet" else None
+
     for attempt in range(1, max_retries + 1):
         try:
             load_dataset = import_data_extra("datasets", feature="La ingesta").load_dataset
@@ -86,6 +143,19 @@ def _ingest_single_source(
                 if skip_offset > 0
                 else iter(stream)
             )
+            if sink is not None:
+                for row in row_iter:
+                    if written_utf8_bytes >= target_bytes:
+                        break
+                    scanned_rows += 1
+                    text = _extract_text_field(row, src.text_field)
+                    if text is None:
+                        continue
+                    sink.write({"text": text, "source": src.id, "lang": src.language})
+                    written_utf8_bytes += len(text.encode("utf-8"))
+                    written_docs += 1
+                sink.close()
+                break
             mode: Literal["at", "wt"] = "at" if attempt > 1 and tmp_path.exists() else "wt"
             with gzip.open(tmp_path, mode=mode, encoding="utf-8", compresslevel=1) as fh:
                 for row in row_iter:
@@ -104,7 +174,11 @@ def _ingest_single_source(
                     written_docs += 1
             break
         except Exception as exc:  # noqa: BLE001
+            if sink is not None:
+                sink.flush()
             if attempt >= max_retries:
+                if sink is not None:
+                    sink.close()
                 raise RuntimeError(
                     f"Fallo de ingesta en {src.id} tras {max_retries} intentos: {exc}"
                 ) from exc
@@ -148,11 +222,14 @@ def _load_verified_source_entry(
     raw_dir: Path,
     existing_sources: dict[str, dict[str, Any]],
     src: DataSourceConfig,
+    expected_file: str,
 ) -> dict[str, Any] | None:
     entry = existing_sources.get(src.id)
     if entry is None:
         return None
     if entry.get("revision") != src.revision:
+        return None
+    if entry.get("file") != expected_file:
         return None
     file_path = raw_dir / str(entry.get("file", ""))
     if not file_path.exists():
@@ -183,7 +260,7 @@ def ingest_raw_sources(
                 + ", ".join(unpinned)
             )
     raw_dir.mkdir(parents=True, exist_ok=True)
-    manifest_path = raw_dir / "raw_manifest.json"
+    manifest_path = raw_dir / _MANIFEST_NAME
 
     existing_sources: dict[str, dict[str, Any]] = {}
     if reuse_existing and manifest_path.exists():
@@ -193,39 +270,42 @@ def ingest_raw_sources(
 
     results: list[dict[str, Any]] = []
     for src in cfg.sources:
-        out_path = raw_dir / f"{src.id}.jsonl.gz"
+        out_path = raw_dir / raw_shard_name(src.id, cfg.storage_format)
         if reuse_existing:
-            verified = _load_verified_source_entry(raw_dir, existing_sources, src)
+            verified = _load_verified_source_entry(
+                raw_dir, existing_sources, src, out_path.name
+            )
             if verified is not None:
                 logger.info("Reutilizando shard crudo verificado SHA-256: %s", out_path.name)
                 results.append(verified)
                 continue
 
         target_mb = max(0.25, src.raw_target_mb * scale_factor)
-        entry = _ingest_single_source(src, out_path, raw_target_mb=target_mb)
+        entry = _ingest_single_source(
+            src, out_path, raw_target_mb=target_mb, storage_format=cfg.storage_format
+        )
         results.append(entry)
 
         # Persistir manifiesto incremental tras cada fuente para reanudación segura
-        partial_manifest = {
+        partial_created = datetime.now(UTC)
+        partial_manifest: dict[str, Any] = {
             "version": cfg.version,
-            "created_at": datetime.now(UTC).isoformat(),
+            "created_at": partial_created.isoformat(),
             "scale_factor": scale_factor,
+            "storage_format": cfg.storage_format,
             "sources": results,
         }
-        tmp_manifest = raw_dir / "raw_manifest.json.tmp"
-        tmp_manifest.write_text(
-            json.dumps(partial_manifest, indent=2, ensure_ascii=False),
-            encoding="utf-8",
-            newline="\n",
-        )
-        tmp_manifest.replace(manifest_path)
+        _add_retention_policy(partial_manifest, cfg, partial_created)
+        _write_json_atomic(manifest_path, partial_manifest)
 
     total_utf8_mb = round(sum(r["utf8_bytes"] for r in results) / (1024 * 1024), 3)
     total_disk_mb = round(sum(r["compressed_bytes"] for r in results) / (1024 * 1024), 3)
+    created_at = datetime.now(UTC)
     manifest: dict[str, Any] = {
         "version": cfg.version,
-        "created_at": datetime.now(UTC).isoformat(),
+        "created_at": created_at.isoformat(),
         "scale_factor": scale_factor,
+        "storage_format": cfg.storage_format,
         "summary": {
             "total_sources": len(results),
             "total_docs": sum(r["written_docs"] for r in results),
@@ -234,9 +314,87 @@ def ingest_raw_sources(
         },
         "sources": results,
     }
-    tmp_manifest = raw_dir / "raw_manifest.json.tmp"
-    tmp_manifest.write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n"
-    )
-    tmp_manifest.replace(manifest_path)
+    _add_retention_policy(manifest, cfg, created_at)
+    _write_json_atomic(manifest_path, manifest)
     return manifest
+
+
+def _add_retention_policy(
+    manifest: dict[str, Any], cfg: DataPipelineConfig, created_at: datetime
+) -> None:
+    """Añade el bloque `retention_policy` de la Capa 1 si la config fija un plazo."""
+    if cfg.raw_retention_days is None:
+        return
+    manifest["retention_policy"] = {
+        "retention_days": cfg.raw_retention_days,
+        "expires_at": (created_at + timedelta(days=cfg.raw_retention_days)).isoformat(),
+    }
+
+
+def purge_expired_raw_shards(
+    raw_dir: Path,
+    *,
+    now: datetime | None = None,
+    dry_run: bool = True,
+) -> dict[str, Any]:
+    """Borra los shards crudos de `raw_dir` cuyo plazo de retención haya vencido.
+
+    Solo considera los archivos de datos listados en `sources` del manifiesto; nunca
+    borra `raw_manifest.json`, que conserva la traza (`purged_at`, `purged_files`).
+    Con `dry_run=True` (por defecto) solo informa de los candidatos.
+    """
+    manifest_path = raw_dir / _MANIFEST_NAME
+    if not manifest_path.exists():
+        raise FileNotFoundError(f"No existe {manifest_path}")
+    if now is None:
+        now = datetime.now(UTC)
+    if now.tzinfo is None:
+        raise ValueError("`now` debe incluir zona horaria (por ejemplo, UTC).")
+
+    manifest: dict[str, Any] = json.loads(manifest_path.read_text(encoding="utf-8"))
+    policy = manifest.get("retention_policy")
+    report: dict[str, Any] = {
+        "raw_dir": str(raw_dir),
+        "now": now.isoformat(),
+        "dry_run": dry_run,
+        "expired": False,
+        "expires_at": None,
+        "candidates": [],
+        "purged_files": [],
+    }
+    if not isinstance(policy, dict):
+        report["reason"] = "no_retention_policy"
+        return report
+
+    expires_at = datetime.fromisoformat(str(policy["expires_at"]))
+    report["expires_at"] = expires_at.isoformat()
+    if now < expires_at:
+        report["reason"] = "not_expired"
+        return report
+    report["expired"] = True
+
+    allowed_suffixes = tuple(_RAW_EXTENSIONS.values())
+    candidates: list[str] = []
+    for entry in manifest.get("sources", []):
+        name = str(entry.get("file", ""))
+        # Solo nombres simples de shards crudos dentro de `raw_dir`.
+        if Path(name).name != name or name == _MANIFEST_NAME:
+            continue
+        if not name.endswith(allowed_suffixes):
+            continue
+        if (raw_dir / name).is_file():
+            candidates.append(name)
+    report["candidates"] = candidates
+
+    if dry_run or not candidates:
+        return report
+
+    for name in candidates:
+        (raw_dir / name).unlink()
+        logger.info("Capa 1: shard crudo vencido eliminado: %s", name)
+
+    policy["purged_at"] = now.isoformat()
+    policy["purged_files"] = sorted(set(policy.get("purged_files", [])) | set(candidates))
+    _write_json_atomic(manifest_path, manifest)
+    report["purged_files"] = candidates
+    return report

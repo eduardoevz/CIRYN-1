@@ -235,6 +235,9 @@ class DataPipelineConfig(BaseModel):
     quality: DataQualityConfig = Field(default_factory=DataQualityConfig)
     dedup: DataDedupConfig = Field(default_factory=DataDedupConfig)
     sources: tuple[DataSourceConfig, ...] = Field(min_length=1)
+    # Hito 2 (acuerdos #9 y #3). Los valores por defecto reproducen el pipeline `v1`.
+    storage_format: Literal["jsonl_gz", "parquet"] = "jsonl_gz"
+    raw_retention_days: int | None = Field(default=None, ge=1, le=3650)
 
     @model_validator(mode="after")
     def validate_bilingual_sources(self) -> DataPipelineConfig:

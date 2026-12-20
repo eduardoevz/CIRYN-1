@@ -10,20 +10,147 @@ import logging
 import random
 import shutil
 import time
+from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
+from ciryn._optional import import_data_extra
 from ciryn.config.schema import DataPipelineConfig
 from ciryn.data.cleaning import clean_and_split_document
 from ciryn.data.dedup import DocumentDeduplicator, canonical_doc_hash
+from ciryn.data.ingest import raw_shard_name
 from ciryn.data.language import matches_language
 from ciryn.data.pii import filter_and_mask_pii
 from ciryn.tokenizer import CIRYNTokenizer
 
 logger = logging.getLogger("ciryn.data.pack")
+
+_SHARD_EXTENSIONS: dict[str, str] = {"jsonl_gz": ".jsonl.gz", "parquet": ".parquet"}
+_PARQUET_BATCH_ROWS = 1024
+_PARQUET_FEATURE = "El formato Parquet"
+
+
+def _shard_ext(storage_format: str) -> str:
+    try:
+        return _SHARD_EXTENSIONS[storage_format]
+    except KeyError:
+        raise ValueError(f"storage_format desconocido: {storage_format!r}") from None
+
+
+def _processed_path(processed_dir: Path, lang: str, storage_format: str) -> Path:
+    return processed_dir / f"processed_{lang}{_shard_ext(storage_format)}"
+
+
+def _iter_shard_rows(
+    path: Path, *, columns: Sequence[str] | None = None
+) -> Iterator[dict[str, Any]]:
+    """Itera las filas de un shard `.jsonl.gz` o `.parquet` en streaming.
+
+    En Parquet la columna `doc_hash` se expone como `sha256`, igual que en `.jsonl.gz`.
+    `columns` solo limita la lectura en Parquet; en `.jsonl.gz` se leen filas completas.
+    """
+    if path.name.endswith(".parquet"):
+        pq = import_data_extra("pyarrow.parquet", feature=_PARQUET_FEATURE)
+        pf = pq.ParquetFile(str(path))
+        for batch in pf.iter_batches(
+            batch_size=_PARQUET_BATCH_ROWS,
+            columns=list(columns) if columns is not None else None,
+        ):
+            for row in batch.to_pylist():
+                if "doc_hash" in row:
+                    row["sha256"] = row.pop("doc_hash")
+                yield row
+        return
+    with gzip.open(path, mode="rt", encoding="utf-8", newline="\n") as fh:
+        for line in fh:
+            if line.strip():
+                yield json.loads(line)
+
+
+class _ProcessedShardWriter:
+    """Escribe documentos procesados en `.jsonl.gz` o en Parquet (zstd) por lotes."""
+
+    def __init__(self, path: Path, storage_format: str) -> None:
+        self._rows: list[dict[str, Any]] = []
+        self._gz: Any = None
+        self._writer: Any = None
+        if storage_format == "parquet":
+            pa = import_data_extra("pyarrow", feature=_PARQUET_FEATURE)
+            pq = import_data_extra("pyarrow.parquet", feature=_PARQUET_FEATURE)
+            self._pa = pa
+            self._schema = pa.schema(
+                [
+                    pa.field("id", pa.string(), nullable=False),
+                    pa.field("source", pa.string(), nullable=False),
+                    pa.field("lang", pa.string(), nullable=False),
+                    pa.field("doc_hash", pa.string(), nullable=False),
+                    pa.field("bytes", pa.int64(), nullable=False),
+                    pa.field("text", pa.string(), nullable=False),
+                ]
+            )
+            self._writer = pq.ParquetWriter(str(path), self._schema, compression="zstd")
+        else:
+            _shard_ext(storage_format)
+            self._gz = gzip.open(path, mode="wt", encoding="utf-8", compresslevel=1)
+
+    def write(
+        self, *, doc_id: str, source: str, lang: str, doc_hash: str, n_bytes: int, text: str
+    ) -> None:
+        if self._gz is not None:
+            # Mismas claves y orden que `v1`: el hash del documento va en `sha256`.
+            rec = {
+                "id": doc_id,
+                "source": source,
+                "lang": lang,
+                "sha256": doc_hash,
+                "bytes": n_bytes,
+                "text": text,
+            }
+            self._gz.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            return
+        self._rows.append(
+            {
+                "id": doc_id,
+                "source": source,
+                "lang": lang,
+                "doc_hash": doc_hash,
+                "bytes": n_bytes,
+                "text": text,
+            }
+        )
+        if len(self._rows) >= _PARQUET_BATCH_ROWS:
+            self._flush()
+
+    def _flush(self) -> None:
+        if self._rows:
+            batch = self._pa.RecordBatch.from_pylist(self._rows, schema=self._schema)
+            self._writer.write_batch(batch)
+            self._rows = []
+
+    def close(self) -> None:
+        if self._gz is not None:
+            self._gz.close()
+            return
+        self._flush()
+        self._writer.close()
+
+    def __enter__(self) -> _ProcessedShardWriter:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+
+def _detect_processed_format(processed_dir: Path, default: str) -> str:
+    """Formato de `processed_dir` según su manifiesto (`v1` sin campo = `jsonl_gz`)."""
+    manifest_path = processed_dir / "processed_manifest.json"
+    if not manifest_path.exists():
+        return default
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    return str(manifest.get("storage_format", "jsonl_gz"))
 
 
 def _sha256_file(path: Path) -> str:
@@ -62,15 +189,28 @@ def _verify_existing_processed(
     processed_dir: Path,
     *,
     samples_per_source: int = 5,
+    expected_format: str | None = None,
 ) -> tuple[dict[str, Any], dict[str, list[str]]] | None:
-    """Reutiliza `processed_manifest.json` si sus archivos gzip pasan SHA-256."""
+    """Reutiliza `processed_manifest.json` si sus shards pasan SHA-256.
+
+    El formato se lee del manifiesto (`v1` sin campo = `jsonl_gz`); si no coincide con
+    `expected_format`, no se reutiliza.
+    """
     manifest_path = processed_dir / "processed_manifest.json"
     if not manifest_path.exists():
         return None
     manifest: dict[str, Any] = json.loads(manifest_path.read_text(encoding="utf-8"))
+    storage_format = str(manifest.get("storage_format", "jsonl_gz"))
+    if storage_format not in _SHARD_EXTENSIONS:
+        return None
+    if expected_format is not None and storage_format != expected_format:
+        return None
     files = manifest.get("files", {})
     if not files:
         return None
+    for lang in ("es", "en"):
+        if _processed_path(processed_dir, lang, storage_format).name not in files:
+            return None
     for name, info in files.items():
         path = processed_dir / name
         if not path.exists() or _sha256_file(path) != info.get("sha256"):
@@ -81,17 +221,13 @@ def _verify_existing_processed(
         str(src["id"]): [] for src in manifest.get("sources", [])
     }
     for lang in ("es", "en"):
-        proc_path = processed_dir / f"processed_{lang}.jsonl.gz"
-        with gzip.open(proc_path, mode="rt", encoding="utf-8", newline="\n") as fh:
-            for line in fh:
-                if not line.strip():
-                    continue
-                row = json.loads(line)
-                src_id = str(row["source"])
-                if src_id in samples and len(samples[src_id]) < samples_per_source:
-                    samples[src_id].append(str(row["text"])[:500])
-                if all(len(v) >= samples_per_source for v in samples.values()):
-                    break
+        proc_path = _processed_path(processed_dir, lang, storage_format)
+        for row in _iter_shard_rows(proc_path, columns=("source", "text")):
+            src_id = str(row["source"])
+            if src_id in samples and len(samples[src_id]) < samples_per_source:
+                samples[src_id].append(str(row["text"])[:500])
+            if all(len(v) >= samples_per_source for v in samples.values()):
+                break
     return manifest, samples
 
 
@@ -110,6 +246,7 @@ def process_raw_to_clean(
         cached = _verify_existing_processed(
             processed_dir,
             samples_per_source=samples_per_source,
+            expected_format=cfg.storage_format,
         )
         if cached is not None:
             logger.info("Reutilizando corpus procesado verificado SHA-256 en %s", processed_dir)
@@ -117,17 +254,18 @@ def process_raw_to_clean(
     source_stats: list[dict[str, Any]] = []
     quality_samples: dict[str, list[str]] = {}
     files_meta: dict[str, dict[str, Any]] = {}
+    dedup_summary: dict[str, dict[str, int]] = {}
 
     for lang in ("es", "en"):
         lang_sources = [s for s in cfg.sources if s.language == lang]
         dedup = DocumentDeduplicator(cfg.dedup)
-        out_path = processed_dir / f"processed_{lang}.jsonl.gz"
+        out_path = _processed_path(processed_dir, lang, cfg.storage_format)
         tmp_path = out_path.with_suffix(out_path.suffix + ".tmp")
 
         doc_seq = 0
-        with gzip.open(tmp_path, mode="wt", encoding="utf-8", compresslevel=1) as out_fh:
+        with _ProcessedShardWriter(tmp_path, cfg.storage_format) as out_fh:
             for src in lang_sources:
-                raw_path = raw_dir / f"{src.id}.jsonl.gz"
+                raw_path = raw_dir / raw_shard_name(src.id, cfg.storage_format)
                 if not raw_path.exists():
                     raise FileNotFoundError(f"Falta shard crudo requerido: {raw_path}")
 
@@ -144,74 +282,66 @@ def process_raw_to_clean(
                 samples: list[str] = []
 
                 t0 = time.perf_counter()
-                with gzip.open(raw_path, mode="rt", encoding="utf-8") as in_fh:
-                    for line in in_fh:
+                for row in _iter_shard_rows(raw_path):
+                    if kept_bytes >= target_bytes:
+                        break
+                    raw_docs += 1
+                    raw_text = str(row.get("text", ""))
+
+                    chunks, rej_reason = clean_and_split_document(raw_text, cfg.quality)
+                    if not chunks:
+                        key = rej_reason or "unknown"
+                        rej_quality[key] = rej_quality.get(key, 0) + 1
+                        continue
+
+                    for chunk in chunks:
                         if kept_bytes >= target_bytes:
                             break
-                        if not line.strip():
-                            continue
-                        raw_docs += 1
-                        row = json.loads(line)
-                        raw_text = str(row.get("text", ""))
-
-                        chunks, rej_reason = clean_and_split_document(raw_text, cfg.quality)
-                        if not chunks:
-                            key = rej_reason or "unknown"
-                            rej_quality[key] = rej_quality.get(key, 0) + 1
+                        if not matches_language(
+                            chunk,
+                            lang,
+                            snippet_chars=cfg.quality.lang_snippet_chars,
+                            threshold=cfg.quality.lang_confidence_threshold,
+                        ):
+                            rej_lang += 1
                             continue
 
-                        for chunk in chunks:
-                            if kept_bytes >= target_bytes:
-                                break
-                            if not matches_language(
-                                chunk,
-                                lang,
-                                snippet_chars=cfg.quality.lang_snippet_chars,
-                                threshold=cfg.quality.lang_confidence_threshold,
-                            ):
-                                rej_lang += 1
-                                continue
+                        masked, pii_counts = filter_and_mask_pii(
+                            chunk,
+                            max_matches=cfg.quality.max_pii_matches_per_doc,
+                            policy=src.pii_policy,
+                        )
+                        if masked is None:
+                            rej_pii += 1
+                            continue
 
-                            masked, pii_counts = filter_and_mask_pii(
-                                chunk,
-                                max_matches=cfg.quality.max_pii_matches_per_doc,
-                                policy=src.pii_policy,
-                            )
-                            if masked is None:
-                                rej_pii += 1
-                                continue
+                        doc_id = f"{lang}_{doc_seq}"
+                        is_dup, dup_kind = dedup.is_duplicate_and_add(doc_id, masked)
+                        if is_dup:
+                            if dup_kind == "exact_dup":
+                                rej_exact_dup += 1
+                            else:
+                                rej_near_dup += 1
+                            continue
 
-                            doc_id = f"{lang}_{doc_seq}"
-                            is_dup, dup_kind = dedup.is_duplicate_and_add(doc_id, masked)
-                            if is_dup:
-                                if dup_kind == "exact_dup":
-                                    rej_exact_dup += 1
-                                else:
-                                    rej_near_dup += 1
-                                continue
+                        for k, v in pii_counts.items():
+                            pii_masked_totals[k] += v
 
-                            for k, v in pii_counts.items():
-                                pii_masked_totals[k] += v
-
-                            doc_hash = canonical_doc_hash(masked)
-                            doc_bytes = len(masked.encode("utf-8"))
-                            rec = json.dumps(
-                                {
-                                    "id": doc_id,
-                                    "source": src.id,
-                                    "lang": lang,
-                                    "sha256": doc_hash,
-                                    "bytes": doc_bytes,
-                                    "text": masked,
-                                },
-                                ensure_ascii=False,
-                            )
-                            out_fh.write(rec + "\n")
-                            kept_bytes += doc_bytes
-                            kept_docs += 1
-                            doc_seq += 1
-                            if len(samples) < samples_per_source:
-                                samples.append(masked[:500])
+                        doc_hash = canonical_doc_hash(masked)
+                        doc_bytes = len(masked.encode("utf-8"))
+                        out_fh.write(
+                            doc_id=doc_id,
+                            source=src.id,
+                            lang=lang,
+                            doc_hash=doc_hash,
+                            n_bytes=doc_bytes,
+                            text=masked,
+                        )
+                        kept_bytes += doc_bytes
+                        kept_docs += 1
+                        doc_seq += 1
+                        if len(samples) < samples_per_source:
+                            samples.append(masked[:500])
 
                 elapsed_s = round(time.perf_counter() - t0, 2)
                 quality_samples[src.id] = samples
@@ -252,6 +382,12 @@ def process_raw_to_clean(
             "compressed_bytes": out_path.stat().st_size,
             "sha256": _sha256_file(out_path),
         }
+        lang_stats = [st for st in source_stats if st["language"] == lang]
+        dedup_summary[lang] = {
+            "rejected_exact_dup": sum(st["rejected_exact_dup"] for st in lang_stats),
+            "rejected_near_dup": sum(st["rejected_near_dup"] for st in lang_stats),
+            "lsh_false_positives_avoided": dedup.lsh_false_positives_avoided,
+        }
         del dedup
         gc.collect()
 
@@ -263,6 +399,7 @@ def process_raw_to_clean(
         "version": cfg.version,
         "created_at": datetime.now(UTC).isoformat(),
         "scale_factor": scale_factor,
+        "storage_format": cfg.storage_format,
         "summary": {
             "total_kept_docs": sum(s["kept_docs"] for s in source_stats),
             "es_mb": round(es_bytes / (1024 * 1024), 3),
@@ -270,6 +407,18 @@ def process_raw_to_clean(
             "total_mb": round(total_bytes / (1024 * 1024), 3),
             "es_share_pct": round(100.0 * es_bytes / total_bytes, 2) if total_bytes else 0.0,
             "en_share_pct": round(100.0 * en_bytes / total_bytes, 2) if total_bytes else 0.0,
+        },
+        "dedup_summary": {
+            "verify_similarity": cfg.dedup.verify_similarity,
+            **dedup_summary,
+            "total": {
+                key: sum(dedup_summary[lang][key] for lang in ("es", "en"))
+                for key in (
+                    "rejected_exact_dup",
+                    "rejected_near_dup",
+                    "lsh_false_positives_avoided",
+                )
+            },
         },
         "sources": source_stats,
         "files": files_meta,
@@ -369,19 +518,18 @@ def pack_tokenized_dataset(
     bucket_paths = [
         tmp_buckets_dir / f"bucket_{i:02d}.jsonl" for i in range(cfg.shuffle_buckets)
     ]
+    storage_format = _detect_processed_format(processed_dir, cfg.storage_format)
 
     # Contar documentos totales por idioma para calcular probabilidad de reserva estratificada
     lang_doc_counts: dict[str, int] = {}
     lang_byte_totals: dict[str, int] = {}
     for lang in ("es", "en"):
-        proc_path = processed_dir / f"processed_{lang}.jsonl.gz"
+        proc_path = _processed_path(processed_dir, lang, storage_format)
         cnt = 0
         b_tot = 0
-        with gzip.open(proc_path, mode="rt", encoding="utf-8") as fh:
-            for line in fh:
-                if line.strip():
-                    cnt += 1
-                    b_tot += int(json.loads(line)["bytes"])
+        for row in _iter_shard_rows(proc_path, columns=("bytes",)):
+            cnt += 1
+            b_tot += int(row["bytes"])
         lang_doc_counts[lang] = cnt
         lang_byte_totals[lang] = b_tot
 
@@ -394,7 +542,7 @@ def pack_tokenized_dataset(
         # Paso A: Extraer val_<lang> y test_<lang> estratificados y escribir sus binarios uint16
         eval_split_doc_ids: set[str] = set()
         for lang in ("es", "en"):
-            proc_path = processed_dir / f"processed_{lang}.jsonl.gz"
+            proc_path = _processed_path(processed_dir, lang, storage_format)
             bytes_per_tok = 4.09 if lang == "es" else 3.92
             est_total_tokens = max(1.0, lang_byte_totals[lang] / bytes_per_tok)
             # Limitar val/test a máximo 10% cada uno para corridas mini
@@ -415,16 +563,12 @@ def pack_tokenized_dataset(
             test_buf: list[str] = []
 
             with (
-                gzip.open(proc_path, mode="rt", encoding="utf-8") as in_fh,
                 val_tmp.open("wb") as val_fh,
                 test_tmp.open("wb") as test_fh,
             ):
-                for line in in_fh:
+                for row in _iter_shard_rows(proc_path):
                     if val_toks >= eff_val and test_toks >= eff_test:
                         break
-                    if not line.strip():
-                        continue
-                    row = json.loads(line)
                     # Muestreo uniforme determinista a lo largo de todas las fuentes del idioma
                     if rng.random() > eval_prob:
                         continue
@@ -500,37 +644,33 @@ def pack_tokenized_dataset(
         train_en_tokens_est_bytes = 0
         try:
             for lang in ("es", "en"):
-                proc_path = processed_dir / f"processed_{lang}.jsonl.gz"
-                with gzip.open(proc_path, mode="rt", encoding="utf-8") as in_fh:
-                    for line in in_fh:
-                        if not line.strip():
-                            continue
-                        row = json.loads(line)
-                        if str(row["id"]) in eval_split_doc_ids:
-                            continue
-                        doc_hash = str(row["sha256"])
-                        if doc_hash in eval_hashes:
-                            decontam_exact_dropped += 1
-                            continue
-                        text = str(row["text"])
-                        if _has_ngram_contamination(
-                            text,
-                            eval_ngrams,
-                            n=cfg.dedup.decontam_ngram_size,
-                        ):
-                            decontam_ngram_dropped += 1
-                            continue
+                proc_path = _processed_path(processed_dir, lang, storage_format)
+                for row in _iter_shard_rows(proc_path):
+                    if str(row["id"]) in eval_split_doc_ids:
+                        continue
+                    doc_hash = str(row["sha256"])
+                    if doc_hash in eval_hashes:
+                        decontam_exact_dropped += 1
+                        continue
+                    text = str(row["text"])
+                    if _has_ngram_contamination(
+                        text,
+                        eval_ngrams,
+                        n=cfg.dedup.decontam_ngram_size,
+                    ):
+                        decontam_ngram_dropped += 1
+                        continue
 
-                        b_idx = rng.randrange(cfg.shuffle_buckets)
-                        bucket_fhs[b_idx].write(
-                            json.dumps({"lang": lang, "text": text}, ensure_ascii=False) + "\n"
-                        )
-                        if lang == "es":
-                            train_candidates_es += 1
-                            train_es_tokens_est_bytes += int(row["bytes"])
-                        else:
-                            train_candidates_en += 1
-                            train_en_tokens_est_bytes += int(row["bytes"])
+                    b_idx = rng.randrange(cfg.shuffle_buckets)
+                    bucket_fhs[b_idx].write(
+                        json.dumps({"lang": lang, "text": text}, ensure_ascii=False) + "\n"
+                    )
+                    if lang == "es":
+                        train_candidates_es += 1
+                        train_es_tokens_est_bytes += int(row["bytes"])
+                    else:
+                        train_candidates_en += 1
+                        train_en_tokens_est_bytes += int(row["bytes"])
         finally:
             for fh in bucket_fhs:
                 fh.close()
