@@ -14,6 +14,7 @@ import torch
 from ciryn.config import load_project_config
 from ciryn.model import CIRYNTransformer
 from ciryn.training import compute_file_sha256
+from ciryn.utils.integrity import verify_file_sha256
 
 
 def _verify_dir_checksums(target_dir: Path) -> dict[str, str]:
@@ -25,8 +26,7 @@ def _verify_dir_checksums(target_dir: Path) -> dict[str, str]:
         fpath = target_dir / fname
         if not fpath.exists():
             raise FileNotFoundError(f"Archivo ausente en {target_dir}: {fname}")
-        actual = compute_file_sha256(fpath)
-        if actual != exp_sha:
+        if not verify_file_sha256(fpath, exp_sha):
             raise ValueError(f"Corrupción SHA-256 en {target_dir.name}/{fname}")
     return expected
 

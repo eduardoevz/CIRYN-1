@@ -28,6 +28,7 @@ from ciryn.inference import ChatTurn, CIRYNGenerator, GenerationParams, load_inf
 from ciryn.training import ExperimentTracker, compute_file_sha256
 from ciryn.training.dataset import MemmapDataset
 from ciryn.utils import configure_logging
+from ciryn.utils.integrity import verify_file_sha256
 
 DRIVE_FOLDERS: dict[str, str] = {
     "01_Tokenizer": "1cZj7HYN6rkxbMomGXMERYRNh-D2Z_1GV",
@@ -160,7 +161,7 @@ def _parse_gdrive_ls(raw: str) -> list[dict[str, Any]]:
 def _audit_local_integrity(repo: Path) -> dict[str, Any]:
     tok_dir = repo / "artifacts" / "tokenizer" / "ciryn_tok_v1"
     tok_checks: dict[str, str] = json.loads((tok_dir / "checksums.json").read_text("utf-8"))
-    tok_ok = all(compute_file_sha256(tok_dir / k) == v for k, v in tok_checks.items())
+    tok_ok = all(verify_file_sha256(tok_dir / k, v) for k, v in tok_checks.items())
 
     releases: dict[str, Any] = {}
     rel_root = repo / "checkpoints" / "releases"
@@ -170,7 +171,7 @@ def _audit_local_integrity(repo: Path) -> dict[str, Any]:
             releases[d.name] = {"verified": False, "reason": "missing checksums.json"}
             continue
         ch: dict[str, str] = json.loads(ch_path.read_text("utf-8"))
-        ok = all((d / k).exists() and compute_file_sha256(d / k) == v for k, v in ch.items())
+        ok = all((d / k).exists() and verify_file_sha256(d / k, v) for k, v in ch.items())
         releases[d.name] = {
             "verified": ok,
             "files_checked": len(ch),

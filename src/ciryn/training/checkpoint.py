@@ -19,6 +19,7 @@ import numpy as np
 import torch
 
 from ciryn.model.transformer import CIRYNTransformer
+from ciryn.utils.integrity import verify_file_sha256
 
 STEP_DIR_PATTERN = re.compile(r"^step_(\d{8})$")
 LATEST_POINTER_FILENAME = "latest_checkpoint.txt"
@@ -199,11 +200,10 @@ def verify_checkpoint_integrity(checkpoint_dir: Path) -> dict[str, str]:
             raise FileNotFoundError(
                 f"Archivo listado en checksums.json ausente: {file_path}"
             )
-        actual_hash = compute_file_sha256(file_path)
-        if actual_hash != expected_hash:
+        if not verify_file_sha256(file_path, expected_hash):
             raise ValueError(
                 f"Corrupción detectada en checkpoint ({filename}): "
-                f"esperado {expected_hash}, obtenido {actual_hash}."
+                f"esperado {expected_hash}, obtenido {compute_file_sha256(file_path)}."
             )
     return expected
 

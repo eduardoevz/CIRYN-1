@@ -32,6 +32,7 @@ from ciryn.utils import (
     configure_logging,
     set_global_seed,
 )
+from ciryn.utils.integrity import verify_file_sha256
 
 DRIVE_PRETRAIN_PARENT_ID = "1WKevenCkflVnJskAsnFTiIFTGg639Avs"
 
@@ -45,11 +46,10 @@ def _verify_dir_checksums(target_dir: Path) -> dict[str, str]:
         fpath = target_dir / filename
         if not fpath.exists():
             raise FileNotFoundError(f"Archivo listado en checksums.json ausente: {fpath}")
-        actual = compute_file_sha256(fpath)
-        if actual != expected_hash:
+        if not verify_file_sha256(fpath, expected_hash):
             raise ValueError(
                 f"Corrupción detectada en {target_dir.name}/{filename}: "
-                f"esperado {expected_hash}, obtenido {actual}."
+                f"esperado {expected_hash}, obtenido {compute_file_sha256(fpath)}."
             )
     return expected
 

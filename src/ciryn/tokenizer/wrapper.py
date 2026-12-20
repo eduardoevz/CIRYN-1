@@ -10,6 +10,7 @@ from typing import Any
 from tokenizers import Tokenizer
 
 from ciryn.tokenizer.trainer import compute_file_sha256
+from ciryn.utils.integrity import verify_file_sha256
 
 VALID_CHAT_ROLES = frozenset({"system", "user", "assistant"})
 
@@ -58,11 +59,10 @@ class CIRYNTokenizer:
                 target = artifact_dir / filename
                 if not target.exists():
                     raise FileNotFoundError(f"Archivo listado en checksums ausente: {target}")
-                actual_hash = compute_file_sha256(target)
-                if actual_hash != expected_hash:
+                if not verify_file_sha256(target, expected_hash):
                     raise ValueError(
                         f"Corrupción detectada en {filename}: "
-                        f"esperado {expected_hash}, obtenido {actual_hash}."
+                        f"esperado {expected_hash}, obtenido {compute_file_sha256(target)}."
                     )
 
         tokenizer = Tokenizer.from_file(str(tok_path))

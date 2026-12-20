@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import unicodedata
 from pathlib import Path
 
@@ -139,3 +140,37 @@ def test_frozen_ciryn_tok_v1_artifact_meets_phase_02_contract() -> None:
     assert meta["eval_metrics"]["roundtrip_suite"]["exact_match_pct"] == 100.0
     assert meta["eval_metrics"]["special_tokens_atomic"] is True
     assert meta["eval_metrics"]["fertility_ratio_es_en"] <= tok_cfg.max_fertility_ratio_es_en  # type: ignore[attr-defined]
+
+
+def test_text_checksum_is_independent_of_line_endings_but_detects_corruption(
+    tmp_path: Path,
+) -> None:
+    """L1 (Fase 16): LF/CRLF no afecta a texto; binarios y corrupción real siguen detectados."""
+    import hashlib
+
+    from ciryn.utils.integrity import verify_file_sha256
+
+    lf = b'{\n  "a": 1,\n  "b": [1, 2]\n}\n'
+    crlf = lf.replace(b"\n", b"\r\n")
+    for suffix in (".json", ".md", ".yaml"):
+        path = tmp_path / f"f{suffix}"
+        for written in (lf, crlf):
+            path.write_bytes(written)
+            for recorded in (lf, crlf):  # hash registrado en LF o CRLF
+                assert verify_file_sha256(path, hashlib.sha256(recorded).hexdigest())
+        path.write_bytes(lf.replace(b"1", b"2", 1))  # corrupción real
+        assert not verify_file_sha256(path, hashlib.sha256(lf).hexdigest())
+        assert not verify_file_sha256(path, hashlib.sha256(crlf).hexdigest())
+
+    binary = tmp_path / "model.safetensors"  # binario: sin normalización
+    binary.write_bytes(b"ab\r\ncd\n")
+    assert verify_file_sha256(binary, hashlib.sha256(b"ab\r\ncd\n").hexdigest())
+    assert not verify_file_sha256(binary, hashlib.sha256(b"ab\ncd\n").hexdigest())
+
+    # Wrapper: checksum registrado en CRLF + archivo en LF => carga; byte alterado => falla
+    shutil.copytree(FROZEN_ARTIFACT_DIR, tmp_path / "tok")
+    CIRYNTokenizer.from_dir(tmp_path / "tok", verify_checksum=True)
+    meta = tmp_path / "tok" / "tokenizer_meta.json"
+    meta.write_bytes(meta.read_bytes().replace(b"42", b"43", 1))
+    with pytest.raises(ValueError, match="Corrupción detectada"):
+        CIRYNTokenizer.from_dir(tmp_path / "tok", verify_checksum=True)

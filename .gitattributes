@@ -1,2 +1,12 @@
-# Asegura finales de linea CRLF para lanzadores Windows .bat
+# Normaliza finales de linea de texto versionado a LF (hashes SHA-256 reproducibles)
+*.json text eol=lf
+*.md   text eol=lf
+*.yaml text eol=lf
+*.yml  text eol=lf
+# Binarios: nunca tocar
+*.safetensors binary
+*.pt binary
+*.bin binary
+*.sqlite binary
+# Lanzadores Windows .bat requieren CRLF
 *.bat text eol=crlf

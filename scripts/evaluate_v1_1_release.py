@@ -41,6 +41,7 @@ from ciryn.rag import LocalRAGRetriever, LocalRAGStore
 from ciryn.training import ExperimentTracker, compute_file_sha256
 from ciryn.training.dataset import MemmapDataset
 from ciryn.utils import configure_logging
+from ciryn.utils.integrity import verify_file_sha256
 
 DRIVE_RELEASES_FOLDER_ID = "1pGyGIJequhujXkHZuQUCSphsI6wlcMEF"
 
@@ -92,7 +93,7 @@ def _verify_release_checksums(release_dir: Path) -> bool:
         return False
     checks: dict[str, str] = json.loads(chk_file.read_text(encoding="utf-8"))
     return all(
-        (release_dir / name).is_file() and compute_file_sha256(release_dir / name) == expected
+        (release_dir / name).is_file() and verify_file_sha256(release_dir / name, expected)
         for name, expected in checks.items()
     )
 
