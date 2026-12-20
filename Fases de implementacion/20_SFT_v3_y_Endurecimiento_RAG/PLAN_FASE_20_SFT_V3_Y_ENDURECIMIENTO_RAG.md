@@ -1,0 +1,99 @@
+# PLAN DE IMPLEMENTACIÓN — FASE 20: SFT v3 ROBUSTO Y ENDURECIMIENTO DE COMPUERTA RAG (SIN PESOS EXTERNOS)
+## CIRYN-1 Hito 2 (`CIRYN-1-Base-50M` / `v0.2` en rama `features`) — `Fases de implementacion/20_SFT_v3_y_Endurecimiento_RAG/`
+
+- **Estado:** **Aprobado por el equipo el 2026-12-19 (acuerdos cerrados `#2 C`, `#4 A`, `#11 A+B`, `#13 B`, `#16 A` — Reglas 3, 5 y 20)**
+- **Referencia arquitectónica:** [ANEXO_HITO_2_ESCALADO_50M_COLAB.md](../00_Plan_Maestro/ANEXO_HITO_2_ESCALADO_50M_COLAB.md) y `ADR-014` ([ADRS_HITO_2_50M_COLAB.md](../../Documentacion/08_Decisiones_Tecnicas/ADRS_HITO_2_50M_COLAB.md)) — ratificando `ADR-009`
+- **Responsables:** Owen (curaduría `sft_v3`, compuerta RAG y validación) + Hernán (entrenamiento `CIRYNSFTTrainer` en Kaggle/local y verificación)
+- **Hallazgos cubiertos:** `Lim 4`, `Lim 5`, `Lim 8`, `Lim 10`, `Lim 11` (validación separada para selección/Model Soup), `L-03`, `L-06` (`user_docs`), `L-09`, `L-11`, `L-12`, `L-14`, `L-15`, `L-21`, `G-04`, `G-05`.
+
+---
+
+## 1. Identificación y Nombre de la Fase
+**FASE 20 — Robustecimiento de `CIRYNSFTTrainer`, Alineación SFT v3 (Lectura Multi-Oración, Abstención, Identidad Balanceada y Multi-Turno) y Endurecimiento del Mini-RAG Local (`ADR-009`).**
+
+## 2. Objetivo General
+Corregir los defectos estructurales del entrenador y datos de SFT para convertir **`CIRYN-1-Base-50M-v0.2`** (manteniendo **preentrenamiento y SFT v2 estrictamente separados, `#13 B`**, sobre ventana **`T = 1,024`, `#16 A`**) en un asistente capaz de **leer realmente pasajes multi-oración sin sesgo posicional**, abstenerse honestamente, mantener coherencia en conversaciones multi-turno y respetar su identidad sin colapsar; y endurecer la compuerta anti-ruido y la ingesta `user_docs` del Mini-RAG local **manteniendo 100 % el principio `ADR-009` (cero embeddings ni pesos preentrenados de terceros)**.
+
+## 3. Objetivos Específicos
+1. Robustecer `src/ciryn/training/sft_trainer.py` resolviendo todos los defectos verificados (`L-14`, `G-04`):
+   - **Ponderación exacta por tokens supervisados reales (`sup_n`)** a lo largo de la acumulación de gradientes (evitando que lotes cortos y lotes largos de replay pesen igual).
+   - **Guarda explícita `sup_n == 0`** en el bucle de entrenamiento para eliminar el riesgo de `NaN` en `F.cross_entropy`.
+   - **Soporte `resume_from()` atómico** con `ciryn_ckpt_v2` (compatible con GPU `FP16 + GradScaler` `#4 A` con `unscale_` previo a `clip_grad_norm_` en Kaggle `2× T4` `#17 A` y CPU FP32 local).
+   - **Freno estricto de deriva (`max_pretrain_loss_drift`):** nunca promocionar silenciosamente el último paso a `best/` si todos los checkpoints evaluados violaron el límite de deriva.
+2. Construir el corpus **`sft_v3`** (`scripts/prepare_sft_v3.py`, descontaminado `0` overlap frente a `val`/`test` y **`CIRYN-Eval-Blind-v1`**):
+   - Leer y respetar `identity_repeat_factor` desde la configuración YAML (corrigiendo el hardcode `identity: 12` de `prepare_sft_v2.py`), reducir la sobre-repetición que causa colapso a identidad (`Lim 4`) y verificar fidelidad exacta del nombre `"CIRYN"` (`Lim 5`, `L-15`).
+   - Incorporar ejemplos de **lectura comprensiva multi-oración (2 a 6 oraciones en orden aleatorio y varias preguntas por pasaje)** + preguntas no respondibles desde el pasaje para erradicar la copia posicional (`L-03`, `Lim 8`).
+   - Ampliar ejemplos de abstención honesta ES/EN (`L-11`) y **conversaciones multi-turno reales** (`L-21`) aprovechando la nueva ventana `T = 1024`.
+   - Reservar un **split de validación separado (`val_sft_dev`)** para seleccionar checkpoints y, en caso de usar Model Soup, elegir `α` exclusivamente en validación (nunca sobre la suite ciega `CIRYN-Eval-Blind-v1`, resolviendo `Lim 11`).
+3. Endurecer el Mini-RAG local en `src/ciryn/rag/` respetando estrictamente **`ADR-009`** (sin embeddings ni pesos externos):
+   - Eliminar el bypass de filtros cuando `total_docs < 20` (`retriever.py:98,114`).
+   - Reforzar `_passes_gate` exigiendo correspondencia de entidad/título y umbral BM25 calibrado en una suite de desarrollo de control de irrelevancia (`Lim 10`, `L-12`).
+   - Corregir la pérdida silenciosa de datos en `src/ciryn/rag/ingest.py` (`L-06`): generar `doc_id` a partir de la ruta relativa normalizada (evitando colisión entre archivos homónimos), no descartar secciones cortas útiles (`< 24` chars) ni truncar listas largas sin puntuación, y emitir advertencias explícitas ante cualquier contenido omitido.
+   - Evaluar e implementar de forma configurable la mitigación de historial en presencia de contexto RAG (`P-13` / `L-21`), midiendo en validación el compromiso entre precisión multi-turno y preguntas de seguimiento.
+
+## 4. Alcance
+- **Obligatorio:** Refactorización probada de `src/ciryn/training/sft_trainer.py`, construcción y descontaminación de `sft_v3` (`scripts/prepare_sft_v3.py`, `configs/sft/sft_base_50m_v3.yaml`), entrenamiento SFT v3 (`EXP-20-SFT-V3-*`) con selección exclusivamente en validación separada, endurecimiento de `src/ciryn/rag/{retriever,normalizer,ingest}.py` bajo `ADR-009`, pruebas unitarias/regresión y respaldo en Drive del checkpoint candidato SFT v3.
+- **Opcional:** Model Soup convexo entre checkpoints SFT v3 solo si demuestra mejora consistente sobre el split de validación separado `val_sft_dev`.
+- **Fuera de alcance:** Agregar modelos de embeddings neuronales o pesos preentrenados de terceros al RAG (`ADR-009`), ejecutar la certificación final sobre `CIRYN-Eval-Blind-v1` (reservada para Fase 21), o cambios de frontend/legal/docs históricos (Fase 21).
+
+## 5. Actividades, 6. Tareas y 7. Subtareas
+- **Act. 20.1 — Endurecimiento de `CIRYNSFTTrainer` (Obligatoria)**
+  - **T20.1.1:** Implementar acumulación ponderada por `sup_n` total de la ventana de acumulación, guarda `sup_n == 0` (saltando micro-lotes sin tokens supervisados sin generar `NaN`), soporte CUDA FP16 + `GradScaler` (`unscale_` antes de `clip_grad_norm_`) y telemetría VRAM/RSS.
+  - **T20.1.2:** Implementar `resume_from()` completo en `CIRYNSFTTrainer` y eliminar el fallback inseguro de `best/` (`sft_trainer.py:475-477`): si ningún checkpoint cumple `max_pretrain_loss_drift`, finalizar con estado explícito `no_valid_checkpoint` sin marcar `best/`.
+  - **T20.1.3:** Escribir pruebas unitarias de paridad tras `resume_from()`, ponderación exacta con longitudes desiguales, lote con `sup_n == 0` y rechazo estricto por deriva.
+- **Act. 20.2 — Corpus `sft_v3` y Entrenamiento SFT sobre `CIRYN-1-Base-50M-v0.2` (Separado del Preentrenamiento `#13 B`) (Obligatoria)**
+  - **T20.2.1:** Implementar `scripts/prepare_sft_v3.py` respetando `identity_repeat_factor` desde YAML, balanceando identidad/abstención/lectura multi-oración (2–6 oraciones, posición aleatoria)/multi-turno y fijando `revision` HF en las fuentes SFT externas (`[Pendiente de investigación — Owen y Hernán]` para composición exacta y proporciones).
+  - **T20.2.2:** Descontaminar `sft_v3` con `0` fuga frente a `val_sft_dev`, `val`/`test` de pretraining y `CIRYN-Eval-Blind-v1` (respetando custodia de 1 persona y sellado SHA-256 `#11 A+B`).
+  - **T20.2.3:** Ejecutar `EXP-20-SFT-V3-001` (con replay controlado de `dataset_v2` y freno `max_pretrain_loss_drift`), evaluar exclusivamente sobre `val_sft_dev` y respaldar el candidato SFT v3 en el **respaldo triple Kaggle + Google Drive (`04_Checkpoints_SFT/`) + Hugging Face privado (`#2 C`)**.
+- **Act. 20.3 — Endurecimiento de Compuerta RAG e Ingesta `user_docs` (`ADR-009`) (Obligatoria)**
+  - **T20.3.1:** Corregir `src/ciryn/rag/retriever.py` eliminando el bypass `total_docs < 20` y reforzando `_passes_gate` con verificación de entidad/título y umbral calibrado en validación de desarrollo (cero pesos de terceros).
+  - **T20.3.2:** Corregir `src/ciryn/rag/ingest.py` (`L-06`: `doc_id` por ruta relativa, particionado completo de listas sin truncar y sin descartes silenciosos de secciones `< 24` chars).
+  - **T20.3.3:** Añadir opción configurable de manejo de historial en `ChatContextManager` cuando el RAG inyecta contexto (`P-13`) y validar su efecto en conversaciones de 4 y 10 turnos sobre el conjunto de desarrollo.
+
+## 8. Dependencias
+- Cierre y aprobación humana de **Fase 18** (`CIRYN-Eval-Blind-v1` custodiada y sellada `#11 A+B`) y **Fase 19** (`CIRYN-1-Base-50M-v0.2` certificado y respaldado).
+- Aprobación del equipo el `2026-12-19` de `ADR-014` y este `PLAN_FASE_20` (versión objetivo `v0.2` en rama `features`).
+
+## 9. Orden de Ejecución
+`Act. 20.1 (CIRYNSFTTrainer robusto + tests) ∥ Act. 20.3 (Compuerta RAG + ingest user_docs + tests) → Act. 20.2 (sft_v3 descontaminado + entrenamiento EXP-20-SFT-V3-001 + selección en val_sft_dev + Drive) → Cierre Regla 19`.
+
+## 10. Tecnologías y Herramientas
+PyTorch (CUDA FP16 + `GradScaler` en Colab / CPU FP32 en local), `sqlite3` FTS5/BM25 (estándar Python, sin modelos externos), `safetensors`, `CIRYN-Tok-v1`, `pytest`, `ruff`, `mypy`, Google Drive.
+
+## 11. Archivos y Módulos Involucrados
+- SFT: `src/ciryn/training/sft_trainer.py`, `scripts/prepare_sft_v3.py`, `scripts/train_sft.py`, `configs/sft/sft_base_50m_v3.yaml`.
+- RAG e inferencia: `src/ciryn/rag/{retriever,normalizer,ingest,store}.py`, `src/ciryn/inference/chat_manager.py`, `src/ciryn/config/schema.py`.
+- Pruebas y docs: `tests/test_sft.py`, `tests/test_rag.py`, `tests/test_inference.py`, `Documentacion/04_Entrenamiento/ESPECIFICACION_ENTRENAMIENTO.md`, `Documentacion/06_Registro_de_Experimentos/REGISTRO_EXPERIMENTOS.md`, `INFORME_CIERRE_FASE_20.md`.
+
+## 12. Estrategia de Implementación
+Separar estrictamente la validación de desarrollo (`val_sft_dev` y casos de desarrollo RAG) de la suite ciega `CIRYN-Eval-Blind-v1`: la suite ciega **no se consulta ni una sola vez** durante la iteración de Fase 20. Mantener retrocompatibilidad con `sft_v1`/`sft_v2` y con `ADR-009`.
+
+## 13. Pruebas Previstas
+1. `tests/test_sft.py`: paridad exacta de pérdida/pesos tras `resume_from()`, ponderación exacta por `sup_n`, lote con `sup_n == 0` sin `NaN`, rechazo estricto cuando todos los checkpoints exceden `max_pretrain_loss_drift`, y respeto efectivo de `identity_repeat_factor` desde YAML.
+2. `tests/test_rag.py`: aplicación efectiva de la compuerta incluso con `< 20` fichas, rechazo de fichas irrelevantes de control (e.g. entidad ajena), preservación de `40/40` ítems en una lista larga en `user_docs` y convivencia sin sobrescritura de dos archivos con el mismo nombre en subcarpetas distintas (`L-06`).
+3. `tests/test_inference.py`: pruebas multi-turno con `T = 1024` y opción de recorte de historial en presencia de RAG.
+
+## 14. Criterios de Aceptación
+1. `CIRYNSFTTrainer` supera `100 %` de las pruebas de `resume`, ponderación por `sup_n`, guarda `sup_n == 0` y freno estricto de deriva.
+2. `sft_v3` construido con `0` solapamiento verificado frente a `val`/`test`/`val_sft_dev`/`CIRYN-Eval-Blind-v1` y `identity_repeat_factor` leído desde configuración.
+3. Candidato SFT v3 entrenado y seleccionado exclusivamente sobre `val_sft_dev` (sin haber tocado `CIRYN-Eval-Blind-v1`), cumpliendo `max_pretrain_loss_drift`, respaldado con SHA-256 en Google Drive.
+4. `src/ciryn/rag/` supera pruebas de ingesta `user_docs` (`L-06`), eliminación de bypass `< 20` y compuerta anti-ruido sin dependencias de embeddings ni pesos externos (`ADR-009`).
+5. Composición exacta de `sft_v3` y umbrales cuantitativos en `val_sft_dev` (lectura multi-oración, abstención, colapso a identidad, fidelidad `"CIRYN"`, tasa máxima de inyección irrelevante RAG): **`[Pendiente de investigación — Owen y Hernán]`**.
+6. `100 %` pruebas `pytest`, `ruff`, `mypy` y CI verdes.
+
+## 15. Riesgos
+- **R20.1 (Degradación de PPL base durante SFT):** Un LR demasiado alto o pocas proporciones de replay pueden borrar conocimiento aprendido en Fase 19.
+- **R20.2 (Compuerta RAG demasiado estricta):** Exigir coincidencia exacta de entidad sin contemplar sinónimos básicos léxicos/raíces podría reducir el recall válido.
+- **R20.3 (Pérdida de contexto en preguntas de seguimiento al recortar historial `P-13`):** Preguntas elípticas (*"¿Y la de Italia?"*) pueden perder referencia si el historial se omite completamente.
+
+## 16. Plan de Contingencia
+- **Ante R20.1:** Mantener replay de `dataset_v2` y freno estricto `max_pretrain_loss_drift`; si se viola, bajar LR o reducir épocas antes de promocionar ningún checkpoint.
+- **Ante R20.2:** Calibrar la compuerta léxica/entidad sobre `val_rag_dev` buscando equilibrio precisión/recall documentado sin recurrir a pesos externos (`ADR-009`).
+- **Ante R20.3:** Exponer la política de historial con RAG como parámetro configurable validado por A/B en desarrollo (conservando al menos el último intercambio o el modo óptimo medido).
+
+## 17. Entregables
+`CIRYNSFTTrainer` robusto + pruebas, `scripts/prepare_sft_v3.py`, `configs/sft/sft_base_50m_v3.yaml`, `EXP-20-SFT-V3-001` y candidato SFT v3 respaldado en Drive, paquete `src/ciryn/rag/` endurecido (`ADR-009`, `L-06`, bypass `< 20`), pruebas verdes e `INFORME_CIERRE_FASE_20.md`.
+
+## 18. Condiciones para Considerar Terminada la Fase
+Cumplimiento íntegro de los 13 pasos de la **Regla 19**, verificación de que `CIRYN-Eval-Blind-v1` permaneció sin tocar durante todo el ajuste, CI en verde tras `git push` y **aprobación humana explícita** para pasar a la evaluación ciega final de Fase 21.
+
