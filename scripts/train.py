@@ -124,6 +124,11 @@ def main() -> int:
         help="Sobreescribe la semilla global de reproducibilidad.",
     )
     parser.add_argument(
+        "--require-clean-git",
+        action="store_true",
+        help="Corrida oficial: se niega a entrenar si hay cambios sin confirmar en Git.",
+    )
+    parser.add_argument(
         "--no-diagnostic-samples",
         action="store_true",
         help="Omite la generación de muestras diagnósticas al terminar la sesión.",
@@ -224,6 +229,7 @@ def main() -> int:
         cfg.paths.experiments_dir,
         args.experiment_id,
         repo_root=repo_root,
+        allow_dirty=not args.require_clean_git,
     )
 
     eff_minutes = (
