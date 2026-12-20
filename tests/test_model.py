@@ -145,6 +145,38 @@ def test_gqa_repeats_kv_heads_and_matches_native_sdpa(monkeypatch: pytest.Monkey
     assert all(k.shape[1] == v.shape[1] == 2 for k, v in prefix.past_key_values)
 
 
+def test_base_50m_is_causal_and_cache_exact_at_full_context() -> None:
+    """Perfil real de 50 M a T = 1024: causalidad, GQA 4:1 y caché KV (Fase 17, prueba 1)."""
+    cfg = load_project_config(
+        REPO_ROOT / "configs" / "base.yaml",
+        override_paths=(REPO_ROOT / "configs" / "model" / "base_50m.yaml",),
+        env={},
+    ).model
+    assert cfg is not None
+    assert (cfg.max_seq_len, cfg.n_heads // cfg.n_kv_heads) == (1024, 4)
+    set_global_seed(11)
+    model = CIRYNTransformer(cfg).eval()
+    assert model.count_parameters() == 50_675_200
+    assert model.count_parameters(non_embedding=True) == 42_286_592
+
+    x = torch.randint(0, cfg.vocab_size, (1, 1024))
+    changed = x.clone()
+    changed[0, 900:] = (changed[0, 900:] + 1) % cfg.vocab_size
+    with torch.no_grad():
+        full = model(x).logits
+        assert torch.equal(model(changed).logits[:, :900], full[:, :900])
+
+        cached = model(x[:, :1000], use_cache=True)
+        steps = [cached.logits[:, -1:]]
+        past = cached.past_key_values
+        for t in range(1000, 1023):
+            out = model(x[:, t : t + 1], past_key_values=past, use_cache=True)
+            past = out.past_key_values
+            steps.append(out.logits)
+    assert past is not None and past[0][0].shape == (1, 2, 1023, 64)
+    torch.testing.assert_close(torch.cat(steps, dim=1), full[:, 999:1023], rtol=1e-4, atol=1e-4)
+
+
 def test_loss_initial_value_ignore_index_and_gradients() -> None:
     set_global_seed(42)
     cfg = load_project_config(
