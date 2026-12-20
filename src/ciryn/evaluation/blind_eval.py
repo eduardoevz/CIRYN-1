@@ -6,9 +6,11 @@ repositorio solo se versionan sus metadatos: la huella SHA-256 y el número de p
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import math
 import re
+import statistics
 import unicodedata
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -51,19 +53,32 @@ def answer_matches_strict(
     expected_answers: Sequence[str],
     *,
     mode: Literal["word_boundary", "exact"] = "word_boundary",
+    forbidden_answers: Sequence[str] | None = None,
 ) -> bool:
     """Indica si `reply` contiene alguna respuesta esperada sin coincidencia por subcadena.
 
     - `word_boundary`: la respuesta normalizada debe aparecer delimitada por bordes de
       palabra o número (`"la"` no coincide con `"helado"`, `"4"` no coincide con `"14"`).
     - `exact`: la respuesta completa normalizada debe ser igual a la esperada.
+
+    Si `reply` coincide, con el mismo `mode`, con algún término de `forbidden_answers`,
+    devuelve `False` aunque también contenga una respuesta esperada: así no se premia
+    enumerar varias opciones (`"Pacífico y Atlántico"`).
     """
     if mode not in ("word_boundary", "exact"):
         raise ValueError(f"Modo de coincidencia desconocido: {mode!r}")
     norm_reply = _normalize_strict(reply)
     if not norm_reply:
         return False
-    for answer in expected_answers:
+    if forbidden_answers and _matches_any(norm_reply, forbidden_answers, mode):
+        return False
+    return _matches_any(norm_reply, expected_answers, mode)
+
+
+def _matches_any(
+    norm_reply: str, answers: Sequence[str], mode: Literal["word_boundary", "exact"]
+) -> bool:
+    for answer in answers:
         norm_answer = _normalize_strict(answer)
         if not norm_answer:
             continue
@@ -219,3 +234,195 @@ def extract_blind_eval_texts(suite: Mapping[str, Any]) -> list[str]:
         if parts:
             texts.append("\n".join(parts))
     return texts
+
+
+def _answer_list(item: Mapping[str, Any], key: str, item_id: str, *, required: bool) -> list[str]:
+    value = item.get(key)
+    if value is None and not required:
+        return []
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise ValueError(f"La pregunta {item_id!r} debe tener `{key}` como lista de textos")
+    if required and not any(_normalize_strict(v) for v in value):
+        raise ValueError(f"La pregunta {item_id!r} no tiene ninguna respuesta en `{key}`")
+    return list(value)
+
+
+def _item_language(item: Mapping[str, Any]) -> str:
+    return str(item.get("language", item.get("lang", "unknown")))
+
+
+def _seed_rates_summary(successes_by_seed: Mapping[int, int], total: int) -> dict[str, Any]:
+    per_seed = {
+        str(seed): wilson_confidence_interval(ok, total)
+        for seed, ok in sorted(successes_by_seed.items())
+    }
+    pooled = wilson_confidence_interval(
+        sum(successes_by_seed.values()), total * len(successes_by_seed)
+    )
+    return {"items": total, "per_seed": per_seed, "pooled": pooled}
+
+
+def evaluate_blind_suite_results(
+    suite: Mapping[str, Any],
+    responses_by_seed: Mapping[int, Mapping[str, str]],
+    *,
+    mode: Literal["word_boundary", "exact"] = "word_boundary",
+) -> dict[str, Any]:
+    """Evalúa las respuestas de varias semillas sobre la suite ciega con `answer_matches_strict`.
+
+    `responses_by_seed` es `{semilla: {id_pregunta: respuesta}}` y debe cubrir exactamente
+    las preguntas de la suite en cada semilla (ni faltan ni sobran). Cada pregunta necesita
+    `id`, `expected_answers` y, opcionalmente, `forbidden_answers`, `category` y `language`.
+
+    Devuelve Wilson al 95 % por semilla (`per_seed`) y acumulado (`pooled`), la media y la
+    desviación típica muestral (`ddof=1`, `0.0` con una sola semilla) de la exactitud por
+    semilla, `agreement_rate` (fracción de preguntas en que todas las semillas aciertan o
+    todas fallan) y el desglose por `category` y `language`. `item_results` lleva solo el
+    id y el acierto: el informe no contiene preguntas ni respuestas en claro.
+    """
+    if mode not in ("word_boundary", "exact"):
+        raise ValueError(f"Modo de coincidencia desconocido: {mode!r}")
+    if not responses_by_seed:
+        raise ValueError("Se necesita al menos una semilla en `responses_by_seed`")
+    seeds = sorted(responses_by_seed)
+    for seed in seeds:
+        if isinstance(seed, bool) or not isinstance(seed, int):
+            raise TypeError(f"Las semillas deben ser enteros, recibido {seed!r}")
+
+    items: list[tuple[str, str, str, list[str], list[str]]] = []
+    seen_ids: set[str] = set()
+    for idx, raw_item in enumerate(_suite_items(suite)):
+        if not isinstance(raw_item, Mapping):
+            raise ValueError(f"La pregunta en la posición {idx} no es un mapeo")
+        item_id = raw_item.get("id")
+        if not isinstance(item_id, str) or not item_id.strip():
+            raise ValueError(f"La pregunta en la posición {idx} no tiene `id` de texto")
+        if item_id in seen_ids:
+            raise ValueError(f"`id` duplicado en la suite ciega: {item_id!r}")
+        seen_ids.add(item_id)
+        expected = _answer_list(raw_item, "expected_answers", item_id, required=True)
+        forbidden = _answer_list(raw_item, "forbidden_answers", item_id, required=False)
+        category = str(raw_item.get("category", "unknown"))
+        items.append((item_id, category, _item_language(raw_item), expected, forbidden))
+
+    for seed in seeds:
+        replies = responses_by_seed[seed]
+        missing = sorted(seen_ids - set(replies))
+        extra = sorted(set(replies) - seen_ids)
+        if missing or extra:
+            raise ValueError(
+                f"Las respuestas de la semilla {seed} no cubren la suite: "
+                f"faltan {len(missing)} ({missing[:5]}), sobran {len(extra)} ({extra[:5]})"
+            )
+        for item_id in seen_ids:
+            if not isinstance(replies[item_id], str):
+                raise TypeError(f"La respuesta a {item_id!r} (semilla {seed}) no es texto")
+
+    successes: dict[int, int] = dict.fromkeys(seeds, 0)
+    group_hits: dict[str, dict[str, dict[int, int]]] = {"category": {}, "language": {}}
+    group_totals: dict[str, dict[str, int]] = {"category": {}, "language": {}}
+    item_results: list[dict[str, Any]] = []
+    agreed = 0
+    for item_id, category, language, expected, forbidden in items:
+        outcomes: list[bool] = []
+        for seed in seeds:
+            ok = answer_matches_strict(
+                responses_by_seed[seed][item_id],
+                expected,
+                mode=mode,
+                forbidden_answers=forbidden,
+            )
+            outcomes.append(ok)
+            successes[seed] += int(ok)
+            item_results.append(
+                {
+                    "item_id": item_id,
+                    "category": category,
+                    "language": language,
+                    "seed": seed,
+                    "auto_match": ok,
+                }
+            )
+        agreed += int(len(set(outcomes)) == 1)
+        for dim, key in (("category", category), ("language", language)):
+            hits = group_hits[dim].setdefault(key, dict.fromkeys(seeds, 0))
+            for seed, ok in zip(seeds, outcomes, strict=True):
+                hits[seed] += int(ok)
+            group_totals[dim][key] = group_totals[dim].get(key, 0) + 1
+
+    n_items = len(items)
+    summary = _seed_rates_summary(successes, n_items)
+    seed_rates = [float(summary["per_seed"][str(seed)]["rate"]) for seed in seeds]
+    return {
+        "mode": mode,
+        "seeds": seeds,
+        "item_count": n_items,
+        "per_seed": summary["per_seed"],
+        "pooled": summary["pooled"],
+        "seed_mean_accuracy": statistics.fmean(seed_rates),
+        "seed_std_accuracy": statistics.stdev(seed_rates) if len(seed_rates) > 1 else 0.0,
+        "seed_std_ddof": 1,
+        "agreement_rate": agreed / n_items if n_items else 0.0,
+        "by_category": {
+            key: _seed_rates_summary(hits, group_totals["category"][key])
+            for key, hits in sorted(group_hits["category"].items())
+        },
+        "by_language": {
+            key: _seed_rates_summary(hits, group_totals["language"][key])
+            for key, hits in sorted(group_hits["language"].items())
+        },
+        "item_results": item_results,
+    }
+
+
+HUMAN_RUBRIC_COLUMNS: tuple[str, ...] = (
+    "item_id",
+    "category",
+    "language",
+    "seed",
+    "prompt",
+    "reply",
+    "auto_match",
+    "human_correct",
+    "human_grounded",
+    "human_notes",
+)
+_RUBRIC_INPUT_COLUMNS = HUMAN_RUBRIC_COLUMNS[:7]
+
+
+def write_human_rubric_csv(rows: Sequence[Mapping[str, Any]], output_path: Path) -> Path:
+    """Escribe la hoja CSV (UTF-8, `\\n`) para la rúbrica humana de la evaluación ciega.
+
+    Cada fila necesita `item_id`, `category`, `language`, `seed`, `prompt`, `reply` y
+    `auto_match`; las columnas `human_correct`, `human_grounded` y `human_notes` se dejan
+    vacías para rellenarlas a mano. La hoja contiene las preguntas en claro: es un archivo
+    privado de la persona custodia y nunca se versiona.
+    """
+    for idx, row in enumerate(rows):
+        missing = [col for col in _RUBRIC_INPUT_COLUMNS if col not in row]
+        if missing:
+            raise ValueError(f"La fila {idx} de la rúbrica no tiene {', '.join(missing)}")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = output_path.with_name(output_path.name + ".tmp")
+    with tmp_path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.writer(fh, lineterminator="\n")
+        writer.writerow(HUMAN_RUBRIC_COLUMNS)
+        for row in rows:
+            auto = row["auto_match"]
+            auto_cell = ("true" if auto else "false") if isinstance(auto, bool) else str(auto)
+            writer.writerow(
+                [
+                    str(row["item_id"]),
+                    str(row["category"]),
+                    str(row["language"]),
+                    str(row["seed"]),
+                    str(row["prompt"]),
+                    str(row["reply"]),
+                    auto_cell,
+                    "",
+                    "",
+                    "",
+                ]
+            )
+    tmp_path.replace(output_path)
+    return output_path

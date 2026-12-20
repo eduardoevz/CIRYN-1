@@ -1287,3 +1287,97 @@ def test_pack_drops_train_doc_sharing_ngram_with_blind_eval(tmp_path: Path) -> N
     # val/test no dependen de los textos externos: mismos binarios que la corrida base.
     for split in ("val_es", "test_es", "val_en", "test_en"):
         assert meta["splits"][split]["sha256"] == base["splits"][split]["sha256"]
+
+
+@needs_data("datasketch", "fast_langdetect")
+def test_pack_extra_eval_ngram_size_catches_short_blind_question(tmp_path: Path) -> None:
+    es_docs, en_docs = _synthetic_bilingual_docs()
+    raw_dir = tmp_path / "raw"
+    raw_dir.mkdir()
+    with gzip.open(raw_dir / "src_es.jsonl.gz", "wt", encoding="utf-8") as fh:
+        for doc in es_docs:
+            fh.write(json.dumps({"text": doc, "source": "src_es", "lang": "es"}) + "\n")
+    with gzip.open(raw_dir / "src_en.jsonl.gz", "wt", encoding="utf-8") as fh:
+        for doc in en_docs:
+            fh.write(json.dumps({"text": doc, "source": "src_en", "lang": "en"}) + "\n")
+    cfg = _e2e_cfg(tmp_path, "jsonl_gz")
+    assert cfg.dedup.decontam_ngram_size == 13
+    process_raw_to_clean(cfg, raw_dir, cfg.processed_dir)
+    tokenizer = CIRYNTokenizer.from_dir(TOKENIZER_DIR, verify_checksum=True)
+
+    def _pack(out: Path, extra: list[str] | None, size: int | None) -> dict[str, Any]:
+        return pack_tokenized_dataset(
+            cfg,
+            cfg.processed_dir,
+            out,
+            tokenizer,
+            seed=42,
+            val_tokens_per_lang=200,
+            test_tokens_per_lang=200,
+            extra_eval_texts=extra,
+            extra_eval_ngram_size=size,
+        )
+
+    def _decode(path: Path) -> str:
+        mm = np.memmap(path, dtype=np.uint16, mode="r")
+        text = tokenizer.decode([int(x) for x in mm])
+        del mm
+        return text
+
+    for bad in (4, 0, True, 8.0):
+        with pytest.raises(ValueError, match="extra_eval_ngram_size"):
+            _pack(tmp_path / "tok_bad", ["texto"], bad)  # type: ignore[arg-type]
+
+    base_dir = tmp_path / "tok_base"
+    base = _pack(base_dir, None, None)
+    base_anti = base["anti_contamination"]
+    # Sin textos externos, `meta.json` conserva exactamente las claves de v1.
+    assert set(base_anti) == {
+        "decontam_ngram_size",
+        "decontam_index_stride",
+        "indexed_eval_ngrams",
+        "dropped_train_exact_overlap",
+        "dropped_train_ngram_overlap",
+        "verified_remaining_overlap",
+    }
+    # Un tamaño sin textos externos no altera nada.
+    sized_no_texts = _pack(tmp_path / "tok_size_only", None, 8)
+    assert sized_no_texts["anti_contamination"] == base_anti
+    for split in ("train", "val_es", "test_es", "val_en", "test_en"):
+        assert sized_no_texts["splits"][split]["sha256"] == base["splits"][split]["sha256"]
+
+    base_train = _decode(base_dir / "train.bin")
+    target_idx = next(idx for idx in range(29) if f"Informe {idx} publicado en" in base_train)
+    marker = f"Informe {target_idx} publicado en"
+    assert base_train.count(marker) == 1
+    # Pregunta ciega corta: 8 palabras, única por el número del informe.
+    blind_question = " ".join(es_docs[target_idx].split()[:8])
+    assert len(blind_question.split()) == 8
+
+    # Con los 13-gramas estándar la pregunta corta no genera ningún n-grama: no se detecta.
+    std_dir = tmp_path / "tok_std"
+    std = _pack(std_dir, [blind_question], None)
+    std_anti = std["anti_contamination"]
+    assert std_anti["extra_eval_ngram_size"] == 13
+    assert std_anti["extra_eval_indexed_ngrams"] == 0
+    assert std_anti["dropped_train_ngram_overlap"] == base_anti["dropped_train_ngram_overlap"]
+    assert marker in _decode(std_dir / "train.bin")
+
+    # Con 8-gramas se detecta y se descarta exactamente ese documento de train.
+    short_dir = tmp_path / "tok_8"
+    meta = _pack(short_dir, [blind_question], 8)
+    anti = meta["anti_contamination"]
+    assert anti["decontam_ngram_size"] == 13
+    assert anti["extra_eval_ngram_size"] == 8
+    assert anti["extra_eval_texts_count"] == 1
+    assert anti["extra_eval_indexed_ngrams"] == 1
+    assert anti["indexed_eval_ngrams"] == base_anti["indexed_eval_ngrams"] + 1
+    assert anti["dropped_train_ngram_overlap"] == base_anti["dropped_train_ngram_overlap"] + 1
+    assert anti["dropped_train_exact_overlap"] == base_anti["dropped_train_exact_overlap"]
+    assert anti["verified_remaining_overlap"] == 0
+    assert meta["splits"]["train"]["docs_es"] == base["splits"]["train"]["docs_es"] - 1
+    assert meta["splits"]["train"]["docs_en"] == base["splits"]["train"]["docs_en"]
+    assert marker not in _decode(short_dir / "train.bin")
+    # val/test no cambian: siguen indexados con 13-gramas y salen idénticos.
+    for split in ("val_es", "test_es", "val_en", "test_en"):
+        assert meta["splits"][split]["sha256"] == base["splits"][split]["sha256"]

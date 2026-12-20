@@ -186,6 +186,15 @@ def _has_ngram_contamination(text: str, indexed_ngrams: set[int], *, n: int) -> 
     return False
 
 
+def _has_eval_contamination(
+    text: str, base_ngrams: set[int], base_n: int, extra_ngrams: set[int], extra_n: int
+) -> bool:
+    """Comprueba los n-gramas de `val`/`test` y, si van aparte, los de textos externos."""
+    return _has_ngram_contamination(text, base_ngrams, n=base_n) or _has_ngram_contamination(
+        text, extra_ngrams, n=extra_n
+    )
+
+
 def _verify_existing_processed(
     processed_dir: Path,
     *,
@@ -495,6 +504,7 @@ def pack_tokenized_dataset(
     val_tokens_per_lang: int | None = None,
     test_tokens_per_lang: int | None = None,
     extra_eval_texts: Sequence[str] | None = None,
+    extra_eval_ngram_size: int | None = None,
 ) -> dict[str, Any]:
     """Separa train/val/test, descontamina 13-gramas, baraja train y empaqueta `np.uint16`.
 
@@ -502,7 +512,21 @@ def pack_tokenized_dataset(
     `CIRYN-Eval-Blind-v1`): se indexan por hash canónico y por todos sus 13-gramas
     (`stride=1`) para descartar de `train` cualquier documento que los contenga. Con `None`
     el resultado es idéntico al de `v1`.
+
+    `extra_eval_ngram_size` fija el tamaño de n-grama (`>= 5`) solo para esos textos
+    externos, de modo que una pregunta ciega más corta que 13 palabras también se detecte;
+    los 13-gramas de `val`/`test` no cambian. Con `None` se usa `decontam_ngram_size`.
     """
+    if extra_eval_ngram_size is not None and (
+        isinstance(extra_eval_ngram_size, bool)
+        or not isinstance(extra_eval_ngram_size, int)
+        or extra_eval_ngram_size < 5
+    ):
+        raise ValueError(
+            f"extra_eval_ngram_size debe ser un entero >= 5, recibido {extra_eval_ngram_size!r}"
+        )
+    base_n = cfg.dedup.decontam_ngram_size
+    extra_n = extra_eval_ngram_size if extra_eval_ngram_size is not None else base_n
     tokenized_dir.mkdir(parents=True, exist_ok=True)
     rng = random.Random(seed)
 
@@ -520,7 +544,9 @@ def pack_tokenized_dataset(
 
     # Textos externos de evaluación: se indexan antes de filtrar `train`, con el mismo
     # NFC que aplica la limpieza y con stride 1 para no dejar huecos en textos cortos.
+    # Si su tamaño de n-grama difiere del de `val`/`test`, van en un índice aparte.
     extra_eval_ngrams_count = 0
+    extra_only_ngrams: set[int] = set()
     if extra_eval_texts is not None:
         extra_ngrams: set[int] = set()
         for extra_text in extra_eval_texts:
@@ -528,11 +554,12 @@ def pack_tokenized_dataset(
             if not normalized.strip():
                 continue
             eval_hashes.add(canonical_doc_hash(normalized))
-            extra_ngrams.update(
-                _extract_ngram_hashes(normalized, n=cfg.dedup.decontam_ngram_size, stride=1)
-            )
+            extra_ngrams.update(_extract_ngram_hashes(normalized, n=extra_n, stride=1))
         extra_eval_ngrams_count = len(extra_ngrams)
-        eval_ngrams.update(extra_ngrams)
+        if extra_n == base_n:
+            eval_ngrams.update(extra_ngrams)
+        else:
+            extra_only_ngrams = extra_ngrams
         del extra_ngrams
 
     tmp_buckets_dir = tokenized_dir / "_tmp_train_buckets"
@@ -678,10 +705,8 @@ def pack_tokenized_dataset(
                         decontam_exact_dropped += 1
                         continue
                     text = str(row["text"])
-                    if _has_ngram_contamination(
-                        text,
-                        eval_ngrams,
-                        n=cfg.dedup.decontam_ngram_size,
+                    if _has_eval_contamination(
+                        text, eval_ngrams, base_n, extra_only_ngrams, extra_n
                     ):
                         decontam_ngram_dropped += 1
                         continue
@@ -700,7 +725,7 @@ def pack_tokenized_dataset(
             for fh in bucket_fhs:
                 fh.close()
 
-        indexed_ngrams_count = len(eval_ngrams)
+        indexed_ngrams_count = len(eval_ngrams) + len(extra_only_ngrams)
 
         # Paso C: Barajar cada bucket individualmente y empaquetar train.bin en np.uint16,
         # volviendo a comprobar cada documento escrito contra el índice de descontaminación.
@@ -718,8 +743,8 @@ def pack_tokenized_dataset(
                 rng.shuffle(records)
                 for rec in records:
                     rec_text = str(rec["text"])
-                    if canonical_doc_hash(rec_text) in eval_hashes or _has_ngram_contamination(
-                        rec_text, eval_ngrams, n=cfg.dedup.decontam_ngram_size
+                    if canonical_doc_hash(rec_text) in eval_hashes or _has_eval_contamination(
+                        rec_text, eval_ngrams, base_n, extra_only_ngrams, extra_n
                     ):
                         verified_remaining_overlap += 1
                 batch_texts: list[str] = []
@@ -761,6 +786,7 @@ def pack_tokenized_dataset(
 
         # Liberar índices de descontaminación una vez verificado train
         del eval_ngrams
+        del extra_only_ngrams
         del eval_hashes
         gc.collect()
         if verified_remaining_overlap:
@@ -819,6 +845,7 @@ def pack_tokenized_dataset(
         # Solo se añaden con textos externos, para que `meta.json` de `v1` no cambie.
         meta["anti_contamination"]["extra_eval_texts_count"] = len(extra_eval_texts)
         meta["anti_contamination"]["extra_eval_indexed_ngrams"] = extra_eval_ngrams_count
+        meta["anti_contamination"]["extra_eval_ngram_size"] = extra_n
     meta_path = tokenized_dir / "meta.json"
     tmp_meta = tokenized_dir / "meta.json.tmp"
     tmp_meta.write_text(

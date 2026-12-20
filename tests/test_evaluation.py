@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import math
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -612,3 +613,289 @@ def test_extract_blind_eval_texts_includes_question_context_and_answers() -> Non
     assert texts[1] == "Hola\n¿Y?"
     with pytest.raises(ValueError):
         extract_blind_eval_texts({"prompts": []})
+
+
+def test_answer_matches_strict_forbidden_answers() -> None:
+    from ciryn.evaluation import answer_matches_strict
+
+    kwargs = {"forbidden_answers": ["Atlántico"]}
+    assert not answer_matches_strict("Pacífico y Atlántico", ["Pacífico"], **kwargs)
+    assert answer_matches_strict("El océano Pacífico.", ["Pacífico"], **kwargs)
+    assert not answer_matches_strict("Atlántico", ["Pacífico"], **kwargs)
+    # Se aplica con el mismo modo y la misma normalización que las respuestas esperadas.
+    assert not answer_matches_strict("pacifico, ATLANTICO", ["Pacífico"], **kwargs)
+    assert answer_matches_strict("Pacífico", ["Pacífico"], mode="exact", **kwargs)
+    assert answer_matches_strict(
+        "Pacífico y Atlántico", ["Pacífico y Atlántico"], mode="exact", **kwargs
+    )
+    # Bordes de palabra: "Atlántico" no se activa dentro de "transatlántico".
+    assert answer_matches_strict("Pacífico, no transatlántico", ["Pacífico"], **kwargs)
+    # Sin lista o con lista vacía el comportamiento es el de antes.
+    assert answer_matches_strict("Pacífico y Atlántico", ["Pacífico"])
+    assert answer_matches_strict("Pacífico y Atlántico", ["Pacífico"], forbidden_answers=[])
+
+
+def _multiseed_suite() -> dict[str, object]:
+    return {
+        "suite": "CIRYN-Eval-Blind-v1-test",
+        "items": [
+            {
+                "id": "q1",
+                "category": "basic",
+                "language": "es",
+                "question": "¿Qué océano baña Lima?",
+                "expected_answers": ["Pacífico"],
+                "forbidden_answers": ["Atlántico"],
+            },
+            {
+                "id": "q2",
+                "category": "basic",
+                "language": "en",
+                "question": "What is the capital of France?",
+                "expected_answers": ["Paris"],
+            },
+            {
+                "id": "q3",
+                "category": "extractive",
+                "language": "es",
+                "question": "¿En qué año llegó la expedición?",
+                "context": "La expedición llegó en 1492.",
+                "expected_answers": ["1492"],
+            },
+            {
+                "id": "q4",
+                "category": "extractive",
+                "language": "en",
+                "question": "What is the capital of Germany?",
+                "expected_answers": ["Berlin"],
+            },
+        ],
+    }
+
+
+# Aciertos esperados: semilla 1 = 3/4, semilla 2 = 1/4, semilla 3 = 2/4; solo q4 tiene acuerdo.
+_MULTISEED_RESPONSES: dict[int, dict[str, str]] = {
+    1: {"q1": "El océano Pacífico.", "q2": "Paris", "q3": "1492", "q4": "Madrid"},
+    2: {"q1": "Pacífico y Atlántico", "q2": "It is Paris.", "q3": "14920", "q4": "Madrid"},
+    3: {"q1": "Pacífico", "q2": "Lyon", "q3": "En 1492.", "q4": "No lo sé"},
+}
+
+
+def test_evaluate_blind_suite_results_multiseed_metrics() -> None:
+    from ciryn.evaluation import evaluate_blind_suite_results, wilson_confidence_interval
+
+    report = evaluate_blind_suite_results(_multiseed_suite(), _MULTISEED_RESPONSES)
+    assert report["mode"] == "word_boundary"
+    assert report["seeds"] == [1, 2, 3]
+    assert report["item_count"] == 4
+    assert report["per_seed"] == {
+        "1": wilson_confidence_interval(3, 4),
+        "2": wilson_confidence_interval(1, 4),
+        "3": wilson_confidence_interval(2, 4),
+    }
+    assert report["per_seed"]["1"]["rate"] == 0.75
+    assert report["pooled"] == wilson_confidence_interval(6, 12)
+    assert report["pooled"]["ci_low"] == pytest.approx(0.253782, abs=1e-6)
+    assert report["pooled"]["ci_high"] == pytest.approx(0.746218, abs=1e-6)
+    assert report["seed_mean_accuracy"] == pytest.approx(0.5, abs=1e-12)
+    # Desviación muestral (ddof=1) de [0.75, 0.25, 0.5].
+    assert report["seed_std_ddof"] == 1
+    assert report["seed_std_accuracy"] == pytest.approx(0.25, abs=1e-12)
+    assert report["agreement_rate"] == pytest.approx(0.25, abs=1e-12)
+
+    by_cat = report["by_category"]
+    assert set(by_cat) == {"basic", "extractive"}
+    assert by_cat["basic"]["items"] == 2
+    assert by_cat["basic"]["per_seed"] == {
+        "1": wilson_confidence_interval(2, 2),
+        "2": wilson_confidence_interval(1, 2),
+        "3": wilson_confidence_interval(1, 2),
+    }
+    assert by_cat["basic"]["pooled"] == wilson_confidence_interval(4, 6)
+    assert by_cat["extractive"]["pooled"] == wilson_confidence_interval(2, 6)
+    assert by_cat["extractive"]["per_seed"]["2"] == wilson_confidence_interval(0, 2)
+
+    by_lang = report["by_language"]
+    assert set(by_lang) == {"es", "en"}
+    assert by_lang["es"]["per_seed"] == {
+        "1": wilson_confidence_interval(2, 2),
+        "2": wilson_confidence_interval(0, 2),
+        "3": wilson_confidence_interval(2, 2),
+    }
+    assert by_lang["es"]["pooled"] == wilson_confidence_interval(4, 6)
+    assert by_lang["en"]["pooled"] == wilson_confidence_interval(2, 6)
+    assert by_lang["en"]["per_seed"]["3"] == wilson_confidence_interval(0, 2)
+
+    matches = {(r["item_id"], r["seed"]): r["auto_match"] for r in report["item_results"]}
+    assert len(matches) == 12
+    assert matches[("q1", 1)] and not matches[("q1", 2)] and matches[("q1", 3)]
+    assert not matches[("q3", 2)]
+    assert not any(matches[("q4", seed)] for seed in (1, 2, 3))
+    # El informe no lleva preguntas ni respuestas en claro.
+    assert all(set(r) == {"item_id", "category", "language", "seed", "auto_match"}
+               for r in report["item_results"])
+
+
+def test_evaluate_blind_suite_results_single_seed_and_validation() -> None:
+    from ciryn.evaluation import evaluate_blind_suite_results
+
+    single = evaluate_blind_suite_results(_multiseed_suite(), {7: _MULTISEED_RESPONSES[1]})
+    assert single["seed_std_accuracy"] == 0.0
+    assert single["agreement_rate"] == 1.0
+    exact = evaluate_blind_suite_results(
+        _multiseed_suite(), {1: _MULTISEED_RESPONSES[1]}, mode="exact"
+    )
+    assert exact["per_seed"]["1"]["successes"] == 2  # "Paris" y "1492" exactos
+
+    missing = {1: {k: v for k, v in _MULTISEED_RESPONSES[1].items() if k != "q3"}}
+    with pytest.raises(ValueError, match="faltan 1"):
+        evaluate_blind_suite_results(_multiseed_suite(), missing)
+    extra = {1: {**_MULTISEED_RESPONSES[1], "q99": "x"}}
+    with pytest.raises(ValueError, match="sobran 1"):
+        evaluate_blind_suite_results(_multiseed_suite(), extra)
+    with pytest.raises(ValueError):
+        evaluate_blind_suite_results(_multiseed_suite(), {})
+    no_expected = {"items": [{"id": "q1", "question": "¿?"}]}
+    with pytest.raises(ValueError, match="expected_answers"):
+        evaluate_blind_suite_results(no_expected, {1: {"q1": "x"}})
+    dup = {"items": [{"id": "q1", "expected_answers": ["a"]}] * 2}
+    with pytest.raises(ValueError, match="duplicado"):
+        evaluate_blind_suite_results(dup, {1: {"q1": "a"}})
+
+
+def test_write_human_rubric_csv_columns_and_empty_human_fields(tmp_path: Path) -> None:
+    import csv
+
+    from ciryn.evaluation import write_human_rubric_csv
+
+    rows = [
+        {
+            "item_id": "q1",
+            "category": "basic",
+            "language": "es",
+            "seed": 1,
+            "prompt": "¿Qué océano, \"grande\", baña Lima?\nSegunda línea",
+            "reply": "Pacífico",
+            "auto_match": True,
+        },
+        {
+            "item_id": "q1",
+            "category": "basic",
+            "language": "es",
+            "seed": 2,
+            "prompt": "¿Qué océano?",
+            "reply": "Atlántico",
+            "auto_match": False,
+        },
+    ]
+    out = write_human_rubric_csv(rows, tmp_path / "nested" / "rubric.csv")
+    assert out == tmp_path / "nested" / "rubric.csv"
+    assert not (tmp_path / "nested" / "rubric.csv.tmp").exists()
+    with out.open(encoding="utf-8", newline="") as fh:
+        parsed = list(csv.DictReader(fh))
+    with out.open(encoding="utf-8", newline="") as fh:
+        header = next(csv.reader(fh))
+    assert header == [
+        "item_id", "category", "language", "seed", "prompt", "reply",
+        "auto_match", "human_correct", "human_grounded", "human_notes",
+    ]
+    assert len(parsed) == 2
+    assert parsed[0]["prompt"] == rows[0]["prompt"]
+    assert parsed[0]["auto_match"] == "true"
+    assert parsed[1]["auto_match"] == "false"
+    assert parsed[1]["seed"] == "2"
+    for row in parsed:
+        assert row["human_correct"] == row["human_grounded"] == row["human_notes"] == ""
+    with pytest.raises(ValueError, match="reply"):
+        write_human_rubric_csv([{k: v for k, v in rows[0].items() if k != "reply"}], out)
+
+
+def _run_evaluate_blind(*args: str) -> subprocess.CompletedProcess[str]:
+    import os
+    import sys
+
+    env = {**os.environ, "PYTHONPATH": str(REPO_ROOT / "src")}
+    return subprocess.run(
+        [sys.executable, str(REPO_ROOT / "scripts" / "evaluate_blind.py"), *args],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=env,
+    )
+
+
+def test_evaluate_blind_cli_writes_report_and_rubric(tmp_path: Path) -> None:
+    import csv
+    import json
+
+    import yaml
+
+    from ciryn.evaluation import compute_file_sha256, evaluate_blind_suite_results
+
+    suite = _multiseed_suite()
+    suite_path = tmp_path / "private" / "blind_suite.yaml"
+    suite_path.parent.mkdir()
+    suite_path.write_text(yaml.safe_dump(suite, allow_unicode=True), encoding="utf-8")
+    seal = _write_seal(tmp_path, {"sha256": compute_file_sha256(suite_path), "item_count": 4})
+    responses = tmp_path / "responses.json"
+    responses.write_text(
+        json.dumps({str(k): v for k, v in _MULTISEED_RESPONSES.items()}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    out_json = tmp_path / "out" / "report.json"
+    rubric = tmp_path / "private" / "rubric.csv"
+
+    common = [
+        "--seal-metadata", str(seal),
+        "--suite-path", str(suite_path),
+        "--responses-json", str(responses),
+    ]
+    result = _run_evaluate_blind(
+        *common, "--output-json", str(out_json), "--rubric-csv", str(rubric)
+    )
+    assert result.returncode == 0, result.stderr
+    # Nunca se imprimen preguntas ni contextos privados.
+    for item in suite["items"]:  # type: ignore[union-attr]
+        assert item["question"] not in result.stdout + result.stderr
+    assert "La expedición llegó" not in result.stdout + result.stderr
+
+    report = json.loads(out_json.read_text(encoding="utf-8"))
+    expected = evaluate_blind_suite_results(suite, _MULTISEED_RESPONSES)
+    for key in ("per_seed", "pooled", "seed_mean_accuracy", "seed_std_accuracy",
+                "agreement_rate", "by_category", "by_language", "item_results", "seeds"):
+        assert report[key] == expected[key], key
+    assert report["seal_verification"]["verified"] is True
+    assert report["seal_verification"]["sha256"] == compute_file_sha256(suite_path)
+    assert "¿Qué océano baña Lima?" not in out_json.read_text(encoding="utf-8")
+
+    with rubric.open(encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    assert len(rows) == 12
+    first = next(r for r in rows if r["item_id"] == "q1" and r["seed"] == "2")
+    assert first["prompt"] == "¿Qué océano baña Lima?"
+    assert first["reply"] == "Pacífico y Atlántico"
+    assert first["auto_match"] == "false"
+    q3 = next(r for r in rows if r["item_id"] == "q3" and r["seed"] == "1")
+    assert "La expedición llegó en 1492." in q3["prompt"]
+    assert q3["auto_match"] == "true"
+    assert all(r["human_correct"] == r["human_grounded"] == r["human_notes"] == "" for r in rows)
+
+    exact_json = tmp_path / "out" / "exact.json"
+    exact = _run_evaluate_blind(*common, "--output-json", str(exact_json), "--mode", "exact")
+    assert exact.returncode == 0, exact.stderr
+    assert json.loads(exact_json.read_text(encoding="utf-8"))["mode"] == "exact"
+
+    # Alterar 1 byte de la suite privada hace fallar la evaluación sin escribir nada.
+    data = bytearray(suite_path.read_bytes())
+    idx = data.index(b"Paris")
+    data[idx] = ord("B")
+    suite_path.write_bytes(bytes(data))
+    tampered_json = tmp_path / "out" / "tampered.json"
+    tampered_csv = tmp_path / "private" / "tampered.csv"
+    bad = _run_evaluate_blind(
+        *common, "--output-json", str(tampered_json), "--rubric-csv", str(tampered_csv)
+    )
+    assert bad.returncode != 0
+    assert "SHA-256" in bad.stderr
+    assert not tampered_json.exists()
+    assert not tampered_csv.exists()

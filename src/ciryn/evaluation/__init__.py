@@ -3,9 +3,11 @@
 from ciryn.evaluation.blind_eval import (
     answer_matches_strict,
     compute_file_sha256,
+    evaluate_blind_suite_results,
     extract_blind_eval_texts,
     load_sealed_blind_suite,
     wilson_confidence_interval,
+    write_human_rubric_csv,
 )
 from ciryn.evaluation.chat_eval import evaluate_chat_suite, load_chat_eval_suite
 from ciryn.evaluation.factual_eval import (
@@ -47,6 +49,7 @@ __all__ = [
     "compute_ngram_repetition",
     "compute_perplexity_from_loss",
     "detect_false_refusals",
+    "evaluate_blind_suite_results",
     "evaluate_chat_suite",
     "evaluate_factual_suite",
     "evaluate_memmap_perplexity",
@@ -61,4 +64,5 @@ __all__ = [
     "run_technical_benchmarks",
     "sample_next_token",
     "wilson_confidence_interval",
+    "write_human_rubric_csv",
 ]
