@@ -41,21 +41,22 @@
 
 ## 3. Resultados Consolidados de Evaluación (`EXP-15-EVAL-V1_1-FINAL`)
 
-| Dimensión | `v0.5.0-alpha` (`EXP-07`) | `v1.0.0-beta` (`EXP-15`, Fase 12 decod.) | **`v1.1.0-beta` RAG OFF** | **`v1.1.0-beta` RAG ON (Default)** |
+| Dimensión | `v0.5.0-alpha` (`EXP-07` / `EXP-08`) | `v1.0.0-beta` (`EXP-15`, Fase 12 decod.) | **`v1.1.0-beta` RAG OFF** | **`v1.1.0-beta` RAG ON (Default)** |
 | :--- | :---: | :---: | :---: | :---: |
-| **Perplejidad `test_es` / `test_en` (no vistos)** | `47.43` / `53.58` | `60.60` / `68.14` (`+0.2426`) | **`56.11` / `63.75`** (`+0.1708`) | **`56.11` / `63.75`** *(drift `+0.1708 <= 0.35`)* |
+| **Perplejidad `test_es` / `test_en` (no vistos)** | `47.43` / `53.58` *(`EXP-07`)* | `60.60` / `68.14` *(`+0.2426`, `EXP-11`)* | **`56.11` / `63.75`** (`+0.1708`) | **`56.11` / `63.75`** *(drift `+0.1708 <= 0.35`)* |
 | **Precisión factual combinada (`20` prompts)** | — | `20.0 %` | `50.0 %` | **`85.0 %`** (`17/20`: **`100 %` ES**) |
 | **Hechos básicos del mundo (`10` prompts)** | — | `40.0 %` | `10.0 %` | **`80.0 %`** (`100 %` ES / `60 %` EN) |
 | **Lectura extractiva con contexto (`10` prompts)** | — | `0.0 %` | **`90.0 %`** | **`90.0 %`** (`100 %` ES / `80 %` EN) |
 | **Cambio estricto de idioma (`10` prompts)** | — | `10.0 %` | **`100.0 %`** | **`100.0 %`** (`chat_sw: 90.0 %`) |
-| **Cierre `<\|im_end\|>` (`CIRYN-Eval-Chat-v1`, 80)** | `0.00 %` | `96.25 %` | **`100.0 %`** (`80/80`) | **`100.0 %`** (`80/80`) |
-| **Fidelidad de idioma en chat (`80` prompts)** | `77.50 %` | `92.50 %` | **`96.25 %`** (`77/80`) | **`96.25 %`** (`77/80`) |
-| **Repetición `rep-2` / `rep-4` (`80` prompts)** | `15.16 %` / `8.45 %` | `4.20 %` / `0.00 %` | **`2.05 %` / `0.00 %`** | **`2.05 %` / `0.00 %`** |
+| **Cierre `<\|im_end\|>` (`CIRYN-Eval-Chat-v1`, 80)** | `0.00 %` *(`EXP-08`)* | `96.25 %` | **`100.0 %`** (`80/80`) | **`100.0 %`** (`80/80`) |
+| **Fidelidad de idioma en chat (`80` prompts)** | `77.50 %` *(`EXP-08`)* | `92.50 %` | **`96.25 %`** (`77/80`) | **`96.25 %`** (`77/80`) |
+| **Repetición `rep-2` / `rep-4` (`80` prompts)** | `15.16 %` / `8.45 %` *(`EXP-08`)* | `4.20 %` / `0.00 %` | **`2.05 %` / `0.00 %`** | **`2.05 %` / `0.00 %`** |
 | **Falsos rechazos en chat normal (`50` prompts)** | — | `6.0 %` | **`8.0 %`** (`4/50`) | **`8.0 %`** (`4/50`; `2/80` disparos RAG) |
 | **Abstención sin RAG (`10` prompts)** | — | `0.0 %` | **`50.0 %`** (`5/10`) | **`50.0 %`** (`0` inyecciones ruido) |
-| **Latencia FTS5/BM25 (`p50` / `p95`)** | N/A | N/A | N/A | **`1.60 ms` / `3.52 ms`** (`6.24 ms` en eval) |
-| **Velocidad CPU FP32 / TTFT (`100/100`)** | `143.8 tok/s` | `123.0 tok/s` | `105.7 tok/s` | **`117.94 tok/s`** (`151.7` máx) / **`13.17 ms` TTFT** |
-| **RAM combinada E2E (FastAPI + Web Studio)** | `448.8 MB` | `571.22 MB` | — | **`587.05 MB`** (`412.0 + 175.1 MB <= 700 MB`) |
+| **Latencia FTS5/BM25 (`p50` / `p95`)** | N/A | N/A | N/A | **`1.60 ms` / `3.52 ms`** *(`EXP-15-RAG-INDEX-001`)* · `6.24 ms` `p95` *(`eval`)* |
+| **Velocidad CPU FP32 en chat (`80` prompts)** | `92.06 tok/s` *(`EXP-08`)* | `117.45 tok/s` *(`EXP-15`; `123.02` en `EXP-11`)* | `105.69 tok/s` | **`108.29 tok/s`** |
+| **Velocidad CPU FP32 / TTFT (`100/100` resistencia)** | `125.01 tok/s` *(`EXP-07`; KV-cache `143.8`)* | `134.35 tok/s` *(`EXP-09`, `v0.6.1-sft`)* | — *(no ejecutado en RAG OFF)* | **`117.94 tok/s`** (`151.65` máx) / **`13.17 ms` TTFT** |
+| **RAM combinada E2E (FastAPI + Web Studio)** | `448.8 MB` *(solo proceso Python, `EXP-07`)* | `571.22 MB` *(`EXP-11`)* | — | **`587.05 MB`** (`412.0 + 175.1 MB <= 700 MB`, `EXP-15`) |
 
 > **Decisiones técnicas confirmadas:** Se mantiene **`FP32` puro** (`AVX-512 / MKL-DNN`, `EXP-09` `KEEP_FP32`), perfil de decodificación calibrado **`min_p = 0.08` + `T = 0.45`** con caché KV de `system_prompt` (`EXP-12`, TTFT `-28 %`) y decodificación RAG fundamentada (`penalize_prompt = False` + prefijo BPE-exacto, `INC-022`).
 

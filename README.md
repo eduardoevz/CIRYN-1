@@ -28,7 +28,7 @@
 - **Tokenizador propio (`CIRYN-Tok-v1`):** Byte-Level BPE de `16,384` tokens optimizado para paridad español/inglés (`0` `[UNK]`, `210/210` *round-trip* sin pérdidas, 16 tokens especiales ChatML).
 - **Transformer Decoder-only moderno en PyTorch puro:** `10,621,184` parámetros con **RoPE**, **Pre-RMSNorm**, **SwiGLU**, **Weight Tying**, soporte **GQA** escalable y **KV-cache** con caché de prefijo de sistema (`-28 %` TTFT).
 - **Pretraining óptimo Chinchilla (`20N`):** `212,008,960` tokens bilingües limpios y descontaminados (`54.9 % ES / 45.1 % EN`) en `31.59 h` de CPU con `0` `NaN`.
-- **SFT v2 extractivo + Model Soup convexo:** ajustado para lectura comprensiva sobre contexto, abstención honesta y cambio estricto de idioma (`ES ↔ EN`), logrando mejor perplejidad que `v1.0.0-beta` (`-5.3` puntos PPL).
+- **SFT v2 extractivo + Model Soup convexo:** ajustado para lectura comprensiva sobre contexto, abstención honesta y cambio estricto de idioma (`ES ↔ EN`), logrando mejor perplejidad que `v1.0.0-beta` (`-4.49` ES / `-4.39` EN puntos PPL frente a `EXP-11`; `-5.33` media geométrica en `EXP-14`).
 - **Mini-RAG 100 % local y offline (`SQLite FTS5 / BM25`):** `25,272` fichas bilingües (`16.41 MB`) + soporte instantáneo para tus propios archivos `.md`/`.txt` en **`1.6–6.2 ms`**, sin embeddings externos ni GPU.
 - **Producto completo (`CIRYN-1 Studio` + FastAPI + CLI):** streaming SSE en tiempo real, citas verificables colapsables, `118 tok/s` en CPU y solo **`587 MB` de RAM combinada**.
 
@@ -55,7 +55,7 @@ flowchart LR
 | :--- | :--- |
 | **Release Certificado** | [`CIRYN-1-small-v1.1.0-beta`](https://github.com/eduardoevz/CIRYN-1/releases/tag/v1.1.0-beta) · `40.52 MB` `.safetensors` FP32 (*zero-pickle*) · `SHA-256: 451c91e4...` |
 | **Arquitectura** | `CIRYNTransformer` (`L=8, d=256, H=4, KV=4, d_ff=704, T=512`), RoPE ($\theta=10{,}000$), Pre-RMSNorm, SwiGLU, Weight Tying, `bias=False` *(perfiles `Micro 7.41M`, `Plus 18.88M GQA` y `Exp 42.22M GQA` validados en tests)* |
-| **Tokenizador** | `CIRYN-Tok-v1` (`V=16,384`, NFC, fertilidad ES `1.530` / EN `1.598`, ratio `0.957`, `0 [UNK]`, `SHA-256: 7ae9dbf6...`) |
+| **Tokenizador** | `CIRYN-Tok-v1` (`V=16,384`, NFC, fertilidad ES `1.5304` / EN `1.5983`, ratio `0.9575`, `0 [UNK]`, `SHA-256: 7ae9dbf6...`) |
 | **Pretraining (`dataset_v1`)** | `212,008,960` tokens (`6,470` pasos, `54.86 % ES / 45.14 % EN`) en `31.59 h` CPU (`1,864 tok/s`, pico `1.11 GB` RAM, `0` NaN) |
 | **SFT v2 + Model Soup** | QA extractivo ES/EN (`SQuAD-es`, `MLQA`, `XQuAD`, `SQuAD v2`) + abstención + `language_switch` + `20 %` replay + Model Soup convexo ($\alpha = 0.70$) |
 | **Mini-RAG Local** | `sqlite3` FTS5 (`unicode61 remove_diacritics 2`) + `bm25(4.0, 1.0)` · `25,272` fichas (`12.5k` Wiki ES + `12.5k` Wiki EN `CC BY-SA 4.0` + `230` almanaque + `42` docs + `user_docs/`) |
@@ -78,18 +78,20 @@ flowchart LR
   <img src="Documentacion/assets/ciryn1_v1_vs_v1_1.svg" alt="Comparativa medida de métricas entre CIRYN-1 v1.0.0-beta y v1.1.0-beta con Mini-RAG" width="100%" />
 </div>
 
-| Métrica Oficial (`EXP-15-EVAL-V1_1-FINAL`) | `v0.5.0-alpha` (Base) | `v1.0.0-beta` (Fase 11) | `v1.1.0-beta` (RAG OFF) | **`v1.1.0-beta` (RAG ON)** |
+| Métrica Oficial (`EXP-15-EVAL-V1_1-FINAL`) | `v0.5.0-alpha` (Base) | `v1.0.0-beta` (`EXP-15`, decod. F12) | `v1.1.0-beta` (RAG OFF) | **`v1.1.0-beta` (RAG ON)** |
 | :--- | :---: | :---: | :---: | :---: |
 | **Precisión factual combinada (`20` prompts)** | — | `20.0 %` | `50.0 %` | **`85.0 %`** (`17/20`) |
 | **Hechos básicos del mundo (`10` prompts)** | — | `40.0 %` | `10.0 %` | **`80.0 %`** (**`100 %` ES** / `60 %` EN) |
 | **Lectura extractiva con contexto (`10` prompts)** | — | `0.0 %` | **`90.0 %`** | **`90.0 %`** (`100 %` ES / `80 %` EN) |
-| **Cambio estricto de idioma `ES ↔ EN` (`10`)** | `0.0 %` | `10.0 %` | **`100.0 %`** | **`100.0 %`** (`chat_sw: 90.0 %`) |
-| **Cierre limpio `<\|im_end\|>` (`80` chat)** | `0.00 %` | `96.25 %` | **`100.0 %`** | **`100.0 %`** (`80/80`) |
-| **Repetición `rep-4` / `rep-2` (`80` chat)** | `8.45 %` / `15.16 %` | `0.00 %` / `4.20 %` | **`0.00 %` / `2.05 %`** | **`0.00 %` / `2.05 %`** |
+| **Cambio estricto de idioma `ES ↔ EN` (`10`)** | — *(chat_sw: `0.0 %`, `EXP-08`)* | `10.0 %` | **`100.0 %`** | **`100.0 %`** (`chat_sw: 90.0 %`) |
+| **Cierre limpio `<\|im_end\|>` (`80` chat)** | `0.00 %` *(`EXP-08`)* | `96.25 %` | **`100.0 %`** | **`100.0 %`** (`80/80`) |
+| **Repetición `rep-4` / `rep-2` (`80` chat)** | `8.45 %` / `15.16 %` *(`EXP-08`)* | `0.00 %` / `4.20 %` | **`0.00 %` / `2.05 %`** | **`0.00 %` / `2.05 %`** |
 | **Falsos rechazos en chat normal (`50` prompts)** | — | `6.0 %` | **`8.0 %`** | **`8.0 %`** (`2/80` disparos RAG) |
-| **Perplejidad no vista `test_es` / `test_en`** | `47.43` / `53.58` | `60.60` / `68.14` | **`56.11` / `63.75`** | **`56.11` / `63.75`** *(drift `+0.1708`)* |
+| **Perplejidad no vista `test_es` / `test_en`** | `47.43` / `53.58` *(`EXP-07`)* | `60.60` / `68.14` *(`EXP-11`)* | **`56.11` / `63.75`** | **`56.11` / `63.75`** *(drift `+0.1708`)* |
 | **Abstención honesta sin evidencia (`10`)** | — | `0.0 %` | **`50.0 %`** | **`50.0 %`** *(0 ruido inyectado)* |
-| **Resistencia `100/100` / Latencia FTS5 `p95`** | `100/100` / — | `100/100` / — | — | **`100/100` (`117.9 tok/s`) / `3.52 ms`** |
+| **Resistencia `100/100` / Latencia FTS5 `p95`** | `100/100` *(`EXP-07`)* / — | `100/100` *(`EXP-09`, `v0.6.1-sft`)* / — | — | **`100/100` (`117.9 tok/s`) / `3.52 ms` (`KB`) · `6.24 ms` (`eval`)** |
+
+> *Fuentes de la tabla:* `EXP-15-EVAL-V1_1-FINAL/summary.json` (3 brazos bajo perfil de decodificación Fase 12 `T=0.45, k=20, p=0.85, min_p=0.08`, más `stability_100`); `EXP-15-RAG-INDEX-001/summary.json` (`p95 = 3.52 ms` en benchmark KB de 40 consultas); `EXP-11-EVAL-BETA-FINAL/summary.json` (PPL `v1.0.0-beta`; con decodificación Fase 11 `T=0.70` obtuvo `im_end 92.50 %` y `rep-2 2.96 %`); `EXP-09-INFER-BENCH-001/summary.json` (`100/100` sobre pesos equivalentes `v0.6.1-sft`); `EXP-08-EVAL-CHAT-002/summary.json` (chat base `v0.5.0-alpha`); `EXP-07-EVAL-BASE-001/summary.json` (PPL y `100/100` base `v0.5.0-alpha`). Ver [`REGISTRO_EXPERIMENTOS.md`](Documentacion/06_Registro_de_Experimentos/REGISTRO_EXPERIMENTOS.md).
 
 ---
 
