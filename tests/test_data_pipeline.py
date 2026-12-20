@@ -23,10 +23,12 @@ from ciryn.data import (
     clean_and_split_document,
     filter_and_mask_pii,
     luhn_check,
+    mask_pii,
     matches_language,
     pack_tokenized_dataset,
     process_raw_to_clean,
 )
+from ciryn.data.pii import PiiPolicy
 from ciryn.tokenizer import CIRYNTokenizer
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -129,6 +131,180 @@ def test_pii_masking_luhn_and_density_discard() -> None:
     discarded, spam_counts = filter_and_mask_pii(spam_pii, max_matches=5)
     assert discarded is None
     assert spam_counts["email"] == 7
+
+
+PII_POLICIES: tuple[PiiPolicy, ...] = ("strict", "web", "curated")
+
+
+def _counts(email: int = 0, ip: int = 0, card: int = 0, phone: int = 0) -> dict[str, int]:
+    return {"email": email, "ip": ip, "card": card, "phone": phone}
+
+
+@pytest.mark.parametrize("policy", PII_POLICIES)
+@pytest.mark.parametrize(
+    ("text", "expected", "counts"),
+    [
+        ("Escribe a ana.ruiz@correo.es hoy", "Escribe a <EMAIL> hoy", _counts(email=1)),
+        ("El host 8.8.8.8 respondió", "El host <IP> respondió", _counts(ip=1)),
+        ("Router en 192.168.1.45.", "Router en <IP>.", _counts(ip=1)),
+        ("Visa: 4222222222222.", "Visa: <CARD>.", _counts(card=1)),
+        ("Mastercard 5555-5555-5555-4444.", "Mastercard <CARD>.", _counts(card=1)),
+        ("Mastercard 2223003122003222.", "Mastercard <CARD>.", _counts(card=1)),
+        ("Tarjeta 4532 0151 1283 0366 12/27", "Tarjeta <CARD> 12/27", _counts(card=1)),
+        ("Visa 4532 0151 1283 0366 12/2027.", "Visa <CARD> 12/2027.", _counts(card=1)),
+        ("Card 4532015112830366 05 / 27", "Card <CARD> 05 / 27", _counts(card=1)),
+        ("Card 4532-0151-1283-0366 1/27", "Card <CARD> 1/27", _counts(card=1)),
+        ("Amex 3782 822463 10005 09/28", "Amex <CARD> 09/28", _counts(card=1)),
+        ("Visa 4532 0151 1283 0366 123", "Visa <CARD> 123", _counts(card=1)),
+        ("Visa 4532-0151-1283-0366 123.", "Visa <CARD> 123.", _counts(card=1)),
+        ("Card 4532015112830366 123", "Card <CARD> 123", _counts(card=1)),
+        ("Amex 3782 822463 10005 1234", "Amex <CARD> 1234", _counts(card=1)),
+        ("Visa 4222222222222 2027", "Visa <CARD> 2027", _counts(card=1)),
+        ("Visa 4532 0151 1283 0366 123 12/27", "Visa <CARD> 123 12/27", _counts(card=1)),
+        ("Visa 4532 0151 1283 0366 12/27 123", "Visa <CARD> 12/27 123", _counts(card=1)),
+        ("Llámame: +34 612 345 678.", "Llámame: <PHONE>.", _counts(phone=1)),
+        ("Phone: (555) 123-4567 now", "Phone: <PHONE> now", _counts(phone=1)),
+        ("612-345-6789 (WhatsApp)", "<PHONE> (WhatsApp)", _counts(phone=1)),
+    ],
+)
+def test_pii_true_positives_in_every_policy(
+    policy: PiiPolicy, text: str, expected: str, counts: dict[str, int]
+) -> None:
+    assert filter_and_mask_pii(text, policy=policy) == (expected, counts)
+
+
+@pytest.mark.parametrize(
+    ("strict_text", "validated_text"),
+    [
+        ("Tarjeta <CARD>activa", "Tarjeta <CARD> activa"),
+        ("Amex <CARD>vence", "Amex <CARD> vence"),
+        ("Pago con <CARD>hoy", "Pago con <CARD> hoy"),
+    ],
+)
+def test_pii_strict_keeps_original_separator_handling(
+    strict_text: str, validated_text: str
+) -> None:
+    numbers = {
+        "Tarjeta": "4532015112830366",
+        "Amex": "3782 822463 10005",
+        "Pago": "6011111111111117",
+    }
+    text = validated_text.replace("<CARD>", numbers[validated_text.split()[0]])
+    assert mask_pii(text, policy="strict") == (strict_text, _counts(card=1))
+    for policy in ("web", "curated"):
+        assert mask_pii(text, policy=policy) == (validated_text, _counts(card=1))
+
+
+@pytest.mark.parametrize("policy", ("web", "curated"))
+@pytest.mark.parametrize(
+    "text",
+    [
+        "ISBN 978-987-1234-56-7 rústica",
+        "ISBN-13: 978-987-1234-56-7",
+        "Código 978-987-1234-56-7 del lomo",
+        "isbn: 979-101-2345-67-8",
+        "ISBN 9780306406164 en la biblioteca",  # ISBN-13 válido que pasa Luhn, sin IIN de tarjeta
+        "Pedido 1234567812345670 enviado",  # pasa Luhn, sin IIN de tarjeta
+        "Tarjeta 4532015112830367 rechazada",  # IIN válido, falla Luhn
+        "Visa 411111111111116 no existe",  # pasa Luhn, longitud inválida para Visa
+        "Instala v2.4.1.0 ahora",
+    ],
+)
+def test_pii_false_positives_in_web_and_curated(policy: PiiPolicy, text: str) -> None:
+    assert filter_and_mask_pii(text, policy=policy) == (text, _counts())
+
+
+def test_pii_false_positive_fixtures_pass_luhn() -> None:
+    for digits in ("9780306406164", "1234567812345670", "411111111111116"):
+        assert luhn_check(digits) is True
+    weighted = sum(int(d) * (3 if i % 2 else 1) for i, d in enumerate("9780306406164"))
+    assert weighted % 10 == 0  # además es un ISBN-13 válido
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Escucha en 127.0.0.1 siempre",
+        "Escucha en 127.10.20.30 siempre",
+        "Enlaza a 0.0.0.0 para todo",
+        "Ejemplo 192.0.2.10 de la RFC",
+        "Ejemplo 198.51.100.7 de la RFC",
+        "Ejemplo 203.0.113.99 de la RFC",
+        "version 2.4.1.0 estable",
+        "Versión: 10.0.0.1 estable",
+        "Release 5.1.2.3 publicada",
+        "driver v 6.3.96.1 instalado",
+        "Apartado 1.2.3.4.5 del manual",
+    ],
+)
+def test_pii_ip_versions_and_reserved_only_masked_in_strict(text: str) -> None:
+    for policy in ("web", "curated"):
+        assert filter_and_mask_pii(text, policy=policy) == (text, _counts())
+    masked, counts = filter_and_mask_pii(text, policy="strict")
+    assert masked is not None
+    assert counts["ip"] >= 1
+    assert masked.count("<IP>") == counts["ip"]
+
+
+@pytest.mark.parametrize(
+    ("text", "masked", "counts"),
+    [
+        ("Serie del equipo: 4532015112830366.", "Serie del equipo: <CARD>.", _counts(card=1)),
+        ("Referencia 612-345-6789 del acta", "Referencia <PHONE> del acta", _counts(phone=1)),
+        ("Usa admin@example.com aquí", "Usa <EMAIL> aquí", _counts(email=1)),
+        ("Usa a@mail.example.org aquí", "Usa <EMAIL> aquí", _counts(email=1)),
+    ],
+)
+def test_pii_curated_keeps_what_strict_and_web_mask(
+    text: str, masked: str, counts: dict[str, int]
+) -> None:
+    assert filter_and_mask_pii(text, policy="curated") == (text, _counts())
+    assert filter_and_mask_pii(text, policy="strict") == (masked, counts)
+    assert filter_and_mask_pii(text, policy="web") == (masked, counts)
+
+
+@pytest.mark.parametrize(
+    ("text", "masked", "counts"),
+    [
+        ("Usa admin@example.com en 127.0.0.1", "Usa <EMAIL> en <IP>", _counts(email=1, ip=1)),
+        ("ISBN 978-987-1234-56-7", "ISBN <PHONE>-56-7", _counts(phone=1)),
+        ("ISBN 9780306406164 aquí", "ISBN <CARD>aquí", _counts(card=1)),
+        ("Pedido 1234567812345670.", "Pedido <CARD>.", _counts(card=1)),
+    ],
+)
+def test_pii_default_policy_is_strict(text: str, masked: str, counts: dict[str, int]) -> None:
+    assert mask_pii(text) == (masked, counts)
+    assert filter_and_mask_pii(text) == (masked, counts)
+
+
+@pytest.mark.parametrize("policy", PII_POLICIES)
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Serie 1234 5678 1234 5670 123",  # Luhn sin IIN de tarjeta
+        "Visa 4532 0151 1283 0367 123",  # falla Luhn
+        "Visa 45 32015112830366 123",  # agrupación que no es de tarjeta
+    ],
+)
+def test_pii_cvv_split_does_not_mask_other_series(policy: PiiPolicy, text: str) -> None:
+    assert mask_pii(text, policy=policy) == (text, _counts())
+
+
+def test_pii_phone_after_isbn_text_is_still_masked() -> None:
+    text = "ISBN agotado, teléfono 612-345-6789"
+    for policy in PII_POLICIES:
+        assert mask_pii(text, policy=policy) == (
+            "ISBN agotado, teléfono <PHONE>",
+            _counts(phone=1),
+        )
+
+
+def test_data_source_pii_policy_defaults_to_strict_and_rejects_unknown() -> None:
+    kwargs = _source_kwargs("src_es", "es", revision=None)
+    assert DataSourceConfig(**kwargs).pii_policy == "strict"  # type: ignore[arg-type]
+    assert DataSourceConfig(**kwargs, pii_policy="curated").pii_policy == "curated"  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="pii_policy"):
+        DataSourceConfig(**kwargs, pii_policy="laxa")  # type: ignore[arg-type]
 
 
 @needs_data("datasketch")
@@ -452,3 +628,44 @@ def test_existing_data_configs_still_validate_without_revision(name: str) -> Non
     )
     assert cfg.data_pipeline is not None
     assert all(s.revision is None for s in cfg.data_pipeline.sources)
+
+
+def test_process_raw_to_clean_applies_each_source_pii_policy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("datasketch")
+    monkeypatch.setattr("ciryn.data.pack.matches_language", lambda *args, **kwargs: True)
+
+    cfg = DataPipelineConfig(
+        quality=DataQualityConfig(min_chars=20),
+        sources=(
+            DataSourceConfig(**_source_kwargs("src_es", "es", pii_policy="curated")),  # type: ignore[arg-type]
+            DataSourceConfig(**_source_kwargs("src_en", "en")),  # type: ignore[arg-type]
+        ),
+    )
+    raw_dir = tmp_path / "raw"
+    raw_dir.mkdir()
+    texts = {
+        "src_es": (
+            "La documentación técnica usa la cuenta admin@example.com en sus ejemplos "
+            "para explicar cómo se configura un servidor de correo desde cero y cómo "
+            "se revisan los permisos de cada persona antes de publicar el servicio."
+        ),
+        "src_en": (
+            "The technical documentation uses admin@example.com in all of its examples "
+            "to explain how a mail server is configured from scratch and how every "
+            "account permission is reviewed before the service is finally published."
+        ),
+    }
+    for src_id, text in texts.items():
+        with gzip.open(raw_dir / f"{src_id}.jsonl.gz", "wt", encoding="utf-8") as fh:
+            fh.write(json.dumps({"text": text}) + "\n")
+
+    manifest, samples = process_raw_to_clean(cfg, raw_dir, tmp_path / "processed")
+
+    assert samples == {
+        "src_es": [texts["src_es"]],
+        "src_en": [texts["src_en"].replace("admin@example.com", "<EMAIL>")],
+    }
+    emails = {src["id"]: src["pii_masked_counts"]["email"] for src in manifest["sources"]}
+    assert emails == {"src_es": 0, "src_en": 1}

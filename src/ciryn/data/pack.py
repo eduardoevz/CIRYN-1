@@ -175,6 +175,7 @@ def process_raw_to_clean(
                             masked, pii_counts = filter_and_mask_pii(
                                 chunk,
                                 max_matches=cfg.quality.max_pii_matches_per_doc,
+                                policy=src.pii_policy,
                             )
                             if masked is None:
                                 rej_pii += 1

@@ -154,6 +154,7 @@ class DataSourceConfig(BaseModel):
     shard_num: int = Field(default=1, ge=1, le=1024)
     shard_index: int = Field(default=0, ge=0, le=1023)
     revision: str | None = None
+    pii_policy: Literal["strict", "web", "curated"] = "strict"
 
     @field_validator("revision")
     @classmethod
