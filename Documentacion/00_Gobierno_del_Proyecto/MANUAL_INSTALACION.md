@@ -183,11 +183,11 @@ En un notebook con internet activado y el acelerador `GPU T4 x2`:
 ```bash
 !git clone -b features https://github.com/eduardoevz/CIRYN-1.git
 %cd CIRYN-1
-!pip install -q pytest datasketch sse-starlette "fast-langdetect>=0.2.4,<1.0.0" "tokenizers>=0.20.0,<1.0.0"
+!pip install -q pytest "datasketch>=1.6.5,<2.0.0" sse-starlette "fast-langdetect>=0.2.4,<1.0.0" "tokenizers>=0.20.0,<1.0.0"
 !PYTHONPATH=src python -m pytest -q
 ```
 
 - **Verificado en Kaggle el 2026-12-20:** 105 pruebas pasan con Python `3.13.16` y PyTorch `2.11.0+cu130` (`EXP-17-PREVIA-KAGGLE-001`).
-- `tokenizers 1.0.0` rompe el proyecto; por eso se fija una versión anterior (`INC-027`).
+- `tokenizers 1.0.0` y `datasketch 2.0.0` rompen el proyecto; por eso se fijan versiones anteriores (`INC-027`, `INC-029`).
 - Para entrenar con las dos GPU, ver la sección 11 de `MANUAL_ENTRENAMIENTO.md`.
 - Las claves se guardan en **Kaggle Secrets**, nunca en el notebook ni en el repositorio.

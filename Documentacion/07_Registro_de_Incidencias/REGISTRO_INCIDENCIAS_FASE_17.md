@@ -32,3 +32,12 @@ Registro auditable conforme a la **Regla 15** del Reglamento General de Desarrol
 - **Solución aplicada:** la prueba se omite si `gloo` no está disponible.
 - **Pruebas posteriores:** pasa en Windows con Python `3.13.17` y PyTorch `2.14.1+cpu`. En Linux la ejecutará el CI.
 - **Estado:** **Abierta como limitación conocida del entorno local.**
+
+## INC-029: `datasketch 2.0.0` hace fallar las pruebas de deduplicación
+- **Fecha:** 2026-12-20
+- **Contexto:** Ensayo local del notebook B3 con Python `3.13.17`, donde `pip install datasketch` instaló la `2.0.0`.
+- **Gravedad:** Media. En Kaggle habrían fallado 3 pruebas de `tests/test_data_pipeline.py` (commit `4d01a7e`), aunque el entrenador funcionara.
+- **Causa raíz:** el comando de Kaggle no fijaba la versión, y `pyproject.toml` admite solo `datasketch>=1.6.5,<2.0.0`. Con la `2.0.0` cambian los candidatos que devuelve MinHash LSH.
+- **Solución aplicada:** el manual y el notebook B3 instalan `datasketch>=1.6.5,<2.0.0`.
+- **Pruebas posteriores:** con `datasketch 1.10.0`, `tests/test_data_pipeline.py` pasa completo en Python `3.13.17`.
+- **Estado:** **Resuelta.** Si se quiere admitir la `2.0`, hay que revisar la deduplicación por separado.
