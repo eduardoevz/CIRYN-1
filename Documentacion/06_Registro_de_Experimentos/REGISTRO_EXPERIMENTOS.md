@@ -332,3 +332,16 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
   - E2E en vivo (`e2e_v1_1_verification.json`): FastAPI (`412.00 MB`) + `CIRYN-1 Studio` `next start` (`175.05 MB`) = **`587.05 MB` (`<= 700 MB`)**; SSE ES (`"Francia"` → `"París"`, `2.82 ms`, `97.7 tok/s`), SSE EN (`Water (H2O)`, `2.92 ms`, `113.8 tok/s`), saludo sin fuentes, `AbortController` OK, ciclo vivo `ciryn-rag-index` (`"Proyecto Orión-99"` → `"DELTA-7741"`), CLI `ciryn-chat` OK.
   - Respaldo Google Drive: `05_Releases_Safetensors/CIRYN-1-small-v1.1.0-beta/` (`folder_id: 1nz_-oM678t9ElQL9cT-LzOltY4YBerMw`, `model.safetensors ID: 1SvRLmM3kOKdoequH_tI0VKg15hHp0cd6`, **`physical_download_sha256_verified: true`**).
 - **Artefactos:** `experiments/EXP-15-RAG-INDEX-001/`, `experiments/EXP-15-EVAL-V1_1-FINAL/`, `REGISTRO_INCIDENCIAS_FASE_15.md` (`INC-022`), `INFORME_CIERRE_FASE_15.md`.
+
+---
+
+## Ficha Detallada: `EXP-16-MULTIOS-001` (Verificación Multi-OS — Fase 16)
+
+| Sistema | Commit | `pytest` | `ruff` / `mypy` | `ciryn-chat --once "Hola"` | Estado |
+| :--- | :---: | :--- | :--- | :--- | :--- |
+| macOS `arm64` | `e31eeb9` | `91 passed, 4 skipped` (sin extra `data`) | `0` / `0` errores | `TTFT 4.3 ms`, `588.4 tok/s` | Verificado |
+| Windows `x64` | `4f1f6ab` | `105 passed` (todos los extras) | `0` / `0` errores | `TTFT 25.9 ms`, `76.6 tok/s` | Verificado |
+| Linux `x64` | — | — | — | — | Pendiente: lo ejecuta el CI al subir la rama |
+
+- Las velocidades son de una sola respuesta corta en equipos distintos; no sirven para comparar rendimiento.
+- **Artefactos:** `experiments/EXP-16-MULTIOS-001/`, `REGISTRO_INCIDENCIAS_FASE_16.md`, `INFORME_CIERRE_FASE_16.md`.

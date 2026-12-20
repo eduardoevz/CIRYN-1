@@ -148,3 +148,22 @@ Los hallazgos `L1–L5` y `L13` quedaron resueltos con commits atómicos en la r
 8. **Estado de la documentación:** `README.md` y `MODEL_CARD_CIRYN_1.md` conciliados con fuentes oficiales (`L13`), evidencia `EXP-16-MULTIOS-001` guardada e `INFORME_CIERRE_FASE_16.md` redactado conforme a Reglas 1, 5, 16 y 19; Fases 00–15 sin modificar.
 9. **Cumplimiento de criterios de aceptación:** Criterios de código, calidad estática, conciliación `L13` y verificación en macOS (`4/4`) cumplidos al 100 %; verificación en Windows y Linux marcada transparentemente como **pendiente de verificación**.
 10. **Riesgos y siguientes pasos:** Bajo riesgo técnico; no fusionar ni declarar compatibilidad Windows/Linux verificada hasta ejecutar la suite en ambos sistemas operativos. **Detenido a la espera de revisión humana y autorización para `git push` (Regla 5 y Regla 19).**
+
+---
+
+## Parte III — Adenda del 2026-12-19: pendientes del plan resueltos
+
+Esta adenda completa el informe anterior, que se conserva sin cambios.
+
+| Pendiente del plan | Estado | Evidencia |
+| :--- | :--- | :--- |
+| Verificación en Windows `x64` | **Verificado** | `105 passed`, `ruff`, `mypy` y `ciryn-chat` sin errores (`summary_windows.json`) |
+| Suite con el extra `data` | **Verificado** | Incluida en la corrida de Windows, sin pruebas omitidas |
+| Escritura en LF (`T16.1.2`) | **Implementado** | Commit `cc65f38` y pruebas de regresión |
+| `test_environment.py` portable (`T16.2.2`) | **Implementado** | Commit `841b7e4`; no se ha ejecutado con CUDA |
+| CI en Linux y Windows (`T16.3.1`) | **Implementado, sin ejecutar** | Commit `4f1f6ab`; se ejecuta al subir la rama |
+| `git_dirty` (`T16.3.2`) | **Implementado** | Commit `a9c2764` y `tests/test_tracker.py` |
+| Registro de incidencias (`T16.1.3`) | **Hecho** | `REGISTRO_INCIDENCIAS_FASE_16.md` (`INC-023` a `INC-025`) |
+| Verificación en Linux `x64` | **Pendiente** | Depende de la primera ejecución del CI |
+
+**Para cerrar la fase faltan dos cosas:** que el CI termine en verde en Linux y Windows, y la aprobación del equipo (Regla 5).

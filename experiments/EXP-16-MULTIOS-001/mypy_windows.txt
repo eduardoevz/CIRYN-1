@@ -1,0 +1,9 @@
+$ uv run mypy src
+exit_code: 0
+elapsed_seconds: 2.447
+--- STDOUT ---
+pyproject.toml: note: unused section(s): module = ['datasketch', 'fast_langdetect']
+Success: no issues found in 58 source files
+
+--- STDERR ---
+

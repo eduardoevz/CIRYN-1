@@ -1,0 +1,8 @@
+$ uv run ruff check src tests scripts
+exit_code: 0
+elapsed_seconds: 0.164
+--- STDOUT ---
+All checks passed!
+
+--- STDERR ---
+

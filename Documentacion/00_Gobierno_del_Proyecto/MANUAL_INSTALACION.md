@@ -171,3 +171,22 @@ uv run ciryn-rag-index
 uv run ciryn-chat --once "¿Cuál es la capital de Francia?" --lang es
 uv run ciryn-chat --no-rag --once "Hola, ¿cómo estás?" --lang es
 ```
+
+---
+
+## 9. Ejecución en Kaggle (GPU `T4 x2` — Hito 2)
+
+Kaggle ya trae PyTorch con CUDA, pero usa Python `3.13`. El paquete no se instala allí, porque `pyproject.toml` exige Python `3.11`: se ejecuta con `PYTHONPATH=src`.
+
+En un notebook con internet activado y el acelerador `GPU T4 x2`:
+
+```bash
+!git clone -b features https://github.com/eduardoevz/CIRYN-1.git
+%cd CIRYN-1
+!pip install -q datasketch sse-starlette "fast-langdetect>=0.2.4,<1.0.0"
+!PYTHONPATH=src python -m pytest -q
+```
+
+- **Verificado:** las pruebas pasan en Windows con las versiones de Kaggle, en CPU (`INC-025`).
+- **Pendiente:** ejecutarlo en Kaggle. Es el primer paso de la prueba previa (`#1 A`, `T17.4.1`).
+- Las claves se guardan en **Kaggle Secrets**, nunca en el notebook ni en el repositorio.

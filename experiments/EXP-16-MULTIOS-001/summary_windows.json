@@ -1,0 +1,48 @@
+{
+  "experiment_id": "EXP-16-MULTIOS-001",
+  "platform": "windows_x64",
+  "completed_at_utc": "2026-12-20T04:20:25.888716+00:00",
+  "git_branch": "features",
+  "git_commit": "4f1f6ab2502b5290d4dc144e5ebcee97e0278cfd",
+  "environment_extras_note": "uv sync --frozen con los extras tokenizer, api, data y dev.",
+  "hardware_snapshot": {
+    "python_version": "3.11.18",
+    "os_platform": "Windows-10-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "torch_version": "2.9.1+cpu",
+    "cuda_available": false,
+    "cpu_physical_cores": 4,
+    "cpu_logical_cores": 8,
+    "torch_num_threads": 4,
+    "ram_total_gb": 15.86,
+    "ram_available_gb": 5.63,
+    "process_rss_mb": 193.16
+  },
+  "checks_windows": {
+    "ruff": {
+      "command": "uv run ruff check src tests scripts",
+      "exit_code": 0,
+      "elapsed_seconds": 0.164,
+      "log_file": "ruff_windows.txt"
+    },
+    "mypy": {
+      "command": "uv run mypy src",
+      "exit_code": 0,
+      "elapsed_seconds": 2.447,
+      "log_file": "mypy_windows.txt"
+    },
+    "ciryn_chat_once": {
+      "command": "uv run ciryn-chat --once Hola",
+      "exit_code": 0,
+      "elapsed_seconds": 7.177,
+      "log_file": "ciryn_chat_once_windows.txt"
+    },
+    "pytest": {
+      "command": "uv run pytest -v",
+      "exit_code": 0,
+      "elapsed_seconds": 39.203,
+      "log_file": "pytest_windows.txt"
+    }
+  },
+  "all_windows_checks_passed": true
+}

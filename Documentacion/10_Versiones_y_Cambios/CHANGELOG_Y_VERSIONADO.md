@@ -37,6 +37,12 @@ Toda versión publicada del modelo debe enlazar explícitamente a:
 
 ## 2. Historial de Cambios (Changelog)
 
+### `[0.2-dev]` — 2026-12-19 (Fase 16: Estabilización Multi-OS y CI — rama `features`)
+- **Añadido:** CI en Linux y Windows (`.github/workflows/ci.yml`), `metadata.json` con `git_dirty` en cada experimento y `--require-clean-git` en `scripts/train.py` para corridas oficiales.
+- **Cambiado:** verificación SHA-256 tolerante a LF/CRLF en archivos de texto (`ADR-010`), escritura en LF, dependencias de datos opcionales y pruebas compatibles con Python `>= 3.11` y CUDA.
+- **Seguridad:** `.gitignore` bloquea `kaggle.json`, tokens y cualquier `.env` que no sea plantilla.
+- **Sin cambios:** pesos, tokenizador y releases anteriores.
+
 ### `[1.1.0-beta]` — 2026-12-01 (Fase 15: Mini-RAG Local SQLite FTS5/BM25 y Certificación `CIRYN-1-small-v1.1.0-beta`)
 - **Estado:** **Puerta oficial de extensión CPU `v1.1.0-beta` (§30.3) CERTIFICADA (`V1_1_BETA_CERTIFIED`, con autorización humana explícita Opción A)**; release **`CIRYN-1-small-v1.1.0-beta`** promovido inmutablemente desde `CIRYN-1-small-v0.8.3-sft2` (`42,492,232` B, `SHA-256 451c91e4302b0ac9eb1c47346f7865a6380f513e899e60d174803571c1d646cd`, 6/6 releases previos intactos), activado por defecto en `configs/infer/default.yaml` (`rag_enabled_default: true`), respaldado físicamente con SHA-256 verificado en Google Drive (`05_Releases_Safetensors/CIRYN-1-small-v1.1.0-beta/`, `model ID: 1SvRLmM3kOKdoequH_tI0VKg15hHp0cd6`), verificado E2E en vivo (`587.05 MB` RAM combinada) y etiquetado con el tag anotado **`v1.1.0-beta`** en GitHub.
 - **Añadido y certificado (`ADR-009`):**
