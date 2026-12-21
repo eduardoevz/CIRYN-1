@@ -238,6 +238,22 @@ class DataPipelineConfig(BaseModel):
     # Hito 2 (acuerdos #9 y #3). Los valores por defecto reproducen el pipeline `v1`.
     storage_format: Literal["jsonl_gz", "parquet"] = "jsonl_gz"
     raw_retention_days: int | None = Field(default=None, ge=1, le=3650)
+    # Puertas previas a la descarga (Fase 18): fuentes con `revision` fija, archivos de
+    # evaluación que hay que descontaminar (nombre -> SHA-256) y sello de la suite ciega.
+    require_revision: bool = False
+    required_eval_sha256: dict[str, str] = Field(default_factory=dict)
+    blind_eval_seal: Path | None = None
+
+    @model_validator(mode="after")
+    def validate_v2_guards(self) -> DataPipelineConfig:
+        if self.version == "v2" and not (
+            self.require_revision and self.required_eval_sha256 and self.blind_eval_seal
+        ):
+            raise ValueError(
+                "dataset_v2 exige `require_revision: true`, `required_eval_sha256` y "
+                "`blind_eval_seal` en data_pipeline."
+            )
+        return self
 
     @model_validator(mode="after")
     def validate_bilingual_sources(self) -> DataPipelineConfig:

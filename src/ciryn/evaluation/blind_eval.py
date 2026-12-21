@@ -383,8 +383,9 @@ HUMAN_RUBRIC_COLUMNS: tuple[str, ...] = (
     "prompt",
     "reply",
     "auto_match",
-    "human_correct",
-    "human_grounded",
+    "human_content",
+    "human_language",
+    "human_format",
     "human_notes",
 )
 _RUBRIC_INPUT_COLUMNS = HUMAN_RUBRIC_COLUMNS[:7]
@@ -394,9 +395,10 @@ def write_human_rubric_csv(rows: Sequence[Mapping[str, Any]], output_path: Path)
     """Escribe la hoja CSV (UTF-8, `\\n`) para la rúbrica humana de la evaluación ciega.
 
     Cada fila necesita `item_id`, `category`, `language`, `seed`, `prompt`, `reply` y
-    `auto_match`; las columnas `human_correct`, `human_grounded` y `human_notes` se dejan
-    vacías para rellenarlas a mano. La hoja contiene las preguntas en claro: es un archivo
-    privado de la persona custodia y nunca se versiona.
+    `auto_match`. Las columnas `human_content`, `human_language` y `human_format` (0 a 2
+    puntos cada una, ADR-014) y `human_notes` se dejan vacías para rellenarlas a mano. La
+    hoja contiene las preguntas en claro: es un archivo privado de la persona custodia y
+    nunca se versiona.
     """
     for idx, row in enumerate(rows):
         missing = [col for col in _RUBRIC_INPUT_COLUMNS if col not in row]
@@ -419,9 +421,7 @@ def write_human_rubric_csv(rows: Sequence[Mapping[str, Any]], output_path: Path)
                     str(row["prompt"]),
                     str(row["reply"]),
                     auto_cell,
-                    "",
-                    "",
-                    "",
+                    *[""] * (len(HUMAN_RUBRIC_COLUMNS) - len(_RUBRIC_INPUT_COLUMNS)),
                 ]
             )
     tmp_path.replace(output_path)

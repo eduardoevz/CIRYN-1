@@ -15,6 +15,7 @@ from ciryn.config.schema import ModelConfig
 from ciryn.model.transformer import CIRYNTransformer
 from ciryn.tokenizer.wrapper import CIRYNTokenizer
 from ciryn.utils.hardware import configure_cpu_threads
+from ciryn.utils.integrity import verify_file_sha256
 
 
 def _sha256_file(path: Path) -> str:
@@ -98,11 +99,10 @@ def load_inference_bundle(
             fpath = rel / fname
             if not fpath.exists():
                 raise FileNotFoundError(f"Archivo listado en checksums ausente: {fpath}")
-            actual = _sha256_file(fpath)
-            if actual != exp_hash:
+            if not verify_file_sha256(fpath, exp_hash):  # tolera LF/CRLF en texto (ADR-010)
                 raise ValueError(
                     f"Corrupción SHA-256 detectada en {fname}: "
-                    f"esperado {exp_hash}, obtenido {actual}."
+                    f"esperado {exp_hash}, obtenido {_sha256_file(fpath)}."
                 )
         expected_model_sha = checks.get("model.safetensors")
 

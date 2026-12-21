@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import importlib.util
 import json
+import re
 import unicodedata
 from pathlib import Path
 from typing import Any
@@ -1381,3 +1382,637 @@ def test_pack_extra_eval_ngram_size_catches_short_blind_question(tmp_path: Path)
     # val/test no cambian: siguen indexados con 13-gramas y salen idénticos.
     for split in ("val_es", "test_es", "val_en", "test_en"):
         assert meta["splits"][split]["sha256"] == base["splits"][split]["sha256"]
+
+
+# --- Fase 18: dataset_v2 y cableado de scripts/build_dataset.py -------------------------
+
+DATASET_V2_CFG_PATH = REPO_ROOT / "configs" / "data" / "dataset_v2.yaml"
+
+
+def test_dataset_v2_config_loads_with_approved_sources() -> None:
+    cfg = load_project_config(
+        REPO_ROOT / "configs" / "base.yaml", override_paths=(DATASET_V2_CFG_PATH,), env={}
+    )
+    dp = cfg.data_pipeline
+    assert dp is not None
+    assert dp.version == "v2"
+    assert dp.storage_format == "parquet"
+    assert dp.raw_retention_days == 30
+    assert dp.dedup.verify_similarity == "exact"
+    assert (dp.dedup.minhash_num_perm, dp.dedup.minhash_ngram_size) == (64, 5)
+    assert dp.dedup.minhash_threshold == 0.80
+    assert dp.dedup.decontam_ngram_size == 13
+    assert (dp.val_tokens_per_lang, dp.test_tokens_per_lang) == (5_000_000, 5_000_000)
+    assert dp.tokenizer_dir == Path("artifacts/tokenizer/ciryn_tok_v1")
+    assert (dp.raw_dir, dp.processed_dir, dp.tokenized_dir) == (
+        Path("data/raw/v2"),
+        Path("data/processed/v2"),
+        Path("data/tokenized/v2"),
+    )
+
+    assert [s.id for s in dp.sources] == [
+        "fineweb2_hq_es",
+        "hplt2_es",
+        "wikipedia_es",
+        "fineweb_edu_en",
+        "wikipedia_en",
+        "cosmopedia_v2_en",
+    ]
+    assert [s.language for s in dp.sources] == ["es"] * 3 + ["en"] * 3
+    for src in dp.sources:
+        assert src.revision is not None
+        assert re.fullmatch(r"[0-9a-f]{40}", src.revision), src.id
+        assert src.raw_target_mb >= src.clean_target_mb > 0
+    # El acuerdo 55/45 es en tokens: MB entre los bytes/token medidos de CIRYN-Tok-v1.
+    es_tok = sum(s.clean_target_mb for s in dp.sources if s.language == "es") / 4.09
+    en_tok = sum(s.clean_target_mb for s in dp.sources if s.language == "en") / 3.92
+    assert 100.0 * es_tok / (es_tok + en_tok) == pytest.approx(55.0, abs=1.0)
+    # Puertas: revisión fija, tests de v1 (según su meta.json versionado) y suite ciega.
+    v1_meta = json.loads(
+        (REPO_ROOT / "experiments" / "EXP-03-20261128-001" / "meta.json").read_text("utf-8")
+    )
+    assert dp.require_revision is True
+    assert dp.required_eval_sha256 == {
+        f"v1/{name}.bin": v1_meta["splits"][name]["sha256"] for name in ("test_es", "test_en")
+    }
+    assert dp.blind_eval_seal == Path("configs/eval/blind_eval_v1.yaml")
+    assert {s.id: s.pii_policy for s in dp.sources} == {
+        "fineweb2_hq_es": "web",
+        "hplt2_es": "web",
+        "wikipedia_es": "curated",
+        "fineweb_edu_en": "web",
+        "wikipedia_en": "curated",
+        "cosmopedia_v2_en": "curated",
+    }
+
+
+def _load_build_dataset_script() -> Any:
+    spec = importlib.util.spec_from_file_location(
+        "ciryn_build_dataset_script", REPO_ROOT / "scripts" / "build_dataset.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_load_extra_eval_texts_supports_every_format(tmp_path: Path) -> None:
+    import yaml
+
+    bd = _load_build_dataset_script()
+    tok = CIRYNTokenizer.from_dir(TOKENIZER_DIR, verify_checksum=True)
+
+    docs = ["La ciudad de Arequipa está al pie del volcán Misti.", "The river flows north."]
+    ids = [tok.encode(d, add_eos=True) for d in docs]
+    bin_path = tmp_path / "test_es.bin"
+    np.asarray([t for seq in ids for t in seq], dtype=np.uint16).tofile(bin_path)
+    assert bd.load_extra_eval_texts([bin_path], tok) == docs
+
+    suite = {"items": [{"id": "q1", "question": "¿Pregunta ciega uno?", "expected_answers": ["a"]}]}
+    suite_path = tmp_path / "suite.yaml"
+    dumped = yaml.safe_dump(suite, allow_unicode=True, sort_keys=False)
+    suite_path.write_text(dumped, encoding="utf-8")
+    json_path = tmp_path / "suite.json"
+    json_path.write_text(json.dumps(suite, ensure_ascii=False), encoding="utf-8")
+    expected_suite = ["¿Pregunta ciega uno?\na"]
+    assert bd.load_extra_eval_texts([suite_path], tok) == expected_suite
+    assert bd.load_extra_eval_texts([json_path], tok) == expected_suite
+
+    txt = tmp_path / "extra.txt"
+    txt.write_text("primera línea\n\n  segunda línea  \n", encoding="utf-8")
+    assert bd.load_extra_eval_texts([txt], tok) == ["primera línea", "segunda línea"]
+
+    rows = ['{"text": "uno"}', '"dos"', "", '{"text": "tres"}']
+    jsonl = tmp_path / "extra.jsonl"
+    jsonl.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    jsonl_gz = tmp_path / "extra.jsonl.gz"
+    with gzip.open(jsonl_gz, "wt", encoding="utf-8") as fh:
+        fh.write("\n".join(rows) + "\n")
+    assert bd.load_extra_eval_texts([jsonl], tok) == ["uno", "dos", "tres"]
+    assert bd.load_extra_eval_texts([jsonl_gz], tok) == ["uno", "dos", "tres"]
+
+    # Varios archivos se concatenan en el orden dado.
+    assert bd.load_extra_eval_texts([txt, jsonl], tok) == [
+        "primera línea", "segunda línea", "uno", "dos", "tres",
+    ]
+
+
+def test_load_extra_eval_texts_rejects_bad_inputs(tmp_path: Path) -> None:
+    bd = _load_build_dataset_script()
+    tok = CIRYNTokenizer.from_dir(TOKENIZER_DIR, verify_checksum=True)
+
+    with pytest.raises(FileNotFoundError):
+        bd.load_extra_eval_texts([tmp_path / "missing.txt"], tok)
+    other = tmp_path / "data.csv"
+    other.write_text("a,b\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no soportado"):
+        bd.load_extra_eval_texts([other], tok)
+    empty = tmp_path / "empty.txt"
+    empty.write_text("\n \n", encoding="utf-8")
+    with pytest.raises(ValueError, match="ningún texto"):
+        bd.load_extra_eval_texts([empty], tok)
+    bad_jsonl = tmp_path / "bad.jsonl"
+    bad_jsonl.write_text('{"otro": 1}\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="bad.jsonl:1"):
+        bd.load_extra_eval_texts([bad_jsonl], tok)
+
+
+def test_check_lang_balance_tolerance_boundaries() -> None:
+    bd = _load_build_dataset_script()
+    inside = bd.check_lang_balance(57.5, 55.0, 3.0)
+    assert inside["within_tolerance"] is True
+    assert inside["deviation_pct"] == 2.5
+    assert bd.check_lang_balance(52.0, 55.0, 3.0)["within_tolerance"] is True  # borde inferior
+    assert bd.check_lang_balance(58.0, 55.0, 3.0)["within_tolerance"] is True  # borde superior
+    outside = bd.check_lang_balance(58.01, 55.0, 3.0)
+    assert outside["within_tolerance"] is False
+    assert bd.check_lang_balance(51.9, 55.0, 3.0)["within_tolerance"] is False
+    assert outside["target_es_pct"] == 55.0 and outside["tolerance_pct"] == 3.0
+
+
+def _redirect_experiments(bd: Any, monkeypatch: pytest.MonkeyPatch, exp_root: Path) -> None:
+    """Escribe los resúmenes en `exp_root` y no en `experiments/` del repositorio."""
+    real_load = bd.load_project_config
+
+    def load_config(*args: Any, **kwargs: Any) -> Any:
+        cfg = real_load(*args, **kwargs)
+        paths = cfg.paths.model_copy(update={"experiments_dir": exp_root})
+        return cfg.model_copy(update={"paths": paths})
+
+    monkeypatch.setattr(bd, "load_project_config", load_config)
+
+
+class _BuildRun:
+    """Entorno de `scripts/build_dataset.py:main` con las etapas pesadas sustituidas."""
+
+    def __init__(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, es_pct: float) -> None:
+        import yaml
+
+        self.bd = _load_build_dataset_script()
+        self.raw_dir = tmp_path / "raw"
+        self.exp_root = tmp_path / "experiments"
+        self.calls: dict[str, dict[str, Any]] = {}
+        cfg_path = tmp_path / "pipeline.yaml"
+        cfg_path.write_text(
+            yaml.safe_dump(
+                {
+                    "data_pipeline": {
+                        "version": "vtest",
+                        "tokenizer_dir": str(TOKENIZER_DIR),
+                        "raw_dir": str(self.raw_dir),
+                        "processed_dir": str(tmp_path / "processed"),
+                        "tokenized_dir": str(tmp_path / "tokenized"),
+                        "sources": [
+                            _source_kwargs("src_es", "es", revision="a" * 40),
+                            _source_kwargs("src_en", "en", revision="b" * 40),
+                        ],
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        self.cfg_path = cfg_path
+
+        def ingest(*args: Any, **kwargs: Any) -> dict[str, Any]:
+            self.calls["ingest"] = kwargs
+            return {"summary": {}}
+
+        def process(*args: Any, **kwargs: Any) -> tuple[dict[str, Any], dict[str, list[str]]]:
+            return {"summary": {}}, {}
+
+        def pack(*args: Any, **kwargs: Any) -> dict[str, Any]:
+            self.calls["pack"] = kwargs
+            return {
+                "total_tokens_all_splits": 1000,
+                "anti_contamination": {},
+                "splits": {
+                    "train": {
+                        "tokens": 1000,
+                        "es_token_share_pct": es_pct,
+                        "en_token_share_pct": round(100.0 - es_pct, 2),
+                    }
+                },
+            }
+
+        _redirect_experiments(self.bd, monkeypatch, self.exp_root)
+        monkeypatch.setattr(self.bd, "ingest_raw_sources", ingest)
+        monkeypatch.setattr(self.bd, "process_raw_to_clean", process)
+        monkeypatch.setattr(self.bd, "pack_tokenized_dataset", pack)
+
+    def run(self, *flags: str) -> tuple[int, dict[str, Any]]:
+        code = self.bd.main(["--config", str(self.cfg_path), "--experiment-id", "EXP-T", *flags])
+        summary = json.loads((self.exp_root / "EXP-T" / "summary.json").read_text("utf-8"))
+        return code, summary
+
+
+def test_build_dataset_wires_require_revision_and_extra_eval(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run = _BuildRun(tmp_path, monkeypatch, es_pct=55.0)
+
+    # Por defecto no cambia el comportamiento de v1.
+    code, summary = run.run()
+    assert code == 0
+    assert run.calls["ingest"]["require_revision"] is False
+    assert run.calls["pack"]["extra_eval_texts"] is None
+    assert run.calls["pack"]["extra_eval_ngram_size"] is None
+    assert summary["extra_eval"] is None and summary["raw_purge"] is None
+
+    extra = tmp_path / "private_extra.txt"
+    extra.write_text("texto de evaluación uno\ntexto de evaluación dos\n", encoding="utf-8")
+    capsys.readouterr()
+    code, summary = run.run(
+        "--require-revision", "--extra-eval-file", str(extra), "--extra-eval-ngram-size", "8"
+    )
+    assert code == 0
+    assert run.calls["ingest"]["require_revision"] is True
+    assert run.calls["pack"]["extra_eval_texts"] == [
+        "texto de evaluación uno",
+        "texto de evaluación dos",
+    ]
+    assert run.calls["pack"]["extra_eval_ngram_size"] == 8
+    # El resumen solo guarda el nombre del archivo y el recuento, nunca ruta ni contenido.
+    assert summary["extra_eval"] == {"files": ["private_extra.txt"], "texts": 2, "ngram_size": 8,
+                                     "bin_stride": 1}
+    assert str(tmp_path) not in json.dumps(summary["extra_eval"])
+    assert "texto de evaluación" not in capsys.readouterr().out
+
+
+def test_build_dataset_ngram_size_requires_extra_eval_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run = _BuildRun(tmp_path, monkeypatch, es_pct=55.0)
+    with pytest.raises(SystemExit) as exc:
+        run.run("--extra-eval-ngram-size", "8")
+    assert exc.value.code == 2
+    assert "ingest" not in run.calls
+
+
+@pytest.mark.parametrize(
+    ("es_pct", "strict", "exit_code", "within"),
+    [
+        (56.5, True, 0, True),
+        (58.0, True, 0, True),
+        (60.5, False, 0, False),
+        (60.5, True, 1, False),
+        (49.0, True, 1, False),
+    ],
+)
+def test_build_dataset_lang_balance_gate(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    es_pct: float,
+    strict: bool,
+    exit_code: int,
+    within: bool,
+) -> None:
+    run = _BuildRun(tmp_path, monkeypatch, es_pct=es_pct)
+    code, summary = run.run(*(["--strict-lang-balance"] if strict else []))
+    assert code == exit_code
+    check = summary["lang_balance_check"]  # siempre se registra, también al fallar
+    assert check["within_tolerance"] is within
+    assert check["es_token_share_pct"] == es_pct
+    assert (check["target_es_pct"], check["tolerance_pct"]) == (55.0, 3.0)
+
+    custom_code, custom = run.run(
+        "--strict-lang-balance", "--target-es-pct", "60", "--lang-tolerance-pct", "1"
+    )
+    assert custom["lang_balance_check"]["within_tolerance"] is (abs(es_pct - 60.0) <= 1.0)
+    assert custom_code == (0 if abs(es_pct - 60.0) <= 1.0 else 1)
+
+
+# --- Fase 18: retención real, caché de shards y puertas previas a la descarga ------------
+
+
+@needs_data("datasketch", "fast_langdetect", "pyarrow")
+@pytest.mark.parametrize(("age_days", "purged"), [(31, True), (10, False)])
+def test_purge_expired_raw_after_real_reuse_keeps_original_expiry(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    fake_datasets: _FakeDatasets,
+    age_days: int,
+    purged: bool,
+) -> None:
+    """`main` completo con ingesta, limpieza y empaquetado reales; solo se simula la red."""
+    from datetime import datetime, timedelta
+
+    import yaml
+
+    es_docs, en_docs = _synthetic_bilingual_docs()
+    fake_datasets.texts_by_repo = {"org/src_es": es_docs, "org/src_en": en_docs}
+    cfg = _e2e_cfg(tmp_path, "parquet").model_copy(update={"raw_retention_days": 30})
+    cfg_path = tmp_path / "pipeline.yaml"
+    cfg_path.write_text(
+        yaml.safe_dump({"data_pipeline": cfg.model_dump(mode="json")}), encoding="utf-8"
+    )
+    bd = _load_build_dataset_script()
+    _redirect_experiments(bd, monkeypatch, tmp_path / "experiments")
+    argv = ["--config", str(cfg_path), "--experiment-id", "EXP-T"]
+
+    assert bd.main(argv) == 0
+    assert len(fake_datasets.calls) == 2
+    shards = [cfg.raw_dir / "src_es.parquet", cfg.raw_dir / "src_en.parquet"]
+    assert all(s.is_file() for s in shards)
+
+    # Envejecer el manifiesto real, como si la primera ingesta fuera de hace `age_days`.
+    manifest_path = cfg.raw_dir / "raw_manifest.json"
+    aged = json.loads(manifest_path.read_text("utf-8"))
+    created = datetime.fromisoformat(aged["created_at"]) - timedelta(days=age_days)
+    expires = created + timedelta(days=30)
+    aged["created_at"] = created.isoformat()
+    aged["retention_policy"]["expires_at"] = expires.isoformat()
+    manifest_path.write_text(json.dumps(aged), encoding="utf-8")
+
+    # Sin la opción no se borra nada, aunque haya vencido.
+    assert bd.main(argv) == 0
+    assert all(s.is_file() for s in shards)
+
+    assert bd.main([*argv, "--purge-expired-raw"]) == 0
+    assert len(fake_datasets.calls) == 2  # se reutilizaron los shards: nada se descargó
+    manifest = json.loads(manifest_path.read_text("utf-8"))
+    assert manifest["created_at"] == created.isoformat()
+    assert manifest["retention_policy"]["expires_at"] == expires.isoformat()
+    assert [s.exists() for s in shards] == [not purged] * 2
+
+    summary = json.loads((tmp_path / "experiments/EXP-T/summary.json").read_text("utf-8"))
+    report = summary["raw_purge"]
+    assert report["expired"] is purged
+    assert report["purged_files"] == (["src_es.parquet", "src_en.parquet"] if purged else [])
+    assert "raw_dir" not in report  # el resumen no lleva rutas locales
+    assert ("purged_at" in manifest["retention_policy"]) is purged
+
+
+def _age_manifest(raw_dir: Path, days: int) -> tuple[str, str]:
+    from datetime import datetime, timedelta
+
+    path = raw_dir / "raw_manifest.json"
+    data = json.loads(path.read_text("utf-8"))
+    created = datetime.fromisoformat(data["created_at"]) - timedelta(days=days)
+    expires = created + timedelta(days=data["retention_policy"]["retention_days"])
+    data["created_at"] = created.isoformat()
+    data["retention_policy"]["expires_at"] = expires.isoformat()
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return created.isoformat(), expires.isoformat()
+
+
+def test_retention_dates_with_partial_reuse_full_reingest_and_new_term(
+    tmp_path: Path, fake_datasets: _FakeDatasets
+) -> None:
+    from datetime import datetime, timedelta
+
+    from ciryn.data.ingest import ingest_raw_sources
+
+    cfg = _retention_cfg(30)
+    ingest_raw_sources(cfg, tmp_path)
+    created, expires = _age_manifest(tmp_path, 40)
+
+    # Falta un shard: se descarga ese, pero el reutilizado no gana plazo.
+    (tmp_path / "src_en.jsonl.gz").unlink()
+    partial = ingest_raw_sources(cfg, tmp_path)
+    assert [c[0] for c in fake_datasets.calls[2:]] == ["org/src_en"]
+    assert partial["created_at"] == created
+    assert partial["retention_policy"]["expires_at"] == expires
+
+    # Otro plazo: se recalcula desde la fecha original, no desde hoy.
+    shorter = ingest_raw_sources(_retention_cfg(7), tmp_path)
+    assert shorter["retention_policy"] == {
+        "retention_days": 7,
+        "expires_at": (datetime.fromisoformat(created) + timedelta(days=7)).isoformat(),
+    }
+
+    # Con todo descargado de nuevo, el plazo sí empieza otra vez.
+    fresh = ingest_raw_sources(cfg, tmp_path, reuse_existing=False)
+    assert datetime.fromisoformat(fresh["created_at"]) > datetime.fromisoformat(expires)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"raw_target_mb": 2.0},
+        {"shard_num": 2},
+        {"shard_num": 2, "shard_index": 1},
+        {"skip_rows": 1},
+    ],
+)
+def test_changed_selection_or_target_invalidates_cached_shard(
+    tmp_path: Path,
+    fake_datasets: _FakeDatasets,
+    monkeypatch: pytest.MonkeyPatch,
+    change: dict[str, int | float],
+) -> None:
+    from ciryn.data.ingest import ingest_raw_sources
+
+    class _Stream(list[dict[str, str]]):
+        def shard(self, *, num_shards: int, index: int) -> _Stream:
+            return _Stream(self[index::num_shards])
+
+    real_load = fake_datasets.load_dataset
+    monkeypatch.setattr(
+        fake_datasets, "load_dataset", lambda repo, **kw: _Stream(real_load(repo, **kw))
+    )
+    base = _ingest_cfg(revision_es="a" * 40, revision_en="b" * 40)
+    ingest_raw_sources(base, tmp_path)
+    changed = base.model_copy(
+        update={"sources": (base.sources[0].model_copy(update=change), base.sources[1])}
+    )
+    manifest = ingest_raw_sources(changed, tmp_path)
+    assert [c[0] for c in fake_datasets.calls[2:]] == ["org/src_es"]
+    entry = manifest["sources"][0]
+    assert {k: entry[k] for k in change} == change
+    # Sin más cambios, el shard nuevo sí se reutiliza.
+    ingest_raw_sources(changed, tmp_path)
+    assert len(fake_datasets.calls) == 3
+
+
+def test_legacy_manifest_without_target_is_reused_only_if_volume_was_reached(
+    tmp_path: Path, fake_datasets: _FakeDatasets
+) -> None:
+    from ciryn.data.ingest import ingest_raw_sources
+
+    fake_datasets.texts_by_repo = {"org/src_es": ["x" * (1024 * 1024)]}  # alcanza 1 MB
+    cfg = _ingest_cfg(revision_es=None, revision_en=None)
+    ingest_raw_sources(cfg, tmp_path)
+    path = tmp_path / "raw_manifest.json"
+    data = json.loads(path.read_text("utf-8"))
+    for entry in data["sources"]:
+        del entry["raw_target_mb"]
+    path.write_text(json.dumps(data), encoding="utf-8")
+    ingest_raw_sources(cfg, tmp_path)
+    assert [c[0] for c in fake_datasets.calls[2:]] == ["org/src_en"]  # quedó por debajo
+
+
+@pytest.mark.parametrize(
+    ("name", "content", "error"),
+    [
+        ("missing.txt", None, FileNotFoundError),
+        ("suite.csv", "a,b\n", ValueError),
+        ("bad.jsonl", '{"otro": 1}\n', ValueError),
+        ("empty.txt", "\n", ValueError),
+    ],
+)
+def test_build_dataset_rejects_bad_extra_eval_before_ingest(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+    content: str | None,
+    error: type[Exception],
+) -> None:
+    run = _BuildRun(tmp_path, monkeypatch, es_pct=55.0)
+    path = tmp_path / name
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+    with pytest.raises(error):
+        run.run("--extra-eval-file", str(path))
+    assert run.calls == {}
+    assert not run.exp_root.exists()
+
+
+def test_real_dataset_v2_config_cannot_build_without_decontam_inputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run = _BuildRun(tmp_path, monkeypatch, es_pct=55.0)
+    run.cfg_path = DATASET_V2_CFG_PATH
+    with pytest.raises(ValueError, match=r"v1/test_es\.bin, v1/test_en\.bin, suite ciega"):
+        run.run()
+    # Un archivo con el nombre correcto y otro contenido (p. ej. el test de v2) no vale.
+    impostor = tmp_path / "test_es.bin"
+    tok = CIRYNTokenizer.from_dir(TOKENIZER_DIR, verify_checksum=True)
+    np.asarray(tok.encode("otro texto", add_eos=True), dtype=np.uint16).tofile(impostor)
+    with pytest.raises(ValueError, match=r"v1/test_es\.bin"):
+        run.run("--extra-eval-file", str(impostor))
+    assert run.calls == {}
+    assert not run.exp_root.exists()
+
+    # El piloto explícito sigue exigiendo `revision` y deja constancia de lo omitido.
+    code, summary = run.run("--allow-missing-decontam", "--mini-mb", "5")
+    assert code == 0
+    assert run.calls["ingest"]["require_revision"] is True
+    assert len(summary["missing_decontam"]) == 3
+
+
+def test_build_dataset_accepts_decontam_inputs_that_match_hashes_and_seal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import yaml
+
+    run = _BuildRun(tmp_path, monkeypatch, es_pct=55.0)
+    tok = CIRYNTokenizer.from_dir(TOKENIZER_DIR, verify_checksum=True)
+    test_bin = tmp_path / "test_es.bin"
+    ids = [t for d in ("Primer documento.", "Segundo.") for t in tok.encode(d, add_eos=True)]
+    np.asarray(ids, dtype=np.uint16).tofile(test_bin)
+    suite = tmp_path / "suite.yaml"
+    suite.write_text(
+        yaml.safe_dump({"items": [{"id": "q", "question": "¿Uno?"}]}), encoding="utf-8"
+    )
+    seal = tmp_path / "seal.yaml"
+    seal.write_text(
+        yaml.safe_dump({"sha256": _sha256_of(suite), "item_count": 1}), encoding="utf-8"
+    )
+    raw_cfg = yaml.safe_load(run.cfg_path.read_text("utf-8"))
+    raw_cfg["data_pipeline"].update(
+        version="v2",
+        require_revision=True,
+        required_eval_sha256={"v1/test_es.bin": _sha256_of(test_bin)},
+        blind_eval_seal=str(seal),
+    )
+    run.cfg_path.write_text(yaml.safe_dump(raw_cfg), encoding="utf-8")
+
+    code, summary = run.run(
+        "--extra-eval-file", str(test_bin), "--extra-eval-file", str(suite),
+        "--extra-eval-bin-stride", "6", "--extra-eval-ngram-size", "8",
+    )
+    assert code == 0
+    assert summary["missing_decontam"] == []
+    # Paso largo y 13-gramas solo para el `.bin`; la suite ciega usa paso 1 y 8-gramas.
+    assert run.calls["pack"]["extra_eval_stride"] == [6, 6, 1]
+    assert run.calls["pack"]["extra_eval_ngram_size"] == [13, 13, 8]
+
+    # Un byte distinto en la suite deja de coincidir con el sello.
+    suite.write_text(suite.read_text("utf-8").replace("Uno", "Una"), encoding="utf-8")
+    run.calls.clear()
+    with pytest.raises(ValueError, match="suite ciega"):
+        run.run("--extra-eval-file", str(test_bin), "--extra-eval-file", str(suite))
+    assert run.calls == {}
+
+
+def test_v2_schema_requires_guards() -> None:
+    from pydantic import ValidationError
+
+    sources = _ingest_cfg(revision_es="a" * 40, revision_en="b" * 40).sources
+    with pytest.raises(ValidationError, match="dataset_v2 exige"):
+        DataPipelineConfig(version="v2", sources=sources)
+
+
+@needs_data("datasketch", "fast_langdetect")
+def test_pack_extra_eval_stride_per_text(tmp_path: Path, fake_datasets: _FakeDatasets) -> None:
+    es_docs, en_docs = _synthetic_bilingual_docs()
+    fake_datasets.texts_by_repo = {"org/src_es": es_docs, "org/src_en": en_docs}
+    cfg, _, _, base = _run_full_pipeline(tmp_path, "jsonl_gz")
+    tokenizer = CIRYNTokenizer.from_dir(TOKENIZER_DIR, verify_checksum=True)
+    mm = np.fromfile(cfg.tokenized_dir / "train.bin", dtype=np.uint16)
+    train = tokenizer.decode(mm.tolist())
+    in_train = [i for i in range(29) if f"Informe {i} publicado en" in train]
+    long_text = es_docs[in_train[0]]
+    # 14 palabras: dos 13-gramas; el que comparte con train es el segundo (posición 1).
+    short_text = "Pregunta " + " ".join(es_docs[in_train[1]].split()[:13])
+
+    def _pack(name: str, stride: int | list[int]) -> tuple[dict[str, Any], str]:
+        out = tmp_path / name
+        meta = pack_tokenized_dataset(
+            cfg, cfg.processed_dir, out, tokenizer, seed=42,
+            val_tokens_per_lang=200, test_tokens_per_lang=200,
+            extra_eval_texts=[long_text, short_text], extra_eval_stride=stride,
+        )
+        ids = np.fromfile(out / "train.bin", dtype=np.uint16).tolist()
+        return meta["anti_contamination"], tokenizer.decode(ids)
+
+    long_marker = f"Informe {in_train[0]} publicado en"
+    short_marker = f"Informe {in_train[1]} publicado en"
+    n_long = len(long_text.split()) - 12
+    base_drop = base["anti_contamination"]["dropped_train_ngram_overlap"]
+
+    full, text = _pack("s1", 1)
+    assert full["extra_eval_indexed_ngrams"] == n_long + 2
+    assert long_marker not in text and short_marker not in text
+
+    mixed, text = _pack("s6_1", [6, 1])
+    assert mixed["extra_eval_indexed_ngrams"] == len(range(0, n_long, 6)) + 2
+    assert mixed["extra_eval_strides"] == [1, 6]
+    assert mixed["dropped_train_ngram_overlap"] == base_drop + 2
+    assert long_marker not in text and short_marker not in text
+
+    # Por qué los textos cortos van con 1: con paso 6 la pregunta corta se escapa.
+    _, text = _pack("s6", 6)
+    assert long_marker not in text and short_marker in text
+
+    for bad in (0, -1, [6], [6, 0]):
+        with pytest.raises(ValueError, match="extra_eval_stride"):
+            _pack("bad", bad)
+
+    # Mezcla de tamaños de n-grama por texto: el texto largo en 13-gramas y la pregunta corta en 8.
+    short_9w = " ".join(es_docs[in_train[2]].split()[:9])
+    short_9w_marker = f"Informe {in_train[2]} publicado en"
+    # Un texto que comparte solo 8 palabras (no 13) con in_train[3] no cae si el largo usa 13.
+    eight_only = " ".join(es_docs[in_train[3]].split()[:8]) + " texto totalmente distinto extra"
+    eight_only_marker = f"Informe {in_train[3]} publicado en"
+    mixed_n_out = tmp_path / "mixed_n"
+    mixed_n_meta = pack_tokenized_dataset(
+        cfg, cfg.processed_dir, mixed_n_out, tokenizer, seed=42,
+        val_tokens_per_lang=200, test_tokens_per_lang=200,
+        extra_eval_texts=[eight_only, short_9w],
+        extra_eval_ngram_size=[13, 8],
+        extra_eval_stride=[6, 1],
+    )
+    mixed_n_ids = np.fromfile(mixed_n_out / "train.bin", dtype=np.uint16).tolist()
+    mixed_n_train = tokenizer.decode(mixed_n_ids)
+    assert short_9w_marker not in mixed_n_train
+    assert eight_only_marker in mixed_n_train
+    assert mixed_n_meta["anti_contamination"]["extra_eval_ngram_size"] == [8, 13]
+    for bad_n in ([13], [13, 4], [13, True]):
+        with pytest.raises(ValueError, match="extra_eval_ngram_size"):
+            pack_tokenized_dataset(
+                cfg, cfg.processed_dir, tmp_path / "bad_n", tokenizer, seed=42,
+                val_tokens_per_lang=200, test_tokens_per_lang=200,
+                extra_eval_texts=[eight_only, short_9w],
+                extra_eval_ngram_size=bad_n,
+            )

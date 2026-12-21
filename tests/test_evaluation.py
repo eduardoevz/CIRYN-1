@@ -6,6 +6,7 @@ import importlib.util
 import math
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -797,7 +798,7 @@ def test_write_human_rubric_csv_columns_and_empty_human_fields(tmp_path: Path) -
         header = next(csv.reader(fh))
     assert header == [
         "item_id", "category", "language", "seed", "prompt", "reply",
-        "auto_match", "human_correct", "human_grounded", "human_notes",
+        "auto_match", "human_content", "human_language", "human_format", "human_notes",
     ]
     assert len(parsed) == 2
     assert parsed[0]["prompt"] == rows[0]["prompt"]
@@ -805,7 +806,7 @@ def test_write_human_rubric_csv_columns_and_empty_human_fields(tmp_path: Path) -
     assert parsed[1]["auto_match"] == "false"
     assert parsed[1]["seed"] == "2"
     for row in parsed:
-        assert row["human_correct"] == row["human_grounded"] == row["human_notes"] == ""
+        assert all(value == "" for key, value in row.items() if key.startswith("human_"))
     with pytest.raises(ValueError, match="reply"):
         write_human_rubric_csv([{k: v for k, v in rows[0].items() if k != "reply"}], out)
 
@@ -878,7 +879,7 @@ def test_evaluate_blind_cli_writes_report_and_rubric(tmp_path: Path) -> None:
     q3 = next(r for r in rows if r["item_id"] == "q3" and r["seed"] == "1")
     assert "La expedición llegó en 1492." in q3["prompt"]
     assert q3["auto_match"] == "true"
-    assert all(r["human_correct"] == r["human_grounded"] == r["human_notes"] == "" for r in rows)
+    assert all(v == "" for r in rows for k, v in r.items() if k.startswith("human_"))
 
     exact_json = tmp_path / "out" / "exact.json"
     exact = _run_evaluate_blind(*common, "--output-json", str(exact_json), "--mode", "exact")
@@ -899,3 +900,272 @@ def test_evaluate_blind_cli_writes_report_and_rubric(tmp_path: Path) -> None:
     assert "SHA-256" in bad.stderr
     assert not tampered_json.exists()
     assert not tampered_csv.exists()
+
+
+# --- Fase 18: evaluate_blind.py --checkpoint (generación con un checkpoint real) --------
+
+_BLIND_TOKENIZER_DIR = REPO_ROOT / "artifacts" / "tokenizer" / "ciryn_tok_v1"
+
+
+def _write_tiny_checkpoint(directory: Path) -> Path:
+    import json
+
+    from ciryn.evaluation import compute_file_sha256
+
+    cfg = ModelConfig(
+        name="CIRYN-1-TestTiny",
+        vocab_size=16384,
+        n_layers=2,
+        d_model=64,
+        n_heads=4,
+        n_kv_heads=4,
+        d_ff=128,
+        max_seq_len=64,
+    )
+    set_global_seed(7)
+    CIRYNTransformer(cfg).save_safetensors(directory / "model.safetensors")
+    (directory / "config_resolved.json").write_text(
+        json.dumps({"model": cfg.model_dump(mode="json")}), encoding="utf-8"
+    )
+    checks = {name: compute_file_sha256(directory / name)
+              for name in ("model.safetensors", "config_resolved.json")}
+    (directory / "checksums.json").write_text(json.dumps(checks), encoding="utf-8")
+    return directory
+
+
+def _sealed_blind_inputs(tmp_path: Path) -> tuple[Path, Path, dict[str, object]]:
+    import yaml
+
+    from ciryn.evaluation import compute_file_sha256
+
+    suite = _multiseed_suite()
+    suite_path = tmp_path / "private" / "blind_suite.yaml"
+    suite_path.parent.mkdir()
+    suite_path.write_text(yaml.safe_dump(suite, allow_unicode=True), encoding="utf-8")
+    seal = _write_seal(tmp_path, {"sha256": compute_file_sha256(suite_path), "item_count": 4})
+    return seal, suite_path, suite
+
+
+def test_evaluate_blind_checkpoint_generates_and_reports(tmp_path: Path) -> None:
+    import json
+
+    from ciryn.inference import load_inference_bundle
+
+    ckpt = _write_tiny_checkpoint(tmp_path)
+    seal, suite_path, suite = _sealed_blind_inputs(tmp_path)
+    saved = tmp_path / "private" / "responses.json"
+    out_json = tmp_path / "out" / "report.json"
+    args = [
+        "--seal-metadata", str(seal), "--suite-path", str(suite_path),
+        "--checkpoint", str(ckpt), "--tokenizer-dir", str(_BLIND_TOKENIZER_DIR),
+        "--seeds", "1,2", "--max-new-tokens", "6", "--device", "cpu",
+        "--output-json", str(out_json), "--save-responses-json", str(saved),
+    ]
+    result = _run_evaluate_blind(*args)
+    assert result.returncode == 0, result.stderr
+
+    responses = json.loads(saved.read_text(encoding="utf-8"))
+    assert sorted(responses) == ["1", "2"]
+    ids = {"q1", "q2", "q3", "q4"}
+    assert all(set(replies) == ids for replies in responses.values())
+    assert all(isinstance(r, str) for replies in responses.values() for r in replies.values())
+
+    # Ni preguntas, contexto ni respuestas generadas salen por consola o en el informe.
+    shown = result.stdout + result.stderr + out_json.read_text(encoding="utf-8")
+    for item in suite["items"]:  # type: ignore[union-attr]
+        assert item["question"] not in shown
+    assert "La expedición llegó" not in shown
+    for replies in responses.values():
+        for reply in replies.values():
+            assert not reply.strip() or reply not in shown
+
+    report = json.loads(out_json.read_text(encoding="utf-8"))
+    assert report["seeds"] == [1, 2]
+    assert report["item_count"] == 4
+    assert report["seal_verification"]["verified"] is True
+
+    # Las respuestas son las del modelo cargado: T=0.7 por defecto con varias semillas.
+    model, tok, _ = load_inference_bundle(ckpt, _BLIND_TOKENIZER_DIR)
+    expected, _ = generate_text(
+        model, tok,
+        "[Contexto] La expedición llegó en 1492.\n[Pregunta] ¿En qué año llegó la expedición?",
+        max_new_tokens=6, temperature=0.7, seed=2,
+    )
+    assert responses["2"]["q3"] == expected.continuation
+    assert report["item_results"] == _item_results_for(suite, responses)
+
+    # Misma semilla y mismo checkpoint reproducen exactamente las mismas respuestas.
+    again = tmp_path / "private" / "again.json"
+    repeat = [a if a != str(saved) else str(again) for a in args]
+    assert _run_evaluate_blind(*repeat).returncode == 0
+    assert json.loads(again.read_text(encoding="utf-8")) == responses
+
+
+def _item_results_for(
+    suite: dict[str, object], responses: dict[str, dict[str, str]]
+) -> list[dict[str, object]]:
+    from ciryn.evaluation import evaluate_blind_suite_results
+
+    parsed = {int(seed): replies for seed, replies in responses.items()}
+    return evaluate_blind_suite_results(suite, parsed)["item_results"]  # type: ignore[no-any-return]
+
+
+def test_evaluate_blind_checkpoint_greedy_is_seed_independent(tmp_path: Path) -> None:
+    import json
+
+    ckpt = _write_tiny_checkpoint(tmp_path)
+    seal, suite_path, _ = _sealed_blind_inputs(tmp_path)
+    saved = tmp_path / "responses.json"
+    result = _run_evaluate_blind(
+        "--seal-metadata", str(seal), "--suite-path", str(suite_path),
+        "--checkpoint", str(ckpt), "--tokenizer-dir", str(_BLIND_TOKENIZER_DIR),
+        "--seeds", "5,6", "--max-new-tokens", "6", "--temperature", "0", "--device", "cpu",
+        "--output-json", str(tmp_path / "report.json"), "--save-responses-json", str(saved),
+    )
+    assert result.returncode == 0, result.stderr
+    responses = json.loads(saved.read_text(encoding="utf-8"))
+    assert responses["5"] == responses["6"]
+
+
+def test_evaluate_blind_requires_exactly_one_response_source(tmp_path: Path) -> None:
+    ckpt = _write_tiny_checkpoint(tmp_path)
+    seal, suite_path, _ = _sealed_blind_inputs(tmp_path)
+    base = [
+        "--seal-metadata", str(seal), "--suite-path", str(suite_path),
+        "--output-json", str(tmp_path / "report.json"),
+    ]
+    neither = _run_evaluate_blind(*base)
+    both = _run_evaluate_blind(
+        *base, "--responses-json", str(tmp_path / "r.json"), "--checkpoint", str(ckpt)
+    )
+    for res in (neither, both):
+        assert res.returncode == 2
+        assert "--responses-json" in res.stderr and "--checkpoint" in res.stderr
+
+    no_tokenizer = _run_evaluate_blind(*base, "--checkpoint", str(ckpt))
+    assert no_tokenizer.returncode == 2
+    assert "--tokenizer-dir" in no_tokenizer.stderr
+    bad_seeds = _run_evaluate_blind(
+        *base, "--checkpoint", str(ckpt), "--tokenizer-dir", str(_BLIND_TOKENIZER_DIR),
+        "--seeds", "1,1",
+    )
+    assert bad_seeds.returncode == 2
+    assert not (tmp_path / "report.json").exists()
+
+
+def _load_evaluate_blind_script() -> Any:
+    spec = importlib.util.spec_from_file_location(
+        "ciryn_evaluate_blind_script", REPO_ROOT / "scripts" / "evaluate_blind.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_evaluate_blind_checkpoint_exact_mode_ignores_closing_token(tmp_path: Path) -> None:
+    """Un modelo que de verdad aprendió a responder y cerrar acierta en `--mode exact`."""
+    import json
+
+    import yaml
+
+    from ciryn.evaluation import compute_file_sha256
+    from ciryn.inference import load_inference_bundle
+
+    tok = CIRYNTokenizer.from_dir(_BLIND_TOKENIZER_DIR, verify_checksum=True)
+    # (id, pregunta, lo que el modelo aprende a responder, token de cierre)
+    learned = [
+        ("eos", "Capital de Perú:", "Lima", tok.eos_id),
+        ("im_end", "Capital of France:", "Paris", tok.im_end_id),
+        ("wrong", "Río de Egipto:", "Nilo azul", tok.eos_id),
+    ]
+    ckpt = _write_tiny_checkpoint(tmp_path)
+    model, _, _ = load_inference_bundle(ckpt, _BLIND_TOKENIZER_DIR)
+    for param in model.parameters():
+        param.requires_grad_(True)
+    seqs = [
+        torch.tensor([[*tok.encode(question), *tok.encode(answer), closing]])
+        for _, question, answer, closing in learned
+    ]
+    opt = torch.optim.AdamW(model.parameters(), lr=3e-3)
+    model.train()
+    for _ in range(300):
+        losses = [
+            torch.nn.functional.cross_entropy(model(s[:, :-1]).logits[0], s[0, 1:]) for s in seqs
+        ]
+        loss = torch.stack(losses).mean()
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        if loss.item() < 0.02:
+            break
+    model.eval()
+
+    # Requisito de la prueba: la generación cruda termina de verdad en el token de cierre.
+    for _, question, answer, closing in learned:
+        sample, ids = generate_text(model, tok, question, max_new_tokens=8)
+        assert ids[-1] == closing
+        assert sample.continuation == answer + tok.decode([closing])
+
+    model.save_safetensors(ckpt / "model.safetensors")
+    names = ("model.safetensors", "config_resolved.json")
+    checks = {n: compute_file_sha256(ckpt / n) for n in names}
+    (ckpt / "checksums.json").write_text(json.dumps(checks), encoding="utf-8")
+
+    suite = {
+        "items": [
+            {"id": "eos", "question": "Capital de Perú:", "expected_answers": ["Lima"]},
+            {"id": "im_end", "question": "Capital of France:", "expected_answers": ["Paris"]},
+            {"id": "wrong", "question": "Río de Egipto:", "expected_answers": ["Nilo"]},
+        ]
+    }
+    suite_path = tmp_path / "suite.yaml"
+    suite_path.write_text(yaml.safe_dump(suite, allow_unicode=True), encoding="utf-8")
+    seal = _write_seal(tmp_path, {"sha256": compute_file_sha256(suite_path), "item_count": 3})
+    out_json, saved = tmp_path / "report.json", tmp_path / "responses.json"
+    result = _run_evaluate_blind(
+        "--seal-metadata", str(seal), "--suite-path", str(suite_path),
+        "--checkpoint", str(ckpt), "--tokenizer-dir", str(_BLIND_TOKENIZER_DIR),
+        "--seeds", "1", "--max-new-tokens", "8", "--device", "cpu", "--mode", "exact",
+        "--output-json", str(out_json), "--save-responses-json", str(saved),
+    )
+    assert result.returncode == 0, result.stderr
+    assert json.loads(saved.read_text("utf-8")) == {
+        "1": {"eos": "Lima", "im_end": "Paris", "wrong": "Nilo azul"}
+    }
+    report = json.loads(out_json.read_text("utf-8"))
+    matches = {r["item_id"]: r["auto_match"] for r in report["item_results"]}
+    assert matches == {"eos": True, "im_end": True, "wrong": False}
+
+
+def test_evaluate_blind_checkpoint_works_without_fast_langdetect(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+    import sys
+
+    monkeypatch.setitem(sys.modules, "fast_langdetect", None)  # `import` lanza ImportError
+    ckpt = _write_tiny_checkpoint(tmp_path)
+    seal, suite_path, _ = _sealed_blind_inputs(tmp_path)
+    out_json = tmp_path / "report.json"
+    code = _load_evaluate_blind_script().main(
+        [
+            "--seal-metadata", str(seal), "--suite-path", str(suite_path),
+            "--checkpoint", str(ckpt), "--tokenizer-dir", str(_BLIND_TOKENIZER_DIR),
+            "--seeds", "1", "--max-new-tokens", "4", "--device", "cpu",
+            "--output-json", str(out_json),
+        ]
+    )
+    assert code == 0
+    assert json.loads(out_json.read_text("utf-8"))["item_count"] == 4
+
+    # El bloqueo es efectivo: pedir detección de idioma sí falla.
+    tok = CIRYNTokenizer.from_dir(_BLIND_TOKENIZER_DIR, verify_checksum=True)
+    model = CIRYNTransformer(
+        ModelConfig(
+            name="T", vocab_size=16384, n_layers=1, d_model=64, n_heads=4, n_kv_heads=4,
+            d_ff=128, max_seq_len=64,
+        )
+    )
+    with pytest.raises(ImportError, match="fast_langdetect"):
+        generate_text(model, tok, "Hola", expected_lang="es", max_new_tokens=4)

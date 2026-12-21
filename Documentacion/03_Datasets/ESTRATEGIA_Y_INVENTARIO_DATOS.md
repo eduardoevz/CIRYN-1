@@ -115,3 +115,29 @@ Construido con `scripts/prepare_sft_v2.py` (`EXP-14-SFT-DATA-001`, `002` y `003`
 | `v2` (`EXP-14-SFT-DATA-001`) | `full` inicial | `12,222` | `53.54% / 46.46%` | `38.46% / 12.68% / 9.72%` | `400 / 400 / 400` (`test` byte-idéntico `v1`) | `chat=0`, `factual=0`, `heldout=0` (`12` legacy filtr.) |
 | `v2_c2` (`EXP-14-SFT-DATA-002`) | `full` calibrado (`75%` oración clave, `val` 50/50) | **`12,432`** | `53.64% / 46.36%` | `34.99% / 12.87% / 8.54%` | `400 / 400 / 400` (`test` byte-idéntico `v1`) | `chat=0`, `factual=0`, `heldout=0` (`12` legacy filtr.) |
 | `v2_c3` (`EXP-14-SFT-DATA-003`) | `polish` Stage-2 (`100%` oración completa `"Según el contexto:"` + 12 plantillas abst.) | **`6,436`** | `52.45% / 47.55%` | `45.06% / 11.03% / 10.07%` | `400 / 400 / 400` (`test` byte-idéntico `v1`) | `chat=0`, `factual=0`, `heldout=0` (`12` legacy filtr.) |
+
+---
+
+## 7. Corpus de Preentrenamiento del Hito 2 — `dataset_v2` (Fase 18, ficha previa a la ingesta, 2026-12-21)
+
+- **Estado:** **configurado, sin construir.** Los volúmenes son objetivos de `configs/data/dataset_v2.yaml`, no mediciones. El volumen, los rechazos y los SHA-256 reales se registrarán al construirlo (`EXP-18-DATA-V2-001`). El cierre formal del listado de fuentes corresponde a la adenda de `ADR-013`.
+- **Licencias:** comprobadas el 2026-12-21 en los metadatos de Hugging Face de cada `revision` fijada. Ninguna fuente tiene acceso restringido.
+- **Redistribución (común a todas):** ni los textos crudos ni los `.bin` se suben a GitHub (Regla 12).
+
+| # | ID Fuente | Origen (Hugging Face) y `revision` | Licencia | Atribución / restricciones | Idioma / categoría | Objetivo crudo / limpio | Política PII | Adecuación y riesgos |
+| :-: | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
+| 1 | `fineweb2_hq_es` | `epfml/FineWeb2-HQ` (`spa_Latn`) `c0c06e94fd3a44ae9e802b2b0fc533817601eb5e` | **ODC-By 1.0** | Atribución a FineWeb2-HQ y FineWeb-2; términos de Common Crawl | ES / web curada | `1,600` / `1,265 MB` | `web` | Base del español: selección de mayor calidad de FineWeb-2 |
+| 2 | `hplt2_es` | `HPLT/HPLT2.0_cleaned` (`spa_Latn`) `d1324a5283f762ee62c2a5c81de08fc6450ea540` | **CC0 1.0** | Sin atribución obligatoria; se cita HPLT | ES / web curada | `820` / `630 MB` | `web` | Diversidad web; puede solapar con la fuente 1, lo cubre la deduplicación |
+| 3 | `wikipedia_es` | `wikimedia/wikipedia` (`20231101.es`, shard `0/2`) `b04c8d1ceb2f5cd4588862100d08de323dccfbaa` | **CC BY-SA 3.0 + GFDL** | Atribución y compartir igual en derivados de texto | ES / conocimiento | `500` / `385 MB` | `curated` | Vocabulario formal; comparte origen con `dataset_v1` |
+| 4 | `fineweb_edu_en` | `HuggingFaceFW/fineweb-edu` (`sample-10BT`, shard `0/2`) `87f09149ef4734204d70ed1d046ddc9ca3f2b8f9` | **ODC-By 1.0** | Atribución a FineWeb-Edu; términos de Common Crawl | EN / educativo web | `1,280` / `1,020 MB` | `web` | Base del inglés; comparte origen con `dataset_v1` |
+| 5 | `wikipedia_en` | `wikimedia/wikipedia` (`20231101.en`, shard `0/2`) `b04c8d1ceb2f5cd4588862100d08de323dccfbaa` | **CC BY-SA 3.0 + GFDL** | Atribución y compartir igual en derivados de texto | EN / conocimiento | `475` / `365 MB` | `curated` | Base factual; comparte origen con `dataset_v1` |
+| 6 | `cosmopedia_v2_en` | `HuggingFaceTB/smollm-corpus` (`cosmopedia-v2`) `3ba9d605774198c5868892d7a8deda78031a781f` | **ODC-By 1.0** | Atribución a SmolLM-Corpus | EN / educativo sintético | `540` / `430 MB` | `curated` | Prosa didáctica; al ser sintética, puede contener errores factuales |
+
+**Balance estimado en tokens** (bytes por token de `CIRYN-Tok-v1`: `4.09` ES / `3.92` EN): `2,280 MB` ES y `1,815 MB` EN equivalen a **`54.6 %` ES / `45.4 %` EN**, dentro del `55/45` acordado (`#14 A`).
+
+**Controles comunes:**
+
+- **Calidad y duplicados:** los umbrales de `dataset_v1`; SHA-256 más MinHash LSH (`0.80`), conservando el primero y con confirmación exacta de la similitud antes de descartar (`#8`).
+- **Descontaminación obligatoria:** las fuentes 3, 4 y 5 comparten origen con `dataset_v1`, así que `build_dataset.py` no descarga nada si no recibe en `--extra-eval-file` los `test_es.bin` y `test_en.bin` de `v1` y la suite ciega, comprobados por SHA-256. `--allow-missing-decontam` lo omite solo para pilotos y queda registrado en `summary.json`.
+- **Capa 1 (`#3 C`):** crudos en `data/raw/v2/` (Parquet) con borrado a los `30` días de la primera ingesta; reutilizarlos no alarga el plazo. Se borran al ejecutar `build_dataset.py --purge-expired-raw`.
+- **Capas siguientes:** `data/processed/v2/` y `data/tokenized/v2/`.

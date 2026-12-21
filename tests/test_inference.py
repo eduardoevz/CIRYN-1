@@ -326,6 +326,37 @@ def test_loader_detects_one_byte_corruption_and_loads_valid_release(tmp_path: Pa
         load_inference_bundle(rel_dir, TOK_DIR, verify_checksums=True, num_threads=2)
 
 
+@pytest.mark.parametrize(("on_disk", "hashed"), [(b"\n", b"\r\n"), (b"\r\n", b"\n")])
+def test_loader_accepts_other_line_endings_and_rejects_one_byte(
+    tmp_path: Path, on_disk: bytes, hashed: bytes
+) -> None:
+    """ADR-010: un checkpoint sellado en Windows carga en Linux y al revés."""
+    import hashlib
+
+    cfg = _tiny_model_cfg(max_seq_len=64)
+    model_sha = CIRYNTransformer(cfg).save_safetensors(tmp_path / "model.safetensors")
+    lf = json.dumps({"model": cfg.model_dump(mode="json")}, indent=2).encode("utf-8") + b"\n"
+    disk_bytes = lf.replace(b"\n", on_disk)
+    cfg_path = tmp_path / "config_resolved.json"
+    cfg_path.write_bytes(disk_bytes)
+    recorded = hashlib.sha256(lf.replace(b"\n", hashed)).hexdigest()
+    assert recorded != hashlib.sha256(disk_bytes).hexdigest()
+    (tmp_path / "checksums.json").write_text(
+        json.dumps({"model.safetensors": model_sha, "config_resolved.json": recorded}),
+        encoding="utf-8",
+    )
+
+    _, _, info = load_inference_bundle(tmp_path, TOK_DIR, num_threads=2)
+    assert info.model_sha256 == model_sha
+
+    # Un byte alterado, con JSON todavía válido, se sigue rechazando.
+    tampered = disk_bytes.replace(b'"max_seq_len": 64', b'"max_seq_len": 65')
+    assert len(tampered) == len(disk_bytes) and tampered != disk_bytes
+    cfg_path.write_bytes(tampered)
+    with pytest.raises(ValueError, match="Corrupción SHA-256 detectada en config_resolved"):
+        load_inference_bundle(tmp_path, TOK_DIR, num_threads=2)
+
+
 @pytest.mark.skipif(torch.cuda.is_available(), reason="Comprueba el error cuando no hay GPU")
 def test_loader_rejects_cuda_without_gpu(tmp_path: Path) -> None:
     with pytest.raises(RuntimeError, match="no hay GPU"):

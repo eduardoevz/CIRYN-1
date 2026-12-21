@@ -5,13 +5,20 @@ evaluar y nunca escribe las preguntas por la salida estándar. El informe JSON s
 métricas, ids y la huella; la hoja CSV opcional de rúbrica humana sí contiene preguntas y
 respuestas, y es un archivo privado de la persona custodia que no se versiona.
 
-Uso:
+Uso con respuestas ya generadas:
     python scripts/evaluate_blind.py \\
         --seal-metadata <sello.yaml> --suite-path <suite_privada.yaml> \\
         --responses-json <respuestas.json> --output-json <informe.json> \\
         [--mode word_boundary|exact] [--rubric-csv <rubrica.csv>]
 
 `--responses-json` tiene la forma `{"<semilla>": {"<id_pregunta>": "<respuesta>"}}`.
+
+Uso generando con un checkpoint (directorio con `model.safetensors`, `config_resolved.json`
+y `checksums.json`); el modelo base continúa el texto de la pregunta, sin plantilla de chat:
+    python scripts/evaluate_blind.py \\
+        --seal-metadata <sello.yaml> --suite-path <suite_privada.yaml> \\
+        --checkpoint <dir_checkpoint> --tokenizer-dir artifacts/tokenizer/ciryn_tok_v1 \\
+        --output-json <informe.json> [--seeds 42,43,44] [--save-responses-json <resp.json>]
 """
 
 from __future__ import annotations
@@ -38,7 +45,30 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     add = parser.add_argument
     add("--seal-metadata", type=Path, required=True, help="YAML público: sha256 e item_count")
     add("--suite-path", type=Path, required=True, help="Suite ciega privada (YAML o JSON)")
-    add("--responses-json", type=Path, required=True, help="JSON {semilla: {id: respuesta}}")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument(
+        "--responses-json", type=Path, default=None, help="JSON {semilla: {id: respuesta}}"
+    )
+    source.add_argument(
+        "--checkpoint", type=Path, default=None, help="Directorio del checkpoint a evaluar"
+    )
+    add("--tokenizer-dir", type=Path, default=None, help="Tokenizador (con --checkpoint)")
+    add("--seeds", default="42,43,44", help="Semillas separadas por comas (con --checkpoint)")
+    add("--max-new-tokens", type=int, default=128, help="Tokens por respuesta (con --checkpoint)")
+    add(
+        "--temperature",
+        type=float,
+        default=None,
+        help="Con --checkpoint. Por defecto 0.7 si hay varias semillas y 0.0 con una sola; "
+        "0.0 es voraz y todas las semillas dan la misma respuesta",
+    )
+    add("--device", choices=("auto", "cpu", "cuda"), default="auto", help="Con --checkpoint")
+    add(
+        "--save-responses-json",
+        type=Path,
+        default=None,
+        help="Guarda las respuestas generadas (archivo privado: no se versiona)",
+    )
     add("--output-json", type=Path, required=True, help="Informe JSON de métricas")
     add("--mode", choices=("word_boundary", "exact"), default="word_boundary")
     add("--rubric-csv", type=Path, default=None, help="Hoja CSV privada de rúbrica humana")
@@ -61,6 +91,64 @@ def _load_responses(path: Path) -> dict[int, dict[str, str]]:
             raise ValueError(f"Las respuestas de la semilla {seed} deben ser {{id: texto}}")
         responses[seed] = {str(k): v for k, v in replies.items()}
     return responses
+
+
+def _parse_seeds(text: str) -> list[int]:
+    try:
+        seeds = [int(part) for part in text.split(",") if part.strip()]
+    except ValueError as exc:
+        raise ValueError(f"`--seeds` debe ser una lista de enteros: {text!r}") from exc
+    if not seeds or len(set(seeds)) != len(seeds):
+        raise ValueError("`--seeds` necesita al menos una semilla y sin repetidas")
+    return seeds
+
+
+def _generate_responses(
+    suite: Mapping[str, Any], args: argparse.Namespace
+) -> dict[int, dict[str, str]]:
+    """Genera una respuesta por semilla y pregunta con el checkpoint; no imprime nada."""
+    import torch
+
+    from ciryn.evaluation.generation_metrics import generate_text
+    from ciryn.inference import load_inference_bundle
+
+    if args.tokenizer_dir is None:
+        raise ValueError("`--checkpoint` requiere `--tokenizer-dir`")
+    seeds = _parse_seeds(args.seeds)
+    temperature = args.temperature
+    if temperature is None:
+        temperature = 0.7 if len(seeds) > 1 else 0.0
+    if temperature < 0.0 or args.max_new_tokens < 1:
+        raise ValueError("`--temperature` debe ser >= 0 y `--max-new-tokens` >= 1")
+    if args.device == "cuda" and not torch.cuda.is_available():
+        raise ValueError("`--device cuda` pedido pero CUDA no está disponible")
+    device = "cuda" if args.device == "auto" and torch.cuda.is_available() else args.device
+    device = "cpu" if device == "auto" else device
+
+    model, tokenizer, _ = load_inference_bundle(args.checkpoint, args.tokenizer_dir)
+    model.to(device)
+    closing_ids = {tokenizer.eos_id, tokenizer.im_end_id}
+
+    def answer(prompt: str, seed: int) -> str:
+        _, ids = generate_text(
+            model,
+            tokenizer,
+            prompt,
+            max_new_tokens=args.max_new_tokens,
+            temperature=temperature,
+            seed=seed,
+        )
+        # El token de cierre no es parte de la respuesta y haría fallar `--mode exact`.
+        # Cualquier otro token especial se conserva: ahí sí es un error del modelo.
+        if ids and ids[-1] in closing_ids:
+            ids = ids[:-1]
+        return tokenizer.decode(ids, skip_special_tokens=False)
+
+    prompts = {str(item["id"]): _item_prompt(item) for item in suite["items"]}
+    return {
+        seed: {item_id: answer(prompt, seed) for item_id, prompt in prompts.items()}
+        for seed in seeds
+    }
 
 
 def _item_prompt(item: Mapping[str, Any]) -> str:
@@ -100,7 +188,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _parse_args(argv)
     try:
         suite = load_sealed_blind_suite(args.suite_path, seal_metadata_path=args.seal_metadata)
-        responses = _load_responses(args.responses_json)
+        if args.checkpoint is not None:
+            responses = _generate_responses(suite, args)
+            if args.save_responses_json is not None:
+                _write_json_atomic(
+                    {str(seed): replies for seed, replies in responses.items()},
+                    args.save_responses_json,
+                )
+        else:
+            responses = _load_responses(args.responses_json)
         results = evaluate_blind_suite_results(suite, responses, mode=args.mode)
     except (FileNotFoundError, ValueError, TypeError, json.JSONDecodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

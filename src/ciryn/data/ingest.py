@@ -7,6 +7,7 @@ import hashlib
 import itertools
 import json
 import logging
+import math
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -208,6 +209,7 @@ def _ingest_single_source(
         "shard_num": src.shard_num,
         "shard_index": src.shard_index,
         "skip_rows": src.skip_rows,
+        "raw_target_mb": raw_target_mb,
         "scanned_rows": scanned_rows,
         "written_docs": written_docs,
         "utf8_bytes": written_utf8_bytes,
@@ -223,11 +225,31 @@ def _load_verified_source_entry(
     existing_sources: dict[str, dict[str, Any]],
     src: DataSourceConfig,
     expected_file: str,
+    *,
+    raw_target_mb: float,
 ) -> dict[str, Any] | None:
+    """Devuelve la entrada del manifiesto si el shard existe, es íntegro y sigue vigente.
+
+    `raw_target_mb` es el objetivo efectivo (ya escalado). Los manifiestos anteriores a
+    este campo solo se reutilizan si el shard alcanzó ese volumen.
+    """
     entry = existing_sources.get(src.id)
     if entry is None:
         return None
     if entry.get("revision") != src.revision:
+        return None
+    selection = (
+        entry.get("shard_num", 1),
+        entry.get("shard_index", 0),
+        entry.get("skip_rows", 0),
+    )
+    if selection != (src.shard_num, src.shard_index, src.skip_rows):
+        return None
+    recorded_target = entry.get("raw_target_mb")
+    if recorded_target is None:
+        if int(entry.get("utf8_bytes", 0)) < int(raw_target_mb * 1024 * 1024):
+            return None
+    elif not math.isclose(float(recorded_target), raw_target_mb, rel_tol=1e-9):
         return None
     if entry.get("file") != expected_file:
         return None
@@ -251,6 +273,9 @@ def ingest_raw_sources(
 
     Con `require_revision=True` toda fuente debe fijar `revision` (commit/tag de HF);
     si falta alguna se lanza `ValueError` antes de crear nada o descargar.
+
+    Si se reutiliza algún shard, el manifiesto conserva `created_at` y el vencimiento
+    originales: volver a ejecutar la ingesta no alarga el plazo de borrado de la Capa 1.
     """
     if require_revision:
         unpinned = [s.id for s in cfg.sources if s.revision is None]
@@ -263,31 +288,34 @@ def ingest_raw_sources(
     manifest_path = raw_dir / _MANIFEST_NAME
 
     existing_sources: dict[str, dict[str, Any]] = {}
+    prev: dict[str, Any] = {}
     if reuse_existing and manifest_path.exists():
         prev = json.loads(manifest_path.read_text(encoding="utf-8"))
         for item in prev.get("sources", []):
             existing_sources[str(item["id"])] = item
 
     results: list[dict[str, Any]] = []
+    reused_any = False
     for src in cfg.sources:
         out_path = raw_dir / raw_shard_name(src.id, cfg.storage_format)
+        target_mb = max(0.25, src.raw_target_mb * scale_factor)
         if reuse_existing:
             verified = _load_verified_source_entry(
-                raw_dir, existing_sources, src, out_path.name
+                raw_dir, existing_sources, src, out_path.name, raw_target_mb=target_mb
             )
             if verified is not None:
                 logger.info("Reutilizando shard crudo verificado SHA-256: %s", out_path.name)
                 results.append(verified)
+                reused_any = True
                 continue
 
-        target_mb = max(0.25, src.raw_target_mb * scale_factor)
         entry = _ingest_single_source(
             src, out_path, raw_target_mb=target_mb, storage_format=cfg.storage_format
         )
         results.append(entry)
 
         # Persistir manifiesto incremental tras cada fuente para reanudación segura
-        partial_created = datetime.now(UTC)
+        partial_created = _manifest_created_at(prev if reused_any else {})
         partial_manifest: dict[str, Any] = {
             "version": cfg.version,
             "created_at": partial_created.isoformat(),
@@ -295,12 +323,14 @@ def ingest_raw_sources(
             "storage_format": cfg.storage_format,
             "sources": results,
         }
-        _add_retention_policy(partial_manifest, cfg, partial_created)
+        _add_retention_policy(
+            partial_manifest, cfg, partial_created, prev if reused_any else {}
+        )
         _write_json_atomic(manifest_path, partial_manifest)
 
     total_utf8_mb = round(sum(r["utf8_bytes"] for r in results) / (1024 * 1024), 3)
     total_disk_mb = round(sum(r["compressed_bytes"] for r in results) / (1024 * 1024), 3)
-    created_at = datetime.now(UTC)
+    created_at = _manifest_created_at(prev if reused_any else {})
     manifest: dict[str, Any] = {
         "version": cfg.version,
         "created_at": created_at.isoformat(),
@@ -314,16 +344,36 @@ def ingest_raw_sources(
         },
         "sources": results,
     }
-    _add_retention_policy(manifest, cfg, created_at)
+    _add_retention_policy(manifest, cfg, created_at, prev if reused_any else {})
     _write_json_atomic(manifest_path, manifest)
     return manifest
 
 
+def _manifest_created_at(prev: dict[str, Any]) -> datetime:
+    """Fecha original del manifiesto previo o, si no hay, la actual."""
+    recorded = prev.get("created_at")
+    return datetime.fromisoformat(str(recorded)) if recorded else datetime.now(UTC)
+
+
 def _add_retention_policy(
-    manifest: dict[str, Any], cfg: DataPipelineConfig, created_at: datetime
+    manifest: dict[str, Any],
+    cfg: DataPipelineConfig,
+    created_at: datetime,
+    prev: dict[str, Any],
 ) -> None:
-    """Añade el bloque `retention_policy` de la Capa 1 si la config fija un plazo."""
+    """Añade el bloque `retention_policy` de la Capa 1 si la config fija un plazo.
+
+    Con shards reutilizados (`prev` no vacío) y el mismo plazo se copia la política
+    anterior; si el plazo cambió, se recalcula desde la fecha original.
+    """
     if cfg.raw_retention_days is None:
+        return
+    prev_policy = prev.get("retention_policy")
+    if (
+        isinstance(prev_policy, dict)
+        and prev_policy.get("retention_days") == cfg.raw_retention_days
+    ):
+        manifest["retention_policy"] = dict(prev_policy)
         return
     manifest["retention_policy"] = {
         "retention_days": cfg.raw_retention_days,

@@ -79,10 +79,15 @@ def generate_text(
     seed: int = 42,
     use_cache: bool = True,
 ) -> tuple[GenerationSample, list[int]]:
-    """Genera texto autoregresivamente en `eval()` con KV-cache y generador local determinista."""
+    """Genera texto autoregresivamente en `eval()` con KV-cache y generador local determinista.
+
+    El idioma solo se detecta (extra `data`, `fast-langdetect`) si se da `expected_lang`;
+    sin él, `detected_lang` queda vacío.
+    """
     was_training = model.training
     model.eval()
     gen = torch.Generator(device="cpu").manual_seed(seed)
+    device = next(model.parameters()).device
 
     prompt_ids = tokenizer.encode(prompt)
     if not prompt_ids:
@@ -102,11 +107,11 @@ def generate_text(
         if steps > 0:
             context_ids = list(prompt_ids)
             if use_cache:
-                inp = torch.tensor([prompt_ids], dtype=torch.long)
+                inp = torch.tensor([prompt_ids], dtype=torch.long, device=device)
                 out = model(inp, use_cache=True)
                 past_kv = out.past_key_values
                 next_logits = apply_repetition_penalty(
-                    out.logits[0, -1], context_ids, repetition_penalty
+                    out.logits[0, -1].float().cpu(), context_ids, repetition_penalty
                 )
                 next_id = sample_next_token(
                     next_logits,
@@ -122,11 +127,11 @@ def generate_text(
                     if next_id in stop_ids:
                         stopped_by_eos = True
                         break
-                    step_inp = torch.tensor([[next_id]], dtype=torch.long)
+                    step_inp = torch.tensor([[next_id]], dtype=torch.long, device=device)
                     out = model(step_inp, past_key_values=past_kv, use_cache=True)
                     past_kv = out.past_key_values
                     next_logits = apply_repetition_penalty(
-                        out.logits[0, -1], context_ids, repetition_penalty
+                        out.logits[0, -1].float().cpu(), context_ids, repetition_penalty
                     )
                     next_id = sample_next_token(
                         next_logits,
@@ -141,10 +146,10 @@ def generate_text(
                     stopped_by_eos = True
             else:
                 for _ in range(steps):
-                    inp = torch.tensor([context_ids], dtype=torch.long)
+                    inp = torch.tensor([context_ids], dtype=torch.long, device=device)
                     out = model(inp, use_cache=False)
                     next_logits = apply_repetition_penalty(
-                        out.logits[0, -1], context_ids, repetition_penalty
+                        out.logits[0, -1].float().cpu(), context_ids, repetition_penalty
                     )
                     next_id = sample_next_token(
                         next_logits,
@@ -164,7 +169,9 @@ def generate_text(
 
     elapsed = time.perf_counter() - t0
     continuation = tokenizer.decode(generated, skip_special_tokens=False)
-    det_lang, det_score = detect_document_language(continuation)
+    det_lang, det_score = (
+        detect_document_language(continuation) if expected_lang else ("", 0.0)
+    )
     lang_ok = bool(expected_lang) and det_lang == expected_lang.lower()
 
     sample = GenerationSample(

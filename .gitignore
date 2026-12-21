@@ -82,3 +82,6 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# Instrucciones privadas de cada persona para Claude Code
+CLAUDE.local.md
