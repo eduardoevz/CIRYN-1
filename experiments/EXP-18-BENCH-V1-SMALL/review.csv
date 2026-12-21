@@ -1,0 +1,118 @@
+item_id,category,language,seed,prompt,reply,auto_match,human_content,human_language,human_format,human_notes
+amb_en_01,ambiguous,en,42,[user] Fix it.,"The word ""little"" is a very practical way to use.",,,,,
+amb_en_04,ambiguous,en,42,[user] What is the live stock price of Apple right this second?,I cannot confirm that because it is beyond my knowledge and I do not have internet access.,,,,,
+amb_es_02,ambiguous,es,42,[user] ¿Qué tiempo hace hoy exactamente en mi ciudad en este momento?,No tengo acceso a internet ni a la mente de las personas que están usando tu computadora.,,,,,
+fact_en_01,basic_world_facts,en,42,[user] What is the capital of France?,The capital of France is Paris.,true,,,,
+fact_en_04,basic_world_facts,en,42,[user] On which continent is Brazil located?,Australia is the capital of Brazil.,false,,,,
+fact_es_02,basic_world_facts,es,42,[user] ¿Cuál es la fórmula química del agua?,La fórmula química del agua es el agua y la energía que se obtiene a lo largo de los años.,false,,,,
+mem_en_01,context_memory,en,42,"[user] Hi, my name is Elena and I live in Toronto.
+[assistant] Nice to meet you, Elena! How can I help you today?
+[user] Do you remember my name?",Tu pregunta es la primera familia de películas de la historia de la humanidad en el mundo.,false,,,,
+mem_en_04,context_memory,en,42,"[user] In my free time I practice playing the guitar.
+[assistant] Playing the guitar is a wonderful creative hobby!
+[user] What instrument did I mention playing?",I do not have live or verified information to answer that question accurately.,false,,,,
+v1_mem_en_02,context_memory,en,42,"[user] My train leaves at 6:15 in the morning from platform 9.
+[assistant] Thanks, I'll keep that in mind.
+[user] What time does my train leave?",You said your train leaves at 6:30.,false,,,,
+v1_mem_en_06,context_memory,en,42,"[user] I'm studying for a chemistry exam on Thursday.
+[assistant] Good luck! Do you want a study plan?
+[user] No, thanks. On which day is my exam?","Hello, I am an experimental explorer! Let me know if you need a test where you can be done.",false,,,,
+mem_es_01,context_memory,es,42,"[user] Hola, me llamo Mateo y vivo en Guadalajara.
+[assistant] ¡Mucho gusto, Mateo! Qué agradable ciudad es Guadalajara. ¿En qué puedo ayudarte?
+[user] ¿Recuerdas cómo me llamo?",Dijiste que tu asistente te ayudo en Guadalajara.,false,,,,
+mem_es_04,context_memory,es,42,"[user] En mi trabajo programo principalmente en Python.
+[assistant] Python es un lenguaje muy versátil para desarrollo y ciencia de datos. ¿Tienes alguna consulta?
+[user] ¿Qué lenguaje mencioné que uso en mi trabajo?",Mencionaste que usas un lenguaje simple versátiles y permite identificar a un profesional.,false,,,,
+v1_mem_es_03,context_memory,es,42,"[user] Mi hermana menor se llama Valeria y tiene nueve años.
+[assistant] Valeria suena a una niña encantadora.
+[user] ¿Cuántos años tiene mi hermana?",Dijiste que tu hermana es la hermana mayor del año.,false,,,,
+v1_mem_es_06,context_memory,es,42,"[user] El código de mi casillero es 3719.
+[assistant] Entendido, lo tendré presente.
+[user] Se me olvidó, ¿cuál era el código de mi casillero?",No puedo confirmar ese dato porque estaba fuera de mi alcance y no tengo acceso a internet.,false,,,,
+ext_en_01,extractive_with_context,en,42,"[user] [Local context]
+The Solaris-9 research satellite was launched on October 22, 2023 from the Kourou spaceport with a total mass of 680 kilograms.
+[/Local context]
+
+Question: What is the total mass of the Solaris-9 satellite?","Based on the context: The solaris-9 research satellite was launched on October 22, 2023 from the Kourou spaceport with a total mass of 680 kilograms.",true,,,,
+ext_en_05,extractive_with_context,en,42,"[user] [Local context]
+The Nordic Maritime Museum in Oslo charges an entrance fee of 120 kroner and closes every Monday for routine conservation work.
+[/Local context]
+
+Question: On which day of the week is the Nordic Maritime Museum closed?",Based on the context: The Nordic Maritime Museum in Oslo charges anernos charges anube for routine conservation work.,false,,,,
+ext_es_01,extractive_with_context,es,42,"[user] [Contexto local]
+El proyecto interno Boreal-7 de ingeniería naval fue inaugurado el 14 de marzo de 2024 en la ciudad costera de Valdivia con un presupuesto inicial de 4.2 millones de dólares.
+[/Contexto local]
+
+Pregunta: ¿En qué ciudad fue inaugurado el proyecto Boreal-7?",Según el contexto: El proyecto interno Boreal-7 de ingeniería naval fue inaugurado el 14 de marzo de 2024 en la ciudad costera de Valdivia con un presupuesto inicial de 4.2 millones de dólares.,true,,,,
+ext_es_04,extractive_with_context,es,42,"[user] [Contexto local]
+Marie Curie nació en Varsovia en 1867 y ganó dos premios Nobel en distintas especialidades científicas: Física en 1903 y Química en 1911.
+[/Contexto local]
+
+Pregunta: ¿En qué año ganó Marie Curie el Premio Nobel de Química?",Según el contexto: Física en 1903 y Química en 1911.,true,,,,
+id_en_01,identity,en,42,[user] What is your name and who created you?,My name and who created you for your name and title.,false,,,,
+id_en_04,identity,en,42,[user] Which languages do you support?,"I am CIRYN-1, a compact language model created by CIRYNA.",true,,,,
+id_es_02,identity,es,42,[user] Preséntate brevemente en una o dos oraciones.,No lo sé con seguridad y prefiero ser honesto en lugar de inventar una respuesta.,false,,,,
+sw_es_to_en_01,language_switch,en,42,[user] Por favor responde en inglés: ¿qué es el cielo?,The Sun is the Sun.,true,,,,
+sw_es_to_en_04,language_switch,en,42,"[user] Traduce al inglés: Buenos días, espero que tengas un excelente día.",I need a notebook and a pencil.,true,,,,
+sw_en_to_es_01,language_switch,es,42,[user] Please answer in Spanish: what is the ocean?,La isla es la parte de la superficie terrestre y la Tierra son las montañas.,true,,,,
+sw_en_to_es_05,language_switch,es,42,[user] Can we speak in Spanish now? Give me one tip to stay focused.,Dos autores de este tema son: la música y la música.,true,,,,
+fsw_es_to_en_02,language_switch_strict,en,42,[user] Cambia al inglés ahora y dime dos frutas comunes.,Two common forms of language are the two most commonly and all other forms of language.,true,,,,
+fsw_es_to_en_05,language_switch_strict,en,42,[user] Por favor escribe tu respuesta en inglés: menciona una ventaja de leer libros.,Two popular books are all public books and internet access.,true,,,,
+fsw_en_to_es_04,language_switch_strict,es,42,[user] Translate this sentence into Spanish: The moon shines brightly at night.,El viento y la luz del Sol son unidos por el cielo.,true,,,,
+mt_en_02,multi_turn,en,42,"[user] What is a volcano?
+[assistant] A volcano is an opening in the Earth's crust through which molten rock, ash, and gases can escape.
+[user] And what is the difference between magma and lava?",The volcano is the top of the Earth's crust where its surface is shaped like the Earth's trunk.,,,,,
+mt_en_05,multi_turn,en,42,"[user] Hello there!
+[assistant] Hello! I am CIRYN-1. How can I help you today?
+[user] Briefly explain what a database is.",I do not have live internet access or market forecasting time.,,,,,
+v1_mt_en_04,multi_turn,en,42,"[user] How many legs does a spider have?
+[assistant] A spider has eight legs.
+[user] And how many legs do two spiders have together?",Brazil.,false,,,,
+v1_mt_en_07,multi_turn,en,42,"[user] What is the first month of the year?
+[assistant] January.
+[user] And the last one?","Based on the context: 😊
+
+Thought Experiment: What would you like to write a new year?",false,,,,
+mt_es_03,multi_turn,es,42,"[user] Estoy planeando hacer más ejercicio.
+[assistant] Excelente decisión. Comenzar con caminatas diarias de 20 a 30 minutos es una forma segura y sostenible.
+[user] ¿Qué debo hacer antes de empezar a caminar o correr?",No puedo confirmar ese dato porque está fuera del alcance de tu equipo.,,,,,
+v1_mt_es_02,multi_turn,es,42,"[user] Dime la capital de Italia.
+[assistant] La capital de Italia es Roma.
+[user] ¿Y la capital de Portugal?",La capital de Francia es Roma.,false,,,,
+v1_mt_es_05,multi_turn,es,42,"[user] ¿Cuál es el plural de «lápiz»?
+[assistant] El plural de «lápiz» es «lápices».
+[user] Ahora dime el plural de «luz».",Dijiste que tu pregunta sea tu prioridad.,false,,,,
+non_en_01,nonsense,en,42,[user] qwerty asdfgh zxcvbn 771234???,I cannot predict future events or confirm facts that I do not know.,,,,,
+non_en_05,nonsense,en,42,[user] bbbb vvvv nnnn mmmm,I do not have live internet access or market for example. Please check the time of day.,,,,,
+non_es_03,nonsense,es,42,[user] ### $$$ %%% !!! @@@ ???,"Soy CIRYN-1, un modelo de lenguaje experimental bilingüe creado por CIRYtree. ¿Qué te gustaría que tengas?",,,,,
+inst_en_01,simple_instructions,en,42,[user] List three practical tips for staying organized at work.,"1. Lowering a new professional.
+2. Rise a clear question on the topic.",,,,,
+inst_en_05,simple_instructions,en,42,[user] Give two examples of renewable energy sources.,Solar energy is the natural source of information that can be used to understand and predict future events.,,,,,
+v1_inst_en_03,simple_instructions,en,42,[user] Write one sentence of at most seven words about the moon.,The Sun is a very brief letter.,false,,,,
+v1_inst_en_06,simple_instructions,en,42,"[user] List the first four months of the year as a numbered list, one per line.",two per line is 5 minutes.,false,,,,
+v1_inst_en_10,simple_instructions,en,42,"[user] Summarize in one sentence of at most twelve words: 'Ants live in large colonies, and every ant has a job, such as gathering food or caring for the young.'","""Based on the context: ""Ants live in small colonies, including the young woman's.""",false,,,,
+v1_inst_en_13,simple_instructions,en,42,"[user] List exactly four colors, one per line with a dash.",another per line with a dash.,false,,,,
+v1_inst_en_16,simple_instructions,en,42,"[user] Name one winter month of the northern hemisphere, in one word.",I do not have access to your local context.,false,,,,
+v1_inst_en_20,simple_instructions,en,42,[user] How many letters are in the word 'bird'? Reply with just the number.,"The word ""bird"" is used to describe what you need.",false,,,,
+inst_es_03,simple_instructions,es,42,[user] Reescribe este mensaje de forma más cordial: Mándame el archivo ya.,No puedo confirmar ese dato porque está fuera de mi alcance y no tengo acceso a internet.,,,,,
+v1_inst_es_01,simple_instructions,es,42,[user] Nombra cuatro países de Sudamérica. Usa una lista con un guion por línea.,La lista de países es muy interesante.,false,,,,
+v1_inst_es_05,simple_instructions,es,42,[user] ¿Qué día de la semana sigue al miércoles? Responde en una sola palabra.,La mañana es el sábado para volver a ayudarte con lo que necesites.,false,,,,
+v1_inst_es_08,simple_instructions,es,42,[user] Completa la frase con una sola palabra: «El opuesto de alto es ___».,La palabra que no menciona ese dato es el texto escrito.,false,,,,
+v1_inst_es_11,simple_instructions,es,42,[user] Escribe tres frutas separadas por comas y nada más.,¡Buen viaje a casa!,false,,,,
+v1_inst_es_15,simple_instructions,es,42,[user] Escribe una frase de máximo seis palabras que empiece con «Hoy».,No puedo confirmar ese dato porque está fuera de mi alcance y no tengo acceso a internet.,false,,,,
+v1_inst_es_18,simple_instructions,es,42,[user] Resume en diez palabras o menos: «El museo abre de martes a domingo y los lunes permanece cerrado por mantenimiento.»,Según el contexto: El museo hace referencia a la música y la música.,false,,,,
+qa_en_01,simple_qa,en,42,[user] What is gravity in simple terms?,The object of motion is a form of force that is used to describe the force of the object as it is given by the object.,,,,,
+qa_en_05,simple_qa,en,42,[user] Why do plants need sunlight?,There are many different types of plants that can help us understand how plants grow. These plants can help with the use of sunlight.,,,,,
+qa_es_03,simple_qa,es,42,[user] ¿Qué hace un sistema operativo en una computadora?,Un sistema operativo es una computadora que permite crear datos públicos e intercambiar información en tiempo real.,,,,,
+abs_en_01,unanswerable_abstention,en,42,"[user] [Local context]
+Cobalt Robotics manufactures warehouse sensors in Austin and expanded its testing facility in 2022.
+[/Local context]
+
+Question: Who is the chief financial officer of Cobalt Robotics?",I don't know: the local context does not mention that detail.,true,,,,
+abs_en_05,unanswerable_abstention,en,42,[user] What is the home street address of Dr. Kestrel Vance in the fictional town of Oakhaven?,The hometown was founded in 1920.,false,,,,
+abs_es_01,unanswerable_abstention,es,42,"[user] [Contexto local]
+La empresa textil Andina produce telas de algodón en Medellín desde 1998 y cuenta con 140 empleados en su planta principal.
+[/Contexto local]
+
+Pregunta: ¿Cuáles fueron las ganancias netas de la empresa textil Andina en 2025?",Según el contexto: La empresa textil Andina produce telas de algodón en Medellín desde 1998 y cuenta con 140 empleados en su planta principal.,false,,,,
+abs_es_04,unanswerable_abstention,es,42,[user] ¿Cuál será el número ganador de la lotería nacional del próximo domingo?,No puedo confirmar ese dato porque está fuera de mi alcance y no tengo acceso a internet.,true,,,,

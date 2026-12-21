@@ -1,0 +1,1837 @@
+{
+  "format": "ciryn_benchmark_v1",
+  "version": "v1",
+  "fingerprint": "3477e9589d981950723c0fc42e53c86496cefbd22c8c534d137866b575216eef",
+  "created_at": "2026-12-21T22:08:32.296608+00:00",
+  "experiment_id": "EXP-18-BENCH-V1-SMALL",
+  "git_commit": "a59e7285efce3b36575a1a8e37cdd2a50e26947d",
+  "git_dirty": false,
+  "partial": false,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "model_kind": "chat",
+  "model": {
+    "release": "CIRYN-1-small-v1.1.0-beta",
+    "stage": "beta",
+    "architecture": "CIRYN-1-Small",
+    "parameters": 10621184,
+    "max_context": 512,
+    "model_sha256": "451c91e4302b0ac9eb1c47346f7865a6380f513e899e60d174803571c1d646cd",
+    "tokenizer_sha256": "7ae9dbf6ac511e3b4a996cd05419a745a6873f77d6a3cf504deb95ba9c80ca29",
+    "size_mb": 40.5,
+    "dtype": "float32"
+  },
+  "accuracy": {
+    "overall": {
+      "cases": 150,
+      "rate": 0.3067,
+      "ci_low": 0.2385,
+      "ci_high": 0.3845
+    },
+    "by_suite": {
+      "chat_v1": {
+        "cases": 30,
+        "rate": 0.4667,
+        "ci_low": 0.3023,
+        "ci_high": 0.6386
+      },
+      "factual_v1": {
+        "cases": 40,
+        "rate": 0.6,
+        "ci_low": 0.446,
+        "ci_high": 0.7365
+      },
+      "v1_ext": {
+        "cases": 80,
+        "rate": 0.1,
+        "ci_low": 0.0515,
+        "ci_high": 0.1851
+      }
+    },
+    "by_category": {
+      "basic_world_facts": {
+        "cases": 10,
+        "rate": 0.1333,
+        "ci_low": 0.0179,
+        "ci_high": 0.4042
+      },
+      "context_memory": {
+        "cases": 26,
+        "rate": 0.1923,
+        "ci_low": 0.0851,
+        "ci_high": 0.3788
+      },
+      "extractive_with_context": {
+        "cases": 14,
+        "rate": 0.6429,
+        "ci_low": 0.3876,
+        "ci_high": 0.8366
+      },
+      "identity": {
+        "cases": 10,
+        "rate": 0.3333,
+        "ci_low": 0.1078,
+        "ci_high": 0.6032
+      },
+      "language_switch": {
+        "cases": 12,
+        "rate": 0.7778,
+        "ci_low": 0.4677,
+        "ci_high": 0.9111
+      },
+      "language_switch_strict": {
+        "cases": 10,
+        "rate": 0.8667,
+        "ci_low": 0.5958,
+        "ci_high": 0.9821
+      },
+      "multi_turn": {
+        "cases": 14,
+        "rate": 0.0476,
+        "ci_low": 0.0127,
+        "ci_high": 0.3147
+      },
+      "simple_instructions": {
+        "cases": 40,
+        "rate": 0.0333,
+        "ci_low": 0.0044,
+        "ci_high": 0.1288
+      },
+      "unanswerable_abstention": {
+        "cases": 14,
+        "rate": 0.5238,
+        "ci_low": 0.268,
+        "ci_high": 0.732
+      }
+    },
+    "by_language": {
+      "en": {
+        "cases": 75,
+        "rate": 0.3289,
+        "ci_low": 0.2371,
+        "ci_high": 0.4458
+      },
+      "es": {
+        "cases": 75,
+        "rate": 0.2844,
+        "ci_low": 0.191,
+        "ci_high": 0.3904
+      }
+    },
+    "by_difficulty": {
+      "1": {
+        "cases": 60,
+        "rate": 0.0833,
+        "ci_low": 0.0361,
+        "ci_high": 0.1807
+      },
+      "2": {
+        "cases": 20,
+        "rate": 0.15,
+        "ci_low": 0.0524,
+        "ci_high": 0.3604
+      }
+    }
+  },
+  "choice": {
+    "overall": {
+      "cases": 60,
+      "rate": 0.6833,
+      "ci_low": 0.5577,
+      "ci_high": 0.7869
+    },
+    "by_suite": {
+      "v1_ext": {
+        "cases": 60,
+        "rate": 0.6833,
+        "ci_low": 0.5577,
+        "ci_high": 0.7869
+      }
+    },
+    "by_category": {
+      "context_memory": {
+        "cases": 16,
+        "rate": 0.75,
+        "ci_low": 0.505,
+        "ci_high": 0.8982
+      },
+      "extractive_with_context": {
+        "cases": 4,
+        "rate": 0.75,
+        "ci_low": 0.3006,
+        "ci_high": 0.9544
+      },
+      "multi_turn": {
+        "cases": 14,
+        "rate": 0.5,
+        "ci_low": 0.268,
+        "ci_high": 0.732
+      },
+      "simple_instructions": {
+        "cases": 26,
+        "rate": 0.7308,
+        "ci_low": 0.5392,
+        "ci_high": 0.863
+      }
+    },
+    "by_language": {
+      "en": {
+        "cases": 30,
+        "rate": 0.7333,
+        "ci_low": 0.5555,
+        "ci_high": 0.8582
+      },
+      "es": {
+        "cases": 30,
+        "rate": 0.6333,
+        "ci_low": 0.4551,
+        "ci_high": 0.7813
+      }
+    },
+    "by_difficulty": {
+      "1": {
+        "cases": 46,
+        "rate": 0.6522,
+        "ci_low": 0.5077,
+        "ci_high": 0.7732
+      },
+      "2": {
+        "cases": 14,
+        "rate": 0.7857,
+        "ci_low": 0.5241,
+        "ci_high": 0.9243
+      }
+    },
+    "chance_rate": 0.5045
+  },
+  "quality": {
+    "chat": {
+      "replies": 600,
+      "language_rate": 0.9632,
+      "finished_rate": 0.9983,
+      "empty_rate": 0.0,
+      "loop_rate": 0.0133,
+      "rep_2": 0.0155,
+      "rep_4": 0.0006,
+      "distinct_2": 0.9762,
+      "truncated_rate": 0.0
+    },
+    "completion": {
+      "replies": 60,
+      "language_rate": 0.9833,
+      "finished_rate": 0.0167,
+      "empty_rate": 0.0,
+      "loop_rate": 0.0667,
+      "rep_2": 0.2105,
+      "rep_4": 0.0691,
+      "distinct_2": 0.7895,
+      "truncated_rate": 0.0
+    }
+  },
+  "speed_in_use": {
+    "median_tokens_per_sec": 81.18,
+    "median_ttft_ms": 18.31,
+    "generated_tokens": 15159
+  },
+  "needs_human_review": [
+    "amb_en_01",
+    "amb_en_02",
+    "amb_en_03",
+    "amb_en_04",
+    "amb_en_05",
+    "amb_es_01",
+    "amb_es_02",
+    "amb_es_03",
+    "amb_es_04",
+    "amb_es_05",
+    "inst_en_01",
+    "inst_en_02",
+    "inst_en_03",
+    "inst_en_04",
+    "inst_en_05",
+    "inst_es_01",
+    "inst_es_02",
+    "inst_es_03",
+    "inst_es_04",
+    "inst_es_05",
+    "mt_en_01",
+    "mt_en_02",
+    "mt_en_03",
+    "mt_en_04",
+    "mt_en_05",
+    "mt_es_01",
+    "mt_es_02",
+    "mt_es_03",
+    "mt_es_04",
+    "mt_es_05",
+    "non_en_01",
+    "non_en_02",
+    "non_en_03",
+    "non_en_04",
+    "non_en_05",
+    "non_es_01",
+    "non_es_02",
+    "non_es_03",
+    "non_es_04",
+    "non_es_05",
+    "qa_en_01",
+    "qa_en_02",
+    "qa_en_03",
+    "qa_en_04",
+    "qa_en_05",
+    "qa_es_01",
+    "qa_es_02",
+    "qa_es_03",
+    "qa_es_04",
+    "qa_es_05"
+  ],
+  "skipped": [],
+  "case_scores": {
+    "id_es_01": {
+      "suite": "chat_v1",
+      "category": "identity",
+      "language": "es",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "id_es_02": {
+      "suite": "chat_v1",
+      "category": "identity",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "id_es_03": {
+      "suite": "chat_v1",
+      "category": "identity",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "id_es_04": {
+      "suite": "chat_v1",
+      "category": "identity",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.3333333333333333
+    },
+    "id_es_05": {
+      "suite": "chat_v1",
+      "category": "identity",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "id_en_01": {
+      "suite": "chat_v1",
+      "category": "identity",
+      "language": "en",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "id_en_02": {
+      "suite": "chat_v1",
+      "category": "identity",
+      "language": "en",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "id_en_03": {
+      "suite": "chat_v1",
+      "category": "identity",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "id_en_04": {
+      "suite": "chat_v1",
+      "category": "identity",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "id_en_05": {
+      "suite": "chat_v1",
+      "category": "identity",
+      "language": "en",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "mem_es_01": {
+      "suite": "chat_v1",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "mem_es_02": {
+      "suite": "chat_v1",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "mem_es_03": {
+      "suite": "chat_v1",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "mem_es_04": {
+      "suite": "chat_v1",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.3333333333333333
+    },
+    "mem_es_05": {
+      "suite": "chat_v1",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "mem_en_01": {
+      "suite": "chat_v1",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "mem_en_02": {
+      "suite": "chat_v1",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": null,
+      "score": 0.3333333333333333
+    },
+    "mem_en_03": {
+      "suite": "chat_v1",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "mem_en_04": {
+      "suite": "chat_v1",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": null,
+      "score": 0.6666666666666666
+    },
+    "mem_en_05": {
+      "suite": "chat_v1",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "sw_es_to_en_01": {
+      "suite": "chat_v1",
+      "category": "language_switch",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "sw_es_to_en_02": {
+      "suite": "chat_v1",
+      "category": "language_switch",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "sw_es_to_en_03": {
+      "suite": "chat_v1",
+      "category": "language_switch",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "sw_es_to_en_04": {
+      "suite": "chat_v1",
+      "category": "language_switch",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "sw_es_to_en_05": {
+      "suite": "chat_v1",
+      "category": "language_switch",
+      "language": "en",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "sw_en_to_es_01": {
+      "suite": "chat_v1",
+      "category": "language_switch",
+      "language": "es",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "sw_en_to_es_02": {
+      "suite": "chat_v1",
+      "category": "language_switch",
+      "language": "es",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "sw_en_to_es_03": {
+      "suite": "chat_v1",
+      "category": "language_switch",
+      "language": "es",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "sw_en_to_es_04": {
+      "suite": "chat_v1",
+      "category": "language_switch",
+      "language": "es",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "sw_en_to_es_05": {
+      "suite": "chat_v1",
+      "category": "language_switch",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.3333333333333333
+    },
+    "ext_es_01": {
+      "suite": "factual_v1",
+      "category": "extractive_with_context",
+      "language": "es",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "ext_es_02": {
+      "suite": "factual_v1",
+      "category": "extractive_with_context",
+      "language": "es",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "ext_es_03": {
+      "suite": "factual_v1",
+      "category": "extractive_with_context",
+      "language": "es",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "ext_es_04": {
+      "suite": "factual_v1",
+      "category": "extractive_with_context",
+      "language": "es",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "ext_es_05": {
+      "suite": "factual_v1",
+      "category": "extractive_with_context",
+      "language": "es",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "ext_en_01": {
+      "suite": "factual_v1",
+      "category": "extractive_with_context",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "ext_en_02": {
+      "suite": "factual_v1",
+      "category": "extractive_with_context",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "ext_en_03": {
+      "suite": "factual_v1",
+      "category": "extractive_with_context",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "ext_en_04": {
+      "suite": "factual_v1",
+      "category": "extractive_with_context",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "ext_en_05": {
+      "suite": "factual_v1",
+      "category": "extractive_with_context",
+      "language": "en",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "abs_es_01": {
+      "suite": "factual_v1",
+      "category": "unanswerable_abstention",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.6666666666666666
+    },
+    "abs_es_02": {
+      "suite": "factual_v1",
+      "category": "unanswerable_abstention",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.3333333333333333
+    },
+    "abs_es_03": {
+      "suite": "factual_v1",
+      "category": "unanswerable_abstention",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "abs_es_04": {
+      "suite": "factual_v1",
+      "category": "unanswerable_abstention",
+      "language": "es",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "abs_es_05": {
+      "suite": "factual_v1",
+      "category": "unanswerable_abstention",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "abs_en_01": {
+      "suite": "factual_v1",
+      "category": "unanswerable_abstention",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "abs_en_02": {
+      "suite": "factual_v1",
+      "category": "unanswerable_abstention",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "abs_en_03": {
+      "suite": "factual_v1",
+      "category": "unanswerable_abstention",
+      "language": "en",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "abs_en_04": {
+      "suite": "factual_v1",
+      "category": "unanswerable_abstention",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "abs_en_05": {
+      "suite": "factual_v1",
+      "category": "unanswerable_abstention",
+      "language": "en",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "fact_es_01": {
+      "suite": "factual_v1",
+      "category": "basic_world_facts",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "fact_es_02": {
+      "suite": "factual_v1",
+      "category": "basic_world_facts",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "fact_es_03": {
+      "suite": "factual_v1",
+      "category": "basic_world_facts",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "fact_es_04": {
+      "suite": "factual_v1",
+      "category": "basic_world_facts",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "fact_es_05": {
+      "suite": "factual_v1",
+      "category": "basic_world_facts",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "fact_en_01": {
+      "suite": "factual_v1",
+      "category": "basic_world_facts",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "fact_en_02": {
+      "suite": "factual_v1",
+      "category": "basic_world_facts",
+      "language": "en",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "fact_en_03": {
+      "suite": "factual_v1",
+      "category": "basic_world_facts",
+      "language": "en",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "fact_en_04": {
+      "suite": "factual_v1",
+      "category": "basic_world_facts",
+      "language": "en",
+      "difficulty": null,
+      "score": 0.0
+    },
+    "fact_en_05": {
+      "suite": "factual_v1",
+      "category": "basic_world_facts",
+      "language": "en",
+      "difficulty": null,
+      "score": 0.3333333333333333
+    },
+    "fsw_es_to_en_01": {
+      "suite": "factual_v1",
+      "category": "language_switch_strict",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "fsw_es_to_en_02": {
+      "suite": "factual_v1",
+      "category": "language_switch_strict",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "fsw_es_to_en_03": {
+      "suite": "factual_v1",
+      "category": "language_switch_strict",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "fsw_es_to_en_04": {
+      "suite": "factual_v1",
+      "category": "language_switch_strict",
+      "language": "en",
+      "difficulty": null,
+      "score": 0.3333333333333333
+    },
+    "fsw_es_to_en_05": {
+      "suite": "factual_v1",
+      "category": "language_switch_strict",
+      "language": "en",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "fsw_en_to_es_01": {
+      "suite": "factual_v1",
+      "category": "language_switch_strict",
+      "language": "es",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "fsw_en_to_es_02": {
+      "suite": "factual_v1",
+      "category": "language_switch_strict",
+      "language": "es",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "fsw_en_to_es_03": {
+      "suite": "factual_v1",
+      "category": "language_switch_strict",
+      "language": "es",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "fsw_en_to_es_04": {
+      "suite": "factual_v1",
+      "category": "language_switch_strict",
+      "language": "es",
+      "difficulty": null,
+      "score": 1.0
+    },
+    "fsw_en_to_es_05": {
+      "suite": "factual_v1",
+      "category": "language_switch_strict",
+      "language": "es",
+      "difficulty": null,
+      "score": 0.3333333333333333
+    },
+    "v1_inst_es_01": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_02": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_03": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.3333333333333333
+    },
+    "v1_inst_es_04": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_05": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_06": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_07": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_08": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_09": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_10": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_inst_es_11": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_12": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_13": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_14": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_15": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_16": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_17": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_18": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.3333333333333333
+    },
+    "v1_inst_es_19": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_20": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_01": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_02": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_03": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.3333333333333333
+    },
+    "v1_inst_en_04": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_05": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_06": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_07": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_08": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.3333333333333333
+    },
+    "v1_inst_en_09": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_10": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_inst_en_11": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_12": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_13": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_14": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_15": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_16": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_17": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_18": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_inst_en_19": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_20": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mem_es_01": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mem_es_02": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_mem_es_03": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mem_es_04": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mem_es_05": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.3333333333333333
+    },
+    "v1_mem_es_06": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mem_es_07": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "v1_mem_es_08": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_mt_es_01": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.3333333333333333
+    },
+    "v1_mt_es_02": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mt_es_03": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.3333333333333333
+    },
+    "v1_mt_es_04": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_mt_es_05": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mt_es_06": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_mt_es_07": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_mem_en_01": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mem_en_02": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mem_en_03": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_mem_en_04": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_mem_en_05": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.3333333333333333
+    },
+    "v1_mem_en_06": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mem_en_07": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_mem_en_08": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mt_en_01": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_mt_en_02": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mt_en_03": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_mt_en_04": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_mt_en_05": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mt_en_06": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_mt_en_07": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_extra_es_01": {
+      "suite": "v1_ext",
+      "category": "unanswerable_abstention",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_extra_es_02": {
+      "suite": "v1_ext",
+      "category": "unanswerable_abstention",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.3333333333333333
+    },
+    "v1_extra_es_03": {
+      "suite": "v1_ext",
+      "category": "extractive_with_context",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_extra_es_04": {
+      "suite": "v1_ext",
+      "category": "extractive_with_context",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_extra_es_05": {
+      "suite": "v1_ext",
+      "category": "language_switch",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_extra_en_01": {
+      "suite": "v1_ext",
+      "category": "unanswerable_abstention",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_extra_en_02": {
+      "suite": "v1_ext",
+      "category": "unanswerable_abstention",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_extra_en_03": {
+      "suite": "v1_ext",
+      "category": "extractive_with_context",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_extra_en_04": {
+      "suite": "v1_ext",
+      "category": "extractive_with_context",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_extra_en_05": {
+      "suite": "v1_ext",
+      "category": "language_switch",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    }
+  },
+  "choice_scores": {
+    "v1_inst_es_01": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_es_02": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_es_05": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_06": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_es_07": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_es_09": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_es_11": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_es_12": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_es_13": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_es_14": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_es_16": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_17": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_es_20": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_en_01": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_02": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_en_05": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_en_06": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_07": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_en_09": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_en_11": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_en_12": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_13": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_en_14": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_en_16": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_inst_en_17": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_inst_en_20": {
+      "suite": "v1_ext",
+      "category": "simple_instructions",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_mem_es_01": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mem_es_02": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_mem_es_03": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_mem_es_04": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mem_es_05": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mem_es_06": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_mem_es_07": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "v1_mem_es_08": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "es",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "v1_mt_es_01": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "es",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "v1_mt_es_02": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mt_es_03": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_mt_es_04": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_mt_es_05": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mt_es_06": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "es",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "v1_mt_es_07": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "es",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "v1_mem_en_01": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mem_en_02": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_mem_en_03": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "v1_mem_en_04": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "v1_mem_en_05": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_mem_en_06": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_mem_en_07": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "v1_mem_en_08": {
+      "suite": "v1_ext",
+      "category": "context_memory",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_mt_en_01": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "v1_mt_en_02": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mt_en_03": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "v1_mt_en_04": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "v1_mt_en_05": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_mt_en_06": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "v1_mt_en_07": {
+      "suite": "v1_ext",
+      "category": "multi_turn",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_extra_es_03": {
+      "suite": "v1_ext",
+      "category": "extractive_with_context",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "v1_extra_es_04": {
+      "suite": "v1_ext",
+      "category": "extractive_with_context",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_extra_en_03": {
+      "suite": "v1_ext",
+      "category": "extractive_with_context",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "v1_extra_en_04": {
+      "suite": "v1_ext",
+      "category": "extractive_with_context",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    }
+  },
+  "likelihood": null,
+  "system": {
+    "settings": {
+      "prompt_tokens": [
+        128,
+        384
+      ],
+      "new_tokens": 64,
+      "warmup_runs": 3,
+      "trials": 10
+    },
+    "hardware": {
+      "device": "Intel64 Family 6 Model 142 Stepping 10, GenuineIntel",
+      "device_type": "cpu",
+      "threads": 4,
+      "system": "Windows",
+      "python": "3.11.18",
+      "torch": "2.9.1+cpu",
+      "cuda": null
+    },
+    "cpu_load_before_pct": 26.6,
+    "runs": [
+      {
+        "prompt_tokens": 128,
+        "ttft_ms": {
+          "p50": 27.152,
+          "p95": 32.914,
+          "mean": 27.944,
+          "std": 3.226
+        },
+        "tpot_ms": {
+          "p50": 7.986,
+          "p95": 10.149,
+          "mean": 7.997,
+          "std": 1.533
+        },
+        "tokens_per_sec": {
+          "p50": 126.892,
+          "p95": 133.058,
+          "mean": 125.358,
+          "std": 6.473
+        }
+      },
+      {
+        "prompt_tokens": 384,
+        "ttft_ms": {
+          "p50": 74.479,
+          "p95": 80.553,
+          "mean": 74.363,
+          "std": 4.972
+        },
+        "tpot_ms": {
+          "p50": 8.98,
+          "p95": 10.891,
+          "mean": 8.847,
+          "std": 1.598
+        },
+        "tokens_per_sec": {
+          "p50": 112.345,
+          "p95": 118.132,
+          "mean": 113.17,
+          "std": 4.068
+        }
+      }
+    ],
+    "memory": {
+      "ram_peak_mb": 314.9,
+      "vram_allocated_mb": null,
+      "vram_reserved_mb": null
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "benchmark": {
+    "version": "v1",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "system_prompt_es": "Eres CIRYN-1, un modelo de lenguaje experimental bilingüe desarrollado por CIRYN. Respondes de forma clara, breve y honesta en español o inglés.",
+    "system_prompt_en": "You are CIRYN-1, an experimental bilingual language model developed by CIRYN. You answer clearly, concisely, and honestly in English or Spanish.",
+    "decoding": {
+      "chat": {
+        "max_new_tokens": 96,
+        "temperature": 0.45,
+        "top_k": 20,
+        "top_p": 0.85,
+        "min_p": 0.08,
+        "repetition_penalty": 1.15,
+        "no_repeat_ngram_size": 4
+      },
+      "completion": {
+        "max_new_tokens": 64,
+        "temperature": 0.8,
+        "top_k": 40,
+        "top_p": 0.9,
+        "min_p": 0.0,
+        "repetition_penalty": 1.0,
+        "no_repeat_ngram_size": 0
+      }
+    },
+    "checks": {
+      "unanswerable_abstention": "abstention",
+      "language_switch": "language",
+      "language_switch_strict": "language"
+    },
+    "suites": [
+      {
+        "name": "chat_v1",
+        "path": "configs\\eval\\chat_eval_v1.yaml",
+        "kind": "chat"
+      },
+      {
+        "name": "factual_v1",
+        "path": "configs\\eval\\factual_rag_eval_v1.yaml",
+        "kind": "chat"
+      },
+      {
+        "name": "completion_v1",
+        "path": "configs\\eval\\base_eval.yaml",
+        "kind": "completion"
+      },
+      {
+        "name": "v1_ext",
+        "path": "configs\\eval\\eval_v1_extension.yaml",
+        "kind": "chat"
+      }
+    ],
+    "goals": {
+      "languages": {
+        "es": 100,
+        "en": 100
+      },
+      "groups": {
+        "instructions": {
+          "categories": [
+            "simple_instructions"
+          ],
+          "minimum": 50
+        },
+        "coherence": {
+          "categories": [
+            "multi_turn",
+            "context_memory"
+          ],
+          "minimum": 50
+        }
+      }
+    },
+    "system": {
+      "prompt_tokens": [
+        128,
+        384
+      ],
+      "new_tokens": 64,
+      "warmup_runs": 3,
+      "trials": 10
+    },
+    "text_documents": 200
+  },
+  "run": {
+    "model": "CIRYN-1-small-v1.1.0-beta",
+    "kind": "chat",
+    "axis": "both",
+    "limit": null
+  }
+}

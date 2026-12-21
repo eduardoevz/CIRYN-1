@@ -30,6 +30,7 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-17-PREVIA-KAGGLE-001`** | 2026-12-20 | 17 | `17e7227` | Prueba previa en Kaggle (`T17.4.1`) | Perfil de 15 capas (`50,675,200` parámetros, `T=1024`), pesos desechables | Textos del repositorio (`937,321` tokens) | `25.0 min` | 2× T4, FP16 + DDP: **`38,995 tok/s`**, `11.3 GB` por GPU, `0` NaN, `0` pasos saltados; reanudación con diferencia máx. `3.2e-05` | **Exitoso**; `/kaggle/input/` se probó en `EXP-17-MOTOR-KAGGLE-001` |
 | **`EXP-17-MOTOR-KAGGLE-001`** | 2026-12-20 | 17 | `c58ef14` | Entrenador GPU en Kaggle (`T17.4.1`), dos ejecuciones | `CIRYN-1-Base-50M` con `scripts/train.py` | Textos del repositorio (`924,209` tokens) | `9.7` + `4.3 min` | **`39,234 tok/s`**, `12.6 GB` por GPU, `0` pasos saltados; continúa desde `/kaggle/input/` con diferencia máx. `2.2e-04` | **Exitoso** |
 | **`EXP-17-BENCH-50M-GPU`** | 2026-12-20 | 17 | `786b442` | Ensayo B3 (`T17.4.2`), 75 min con la receta oficial | `CIRYN-1-Base-50M` con `scripts/train.py --require-clean-git` | Textos del repositorio (`974,305` tokens) | `75.0 min` de entrenamiento (`77.4 min` en total) | **`40,371 tok/s`** sostenidos (`39,433` con evaluaciones y guardados), `12.6 GB` por GPU, `0` pasos saltados, `2.3 GB` de disco; copias en Hugging Face y Google Drive verificadas | **Exitoso** |
+| **`EXP-18-BENCH-V1-SMALL`** | 2026-12-21 | 18 | `a59e728` | Línea base en el benchmark `v1` (objetivo 3) | `CIRYN-1-small-v1.1.0-beta`, sin Mini-RAG | Benchmark `v1`: 200 casos (100 ES / 100 EN) y 20 frases | `~8 min` en CPU | **Aciertos `30.7 %`** en 150 casos (históricos `54.3 %`, nuevos `10.0 %`, instrucciones `3.3 %`); elección `68.3 %` (azar `50.4 %`); `126.9 tok/s`, `315 MB` | **Exitoso**; falta la revisión humana |
 
 ---
 
@@ -424,3 +425,26 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 - **Estimado, no medido:** a `39,433 tok/s`, los `1,000,013,824` tokens de la receta (`15,259` pasos) tardarían `7.0 h` con evaluaciones y guardados, dentro del límite de `690 min` por sesión. Para caber en una sesión hacen falta al menos `24,155 tok/s`. El notebook imprime `7.1 h` para `1,013.5M` porque usa la cifra anterior a la receta de `15,259` pasos.
 - **Límites:** los textos se repitieron `182` veces. La pérdida de validación bajó hasta `2.78` en el paso 500 y después subió hasta `3.94` mientras la de entrenamiento llegaba a `0.011`: es memorización, no calidad, y no se repite con un corpus de una sola pasada. No hubo desbordamientos en GPU. Las GPU trabajaron limitadas por energía, no por temperatura. La primera generación en GPU (`41 tok/s`, primer token en `303 ms`) incluye el arranque de CUDA; la segunda dio `89.5 tok/s`. La continuación desde `/kaggle/input/` no se repitió aquí: se probó en `EXP-17-MOTOR-KAGGLE-001`.
 - **Artefactos:** `experiments/EXP-17-BENCH-50M-GPU/` (`ensayo_b3_kaggle.ipynb`, `resultados_b3.json`, `experimentos/`). Los checkpoints, los datos y el log no se suben.
+
+---
+
+## Ficha Detallada: `EXP-18-BENCH-V1-SMALL` (Línea base en el benchmark `v1`, objetivo 3)
+
+- **Entorno:** laptop con Intel Core i5-8250U, 4 hilos, Windows, Python `3.11.18`, PyTorch `2.9.1+cpu`. Commit `a59e728` sin cambios sin confirmar, semillas `42`, `43` y `44`.
+- **Método:** `scripts/run_benchmark.py run` con `configs/eval/benchmark_v1.yaml` (huella `3477e958...`), generación de la aplicación y sin Mini-RAG. Los dos ejes en la misma corrida: primero rendimiento y después calidad.
+
+| Medida | Resultado |
+| :--- | :--- |
+| Aciertos, 150 casos puntuados | `30.7 %` (margen `23.8 %` a `38.5 %`) |
+| Casos históricos / nuevos | `54.3 %` (70) / `10.0 %` (80) |
+| Español / inglés | `28.4 %` / `32.9 %` |
+| Seguimiento de instrucciones | `3.3 %` (40 casos) |
+| Memoria de la conversación | `19.2 %` (26 casos) |
+| Elección entre opciones | `68.3 %` en 60 casos (azar `50.4 %`) |
+| Idioma correcto / bucles | `96.3 %` / `1.3 %` |
+| Velocidad (128 / 384 tokens de entrada) | `126.9` / `112.3 tok/s`; primer token `27.2` / `74.5 ms` |
+| RAM máxima | `314.9 MB` |
+
+- **Coherencia:** en los casos históricos coincide con `EXP-15-EVAL-V1_1-FINAL` sin Mini-RAG (hechos `13.3 %`, lectura `90.0 %`, abstención `50.0 %`).
+- **Límites:** sin perplejidad ni bits por byte, porque los `test_*.bin` no están en este equipo. El procesador marcó `27 %` de uso justo antes del eje A. Faltan la revisión humana y la aprobación del criterio de comparación.
+- **Artefactos:** `experiments/EXP-18-BENCH-V1-SMALL/` (`benchmark.json`, `summary.md`, `replies.jsonl`, `review.csv`) e informe `Documentacion/05_Evaluacion/REPORTE_EVALUACION_BENCHMARK_V1.md`.
