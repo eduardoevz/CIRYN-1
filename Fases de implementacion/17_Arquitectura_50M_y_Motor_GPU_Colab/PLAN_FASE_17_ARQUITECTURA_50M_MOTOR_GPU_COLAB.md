@@ -1,7 +1,7 @@
 # PLAN DE IMPLEMENTACIÓN — FASE 17: ARQUITECTURA `CIRYN-1-Base-50M` Y MOTOR GPU (SOLO `2× T4` KAGGLE / CPU FP32 LOCAL)
 ## CIRYN-1 Hito 2 (`CIRYN-1-Base-50M` / `v0.2` en rama `features`) — `Fases de implementacion/17_Arquitectura_50M_y_Motor_GPU_Colab/`
 
-- **Estado:** **Aprobado por el equipo el 2026-12-19 (acuerdos cerrados `#1 A`, `#2 C`, `#4 A`, `#5 B`, `#7 A`, `#12 B`, `#15 A`, `#16 A`, `#17 A` — Reglas 3, 5 y 20)**
+- **Estado:** **Aprobado por el equipo el 2026-12-19 (acuerdos cerrados `#1 A`, `#2 C`, `#4 A`, `#5 B`, `#7 A`, `#12 B`, `#15 A`, `#16 A`, `#17 A` — Reglas 3, 5 y 20)** · **Fase cerrada el 2026-12-20** (`INFORME_CIERRE_FASE_17.md`)
 - **Referencia arquitectónica:** [ANEXO_HITO_2_ESCALADO_50M_COLAB.md](../00_Plan_Maestro/ANEXO_HITO_2_ESCALADO_50M_COLAB.md), `ADR-011` y `ADR-012` ([ADRS_HITO_2_50M_COLAB.md](../../Documentacion/08_Decisiones_Tecnicas/ADRS_HITO_2_50M_COLAB.md))
 - **Responsable principal:** Hernán *(en paralelo con Fase 18 de Owen; apoyo de Francisco en pruebas multi-OS)*
 - **Hallazgos cubiertos:** `Lim 9`, `L-07` (arquitectura), `L-08`, `L-13`, `G-01`, `G-07` (muestreo secuencial y rank-aware DDP).
@@ -85,7 +85,7 @@ Diseño estrictamente portable y retrocompatible: todas las configuraciones de `
 3. Operación verificada en **solo `2× T4` DDP (`#17 A`)** en Kaggle + compatibilidad CPU FP32 en local, con **mezcla en línea por secuencia (`#5 B`)**, muestreo `rank`-aware sin duplicación de ventanas y **sin máscara de documento (`#7 A`)**.
 4. Prueba previa en Kaggle antes de A1/B1 (`#1 A`), ensayo B3 corto de 1–2 h (`#12 B`), reanudación `--resume` desde directorio de solo lectura (`/kaggle/input/<output-previo>/`) con rotación automática (`keep_last_k = 2..3` + `best/`) `< 20 GB` en `/kaggle/working`, y verificación del flujo de respaldo triple (**Kaggle + Google Drive + Hugging Face privado**, `#2 C`).
 5. `100 %` pruebas `pytest`, `ruff`, `mypy` y CI verdes.
-6. Umbrales definitivos de `tok/s` mínimo, `micro_batch_size` y margen de VRAM pico en T4: **`[Pendiente de investigación — Owen y Hernán]`** *(se fijan con evidencia real de `EXP-17-BENCH-50M-GPU`)*.
+6. Umbrales definitivos en T4, aprobados por el equipo el 2026-12-20 con la evidencia de `EXP-17-BENCH-50M-GPU`: **`micro_batch_size = 16` por GPU, al menos `36,000 tok/s` con evaluaciones y guardados, y al menos `1.5 GB` de VRAM libres por GPU**.
 
 ## 15. Riesgos
 - **R17.1 (OOM en 16 GB VRAM de T4):** A `T = 1024` y `50.68M` parámetros, un `micro_batch_size` excesivo puede agotar los 16 GB VRAM (especialmente en las activaciones de `lm_head` `[B, T, 16384]`).

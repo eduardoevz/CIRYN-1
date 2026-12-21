@@ -114,3 +114,56 @@ Cada conversación se serializa con los tokens especiales congelados de `CIRYN-T
 | Monitoreo anti-olvido (`val_es/en.bin`, `128` bl.) | Cada `0.5` épocas (`max_drift <= 0.35` nats) | Cada `0.5` épocas (`max_drift <= 0.35` nats) |
 | Resultado medido (`val_sft_mean` / `drift` vs Alpha) | **`3.2567`** / `+0.2640` nats (`2.09 h`, `1,589.6 MB` RSS) | **`3.3139`** / **`+0.2599` nats** (`-0.0041` vs Stage-1; `49 min`, `1,441.5 MB` RSS) |
 | Release exportado | `CIRYN-1-small-v0.6.0-sft` (`ff43339c...`) | **`CIRYN-1-small-v0.6.1-sft`** (`12b864fa...`, **GANADOR Fase 08**) |
+
+---
+
+## 7. Preentrenamiento de `CIRYN-1-Base-50M` en GPU (Hito 2, Fase 17)
+
+Perfil `configs/train/pretrain_base_50m_gpu.yaml` con `configs/model/base_50m.yaml` (`ADR-011`, `ADR-012`). Se lanza con `torchrun` y `scripts/train.py`; el comando y los pasos en Kaggle están en la sección 11 de `MANUAL_ENTRENAMIENTO.md`. Los perfiles de CPU de las secciones 4 y 5 no cambian.
+
+### 7.1. Precisión, paralelismo y datos
+- **Hardware:** solo 2× NVIDIA T4 en Kaggle (acuerdo 17), un proceso por GPU con DDP (`nccl`). En CPU se mantiene FP32 para pruebas e inferencia.
+- **FP16 con `GradScaler` (acuerdo 4):** `autocast` en el forward y orden fijo `scale(loss / accum).backward()` → `unscale_` → `clip_grad_norm_(1.0)` → `step` → `update`. Si la escala baja, el paso cuenta como saltado; tras `20` pasos saltados seguidos el entrenamiento se detiene. `RMSNorm` calcula en FP32.
+- **Acumulación:** `grad_accum_steps` se calcula a partir de `target_effective_batch_tokens` y del número de GPU. Durante los micro-pasos intermedios no se sincronizan gradientes (`no_sync`).
+- **Muestreo (`sampler_mode: sequential_epoch`, mezcla por secuencia, acuerdo 5):** ventanas de `1,024` tokens sin solapamiento, barajadas en cada época con la semilla `[seed, época]` y repartidas entre GPU sin repetirse. El cursor y la época se guardan en el checkpoint. No hay máscara de documento (acuerdo 7).
+- **Checkpoints `ciryn_ckpt_v2`:** añaden el estado del `GradScaler`, el del muestreo, los pasos saltados y el RNG de CUDA de cada GPU. Solo escribe la GPU 0. `--resume` acepta una carpeta de solo lectura (`/kaggle/input/...`) y escribe en otra. Los checkpoints `v1` se siguen leyendo.
+
+### 7.2. Receta (decisión del equipo, 2026-12-20)
+
+| Parámetro | Valor | Origen |
+| :--- | :---: | :--- |
+| Contexto ($T$) | `1,024` | Acuerdo 16 |
+| Lote por GPU × GPU × acumulación | `16 × 2 × 2` | Medido en Kaggle (`EXP-17-PREVIA-KAGGLE-001`: cabe hasta `22` en FP16) |
+| Tokens por paso | `65,536` | `target_effective_batch_tokens` |
+| `max_steps` | `15,259` (`1,000,013,824` tokens) | Equipo: `1,000M` tokens de entrenamiento, aparte de validación y prueba |
+| `warmup_steps` | `763` (`5 %`) | Equipo |
+| `lr_max` → `lr_min` | `6.0e-4` → `6.0e-5` (coseno) | Equipo |
+| AdamW | $\beta$ `(0.9, 0.95)`, `eps 1e-8`, `weight_decay 0.1`, `grad_clip 1.0` | Igual que la sección 2 |
+| Evaluación y checkpoint | Cada `250` pasos, `24` lotes por idioma, `keep_last_k = 2` + `best/` | Límite de `20 GB` en `/kaggle/working` |
+| Sesión | `max_session_minutes = 690` | `30` min de margen antes de las `12 h` de Kaggle |
+
+Cuando exista el `train.bin` de `dataset_v2`, `max_steps` pasará a ser sus tokens de entrenamiento divididos entre `65,536` (`meta.json` → `splits.train.tokens`) y `warmup_steps`, el `5 %` de ese valor (acuerdo 6). Los hitos de guardado (`milestone_steps`) siguen pendientes (`T19.1.1`).
+
+### 7.3. Resultados medidos (`EXP-17-BENCH-50M-GPU`) **[HECHO MEDIDO]**
+Ensayo B3 de 75 minutos con esta receta sin cambios y textos del repositorio:
+
+| Métrica | Valor |
+| :--- | :---: |
+| Velocidad sostenida | `40,371 tok/s` (tramos de 10 min entre `40,030` y `40,564`) |
+| Velocidad con evaluaciones y guardados | `39,433 tok/s` |
+| Pasos saltados / NaN | `0` / `0` |
+| Memoria por GPU (máx. reservada) | `12.6 GB` de `14.56 GB` |
+| RAM por proceso | `1.72 GB` |
+| Checkpoint completo | `580.07 MB`, `2.2`–`2.5 s` |
+| Disco máximo | `2.3 GB` de `20 GB` |
+
+**Estimado, no medido:** a `39,433 tok/s`, la receta completa tardaría unas `7.0 h`, dentro de una sola sesión de Kaggle. Las pérdidas del ensayo no indican calidad, porque los textos se repitieron `182` veces.
+
+### 7.4. Umbrales del criterio 6 del plan
+Aprobados por el equipo el 2026-12-20, con los datos de `EXP-17-BENCH-50M-GPU`:
+
+- **Lote:** `16` por GPU.
+- **Velocidad mínima:** `36,000 tok/s`, contando evaluaciones y guardados.
+- **VRAM:** al menos `1.5 GB` libres por GPU.
+
+El entrenador no los comprueba por sí solo; se miran en `metrics.jsonl`.

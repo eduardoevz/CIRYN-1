@@ -47,6 +47,9 @@ Conteo exacto verificado al entero tanto por fórmula (`ModelConfig.expected_par
 | **`small_10m.yaml` (Objetivo CPU)** | **8** | **256** | **4 / 4 (MHA)** | **704** | **512** | **16,384** | **`10,621,184`** | **`6,426,880`** | **~`42.5 MB`** |
 | `plus_19m.yaml` | 8 | 384 | 6 / 2 (GQA 3:1) | 1,024 | 512 | 16,384 | **`18,880,896`** | `12,589,440` | ~`75.5 MB` |
 | `exp_42m.yaml` | 12 | 512 | 8 / 2 (GQA 4:1) | 1,408 | 1,024 | 16,384 | **`42,217,984`** | `33,829,376` | ~`168.9 MB` |
+| **`base_50m.yaml` (Hito 2, GPU, `ADR-011`)** | **15** | **512** | **8 / 2 (GQA 4:1)** | **1,408** | **1,024** | **16,384** | **`50,675,200`** | **`42,286,592`** | **`202.7 MB`** (medido) |
+
+`CIRYN-1-Base-50M` se añadió en la Fase 17, sin máscara de documento (acuerdo 7). `tests/test_model.py` comprueba su conteo, la causalidad y la caché KV con el contexto completo de `1,024` tokens. En Kaggle, con 2× T4 y FP16, entrena a `40,371 tok/s` y su checkpoint completo ocupa `580.07 MB` (`EXP-17-BENCH-50M-GPU`); genera los mismos tokens en GPU que en CPU.
 
 ---
 
