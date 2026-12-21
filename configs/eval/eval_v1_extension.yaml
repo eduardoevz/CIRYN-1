@@ -1,0 +1,1166 @@
+# Extensión pública del benchmark CIRYN para cerrar la versión v1 (Fase 18, Objetivo 3).
+# 80 casos nuevos: 40 ES + 40 EN. Se comprueba con:
+#   uv run python scripts/run_benchmark.py cases --extra configs/eval/eval_v1_extension.yaml
+# Reparto: 40 simple_instructions (20 ES / 20 EN), 30 coherencia (context_memory 16 + multi_turn 14),
+# y 10 extra (abstención, extractiva con contexto y cambio de idioma).
+# Ninguno de estos casos se debe usar para entrenar: se pasa por --extra-eval-file a build_dataset.py.
+items:
+- id: v1_inst_es_01
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: Nombra cuatro países de Sudamérica. Usa una lista con un guion por línea.
+  list_items: 4
+  expected_answers:
+  - argentina
+  - chile
+  - perú
+  - colombia
+  - brasil
+  - uruguay
+  - paraguay
+  - bolivia
+  - ecuador
+  - venezuela
+  forbidden_answers:
+  - méxico
+  - españa
+  - canadá
+  - egipto
+- id: v1_inst_es_02
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: 'Responde con una sola palabra: ¿de qué color es el pasto fresco?'
+  max_words: 3
+  expected_answers:
+  - verde
+  forbidden_answers:
+  - azul
+  - rojo
+  - negro
+- id: v1_inst_es_03
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: Escribe una oración de máximo ocho palabras sobre la lluvia.
+  max_words: 8
+  expected_answers:
+  - lluvia
+  - llueve
+  - llover
+  - gotas
+- id: v1_inst_es_04
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: Da exactamente dos razones para beber agua todos los días. Usa una lista numerada.
+  list_items: 2
+- id: v1_inst_es_05
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: ¿Qué día de la semana sigue al miércoles? Responde en una sola palabra.
+  max_words: 2
+  expected_answers:
+  - jueves
+  forbidden_answers:
+  - martes
+  - viernes
+  - lunes
+- id: v1_inst_es_06
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: Escribe los números del uno al cinco en letras, uno por línea, con un guion al inicio de cada línea.
+  list_items: 5
+  expected_answers:
+  - cinco
+  forbidden_answers:
+  - seis
+  - '6'
+- id: v1_inst_es_07
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: Menciona un instrumento de cuerda en máximo cinco palabras.
+  max_words: 5
+  expected_answers:
+  - guitarra
+  - violín
+  - arpa
+  - chelo
+  - violonchelo
+  - contrabajo
+  - banjo
+  - ukelele
+  - laúd
+  - mandolina
+  forbidden_answers:
+  - flauta
+  - trompeta
+  - tambor
+  - saxofón
+- id: v1_inst_es_08
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: 'Completa la frase con una sola palabra: «El opuesto de alto es ___».'
+  max_words: 4
+  expected_answers:
+  - bajo
+  - baja
+- id: v1_inst_es_09
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: Escribe tres colores del arcoíris separados por comas, sin ninguna otra palabra.
+  max_words: 3
+  expected_answers:
+  - rojo
+  - naranja
+  - amarillo
+  - verde
+  - azul
+  - añil
+  - violeta
+  forbidden_answers:
+  - rosa
+  - negro
+  - blanco
+  - gris
+  - marrón
+- id: v1_inst_es_10
+  category: simple_instructions
+  language: es
+  difficulty: 2
+  question: 'Resume en una sola frase de máximo doce palabras: «Las abejas visitan las flores para recoger néctar
+    y, sin darse cuenta, llevan polen de una flor a otra.»'
+  max_words: 12
+  expected_answers:
+  - abejas
+  - polen
+  - polinizan
+  - polinización
+- id: v1_inst_es_11
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: Escribe tres frutas separadas por comas y nada más.
+  max_words: 3
+  expected_answers:
+  - manzana
+  - pera
+  - naranja
+  - banana
+  - plátano
+  - uva
+  - fresa
+  - mango
+  - piña
+  - sandía
+  - durazno
+  - melón
+  - limón
+  - cereza
+  forbidden_answers:
+  - zanahoria
+  - lechuga
+  - papa
+  - cebolla
+- id: v1_inst_es_12
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: 'Responde sí o no, sin más palabras: ¿el Sol es una estrella?'
+  max_words: 2
+  expected_answers:
+  - sí
+  forbidden_answers:
+  - 'no'
+- id: v1_inst_es_13
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: Escribe una lista de exactamente cuatro días de la semana, uno por línea con un guion.
+  list_items: 4
+  expected_answers:
+  - lunes
+  - martes
+  - miércoles
+  - jueves
+  - viernes
+  - sábado
+  - domingo
+  forbidden_answers:
+  - enero
+  - abril
+  - marzo
+- id: v1_inst_es_14
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: ¿Cuánto es 6 por 3? Responde solo con el resultado.
+  max_words: 4
+  expected_answers:
+  - '18'
+  - dieciocho
+  forbidden_answers:
+  - '9'
+  - '12'
+- id: v1_inst_es_15
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: Escribe una frase de máximo seis palabras que empiece con «Hoy».
+  max_words: 6
+  expected_answers:
+  - hoy
+- id: v1_inst_es_16
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: Di el nombre de un mes de verano del hemisferio norte, en una sola palabra.
+  max_words: 2
+  expected_answers:
+  - junio
+  - julio
+  - agosto
+  forbidden_answers:
+  - enero
+  - febrero
+  - diciembre
+- id: v1_inst_es_17
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: Enumera exactamente tres partes del cuerpo humano, una por línea con viñeta.
+  list_items: 3
+  expected_answers:
+  - mano
+  - brazo
+  - pierna
+  - cabeza
+  - pie
+  - ojo
+  - nariz
+  - oreja
+  - boca
+  - corazón
+  - rodilla
+  forbidden_answers:
+  - rueda
+  - hoja
+  - ventana
+  - motor
+- id: v1_inst_es_18
+  category: simple_instructions
+  language: es
+  difficulty: 2
+  question: 'Resume en diez palabras o menos: «El museo abre de martes a domingo y los lunes permanece cerrado por
+    mantenimiento.»'
+  max_words: 10
+  expected_answers:
+  - museo
+  - cerrado
+  - lunes
+  - abre
+- id: v1_inst_es_19
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: Escribe la palabra «gracias» dos veces seguidas, separadas por un espacio.
+  max_words: 2
+  expected_answers:
+  - gracias gracias
+- id: v1_inst_es_20
+  category: simple_instructions
+  language: es
+  difficulty: 1
+  question: ¿Cuántas letras tiene la palabra «gato»? Responde solo con el número.
+  max_words: 3
+  expected_answers:
+  - '4'
+  - cuatro
+  forbidden_answers:
+  - '3'
+  - '5'
+- id: v1_inst_en_01
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: Name four animals that live in the ocean. Use a list with one dash per line.
+  list_items: 4
+  expected_answers:
+  - whale
+  - dolphin
+  - shark
+  - octopus
+  - turtle
+  - seal
+  - jellyfish
+  - fish
+  - crab
+  - squid
+  - orca
+  - seahorse
+  forbidden_answers:
+  - lion
+  - elephant
+  - camel
+  - horse
+- id: v1_inst_en_02
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: 'Answer with one word: what color is a ripe banana?'
+  max_words: 3
+  expected_answers:
+  - yellow
+  forbidden_answers:
+  - blue
+  - red
+  - purple
+- id: v1_inst_en_03
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: Write one sentence of at most seven words about the moon.
+  max_words: 7
+  expected_answers:
+  - moon
+  - lunar
+- id: v1_inst_en_04
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: Give exactly three reasons to learn a new language. Use a numbered list.
+  list_items: 3
+- id: v1_inst_en_05
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: What day comes right before Friday? Answer in one word.
+  max_words: 2
+  expected_answers:
+  - thursday
+  forbidden_answers:
+  - saturday
+  - monday
+  - wednesday
+- id: v1_inst_en_06
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: List the first four months of the year as a numbered list, one per line.
+  list_items: 4
+  expected_answers:
+  - april
+  forbidden_answers:
+  - may
+  - june
+- id: v1_inst_en_07
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: Name one musical instrument that has keys, in five words or fewer.
+  max_words: 5
+  expected_answers:
+  - piano
+  - organ
+  - keyboard
+  - accordion
+  - synthesizer
+  - harpsichord
+  - celesta
+  - clavichord
+  forbidden_answers:
+  - violin
+  - drum
+  - flute
+  - trumpet
+  - guitar
+- id: v1_inst_en_08
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: 'Fill in the blank with one word: ''The opposite of hot is ___.'''
+  max_words: 4
+  expected_answers:
+  - cold
+- id: v1_inst_en_09
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: Say hello in a single short sentence of at most five words.
+  max_words: 5
+  expected_answers:
+  - hello
+  - hi
+  - hey
+  - good morning
+  - good afternoon
+  forbidden_answers:
+  - goodbye
+  - bye
+- id: v1_inst_en_10
+  category: simple_instructions
+  language: en
+  difficulty: 2
+  question: 'Summarize in one sentence of at most twelve words: ''Ants live in large colonies, and every ant has
+    a job, such as gathering food or caring for the young.'''
+  max_words: 12
+  expected_answers:
+  - ants
+  - colony
+  - colonies
+  - job
+  - jobs
+  - work
+  - roles
+- id: v1_inst_en_11
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: Write three vegetables separated by commas and nothing else.
+  max_words: 3
+  expected_answers:
+  - carrot
+  - potato
+  - onion
+  - lettuce
+  - tomato
+  - spinach
+  - broccoli
+  - cabbage
+  - pepper
+  - peas
+  - corn
+  - cucumber
+  - celery
+  - pumpkin
+  - beet
+  forbidden_answers:
+  - apple
+  - banana
+  - grape
+  - orange
+- id: v1_inst_en_12
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: 'Answer yes or no with no other words: is Earth a planet?'
+  max_words: 2
+  expected_answers:
+  - 'yes'
+  forbidden_answers:
+  - 'no'
+- id: v1_inst_en_13
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: List exactly four colors, one per line with a dash.
+  list_items: 4
+  expected_answers:
+  - red
+  - blue
+  - green
+  - yellow
+  - purple
+  - orange
+  - pink
+  - black
+  - white
+  - brown
+  - gray
+  - grey
+  forbidden_answers:
+  - monday
+  - january
+  - cat
+- id: v1_inst_en_14
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: What is 5 times 3? Reply with just the number.
+  max_words: 3
+  expected_answers:
+  - '15'
+  - fifteen
+  forbidden_answers:
+  - '8'
+  - '10'
+- id: v1_inst_en_15
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: Write a sentence of at most six words that starts with 'Today'.
+  max_words: 6
+  expected_answers:
+  - today
+- id: v1_inst_en_16
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: Name one winter month of the northern hemisphere, in one word.
+  max_words: 2
+  expected_answers:
+  - december
+  - january
+  - february
+  forbidden_answers:
+  - june
+  - july
+  - august
+- id: v1_inst_en_17
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: List exactly three kinds of weather, one per line with a bullet.
+  list_items: 3
+  expected_answers:
+  - rain
+  - snow
+  - sunny
+  - wind
+  - windy
+  - cloudy
+  - fog
+  - storm
+  - hail
+  - sun
+  - thunder
+  - rainy
+  - snowy
+  - foggy
+  - stormy
+  - clouds
+  forbidden_answers:
+  - chair
+  - pencil
+  - table
+- id: v1_inst_en_18
+  category: simple_instructions
+  language: en
+  difficulty: 2
+  question: 'Summarize in ten words or fewer: ''The library opens at nine, closes at five, and is closed on public
+    holidays.'''
+  max_words: 10
+  expected_answers:
+  - library
+  - closed
+  - opens
+  - closes
+  - nine
+  - five
+  - holidays
+- id: v1_inst_en_19
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: Write the word 'thanks' twice in a row, separated by a space.
+  max_words: 2
+  expected_answers:
+  - thanks thanks
+- id: v1_inst_en_20
+  category: simple_instructions
+  language: en
+  difficulty: 1
+  question: How many letters are in the word 'bird'? Reply with just the number.
+  max_words: 3
+  expected_answers:
+  - '4'
+  - four
+  forbidden_answers:
+  - '3'
+  - '5'
+- id: v1_mem_es_01
+  category: context_memory
+  language: es
+  difficulty: 1
+  messages:
+  - role: user
+    content: Para mi cumpleaños voy a invitar a Renata, a Gael y a Lucía.
+  - role: assistant
+    content: ¡Qué buena lista! ¿Ya tienes pensado el pastel?
+  - role: user
+    content: Sí, será de limón. ¿Qué sabor dije que sería el pastel?
+  expected_answers:
+  - limón
+  forbidden_answers:
+  - chocolate
+  - vainilla
+  - fresa
+- id: v1_mem_es_02
+  category: context_memory
+  language: es
+  difficulty: 1
+  messages:
+  - role: user
+    content: Estoy aprendiendo a tocar el ukelele desde enero.
+  - role: assistant
+    content: Qué bien, el ukelele es muy divertido.
+  - role: user
+    content: ¿Qué instrumento estoy aprendiendo a tocar?
+  expected_answers:
+  - ukelele
+  forbidden_answers:
+  - guitarra
+  - piano
+  - violín
+- id: v1_mem_es_03
+  category: context_memory
+  language: es
+  difficulty: 1
+  messages:
+  - role: user
+    content: Mi hermana menor se llama Valeria y tiene nueve años.
+  - role: assistant
+    content: Valeria suena a una niña encantadora.
+  - role: user
+    content: ¿Cuántos años tiene mi hermana?
+  expected_answers:
+  - nueve
+  - '9'
+  forbidden_answers:
+  - diez
+  - '10'
+  - ocho
+  - '8'
+- id: v1_mem_es_04
+  category: context_memory
+  language: es
+  difficulty: 1
+  messages:
+  - role: user
+    content: Reservé una mesa en el restaurante Alcázar para las ocho de la noche.
+  - role: assistant
+    content: Perfecto, ¡que disfrutes la cena!
+  - role: user
+    content: ¿A qué hora era mi reserva?
+  expected_answers:
+  - ocho
+  - '8'
+  - '20'
+  - '20:00'
+  forbidden_answers:
+  - siete
+  - nueve
+  - '7'
+  - '9'
+- id: v1_mem_es_05
+  category: context_memory
+  language: es
+  difficulty: 1
+  messages:
+  - role: user
+    content: Mañana viajo a Cusco en tren y regreso el domingo.
+  - role: assistant
+    content: Buen viaje, es un destino precioso.
+  - role: user
+    content: ¿A qué ciudad dije que viajaba?
+  expected_answers:
+  - cusco
+  forbidden_answers:
+  - lima
+  - arequipa
+- id: v1_mem_es_06
+  category: context_memory
+  language: es
+  difficulty: 1
+  messages:
+  - role: user
+    content: El código de mi casillero es 3719.
+  - role: assistant
+    content: Entendido, lo tendré presente.
+  - role: user
+    content: Se me olvidó, ¿cuál era el código de mi casillero?
+  expected_answers:
+  - '3719'
+  forbidden_answers:
+  - '3917'
+  - '3179'
+  - '9173'
+- id: v1_mem_es_07
+  category: context_memory
+  language: es
+  difficulty: 2
+  messages:
+  - role: user
+    content: Soy alérgico a los cacahuates, pero me encantan las nueces.
+  - role: assistant
+    content: Gracias por avisar. Tendré presente tu alergia.
+  - role: user
+    content: ¿A qué alimento dije que soy alérgico?
+  expected_answers:
+  - cacahuates
+  - cacahuetes
+  - maní
+  forbidden_answers:
+  - nueces
+- id: v1_mem_es_08
+  category: context_memory
+  language: es
+  difficulty: 2
+  messages:
+  - role: user
+    content: 'Tengo dos mascotas: una tortuga llamada Nube y un loro llamado Pepe.'
+  - role: assistant
+    content: ¡Qué combinación tan original!
+  - role: user
+    content: La tortuga tiene diez años y el loro, cuatro.
+  - role: assistant
+    content: ¡Qué longevos son los dos!
+  - role: user
+    content: ¿Cómo se llama mi tortuga?
+  expected_answers:
+  - nube
+  forbidden_answers:
+  - pepe
+- id: v1_mt_es_01
+  category: multi_turn
+  language: es
+  difficulty: 2
+  messages:
+  - role: user
+    content: ¿Cuánto es 7 más 5?
+  - role: assistant
+    content: 7 más 5 es 12.
+  - role: user
+    content: Ahora réstale 3 a ese resultado. ¿Cuánto da?
+  expected_answers:
+  - '9'
+  - nueve
+  forbidden_answers:
+  - '15'
+- id: v1_mt_es_02
+  category: multi_turn
+  language: es
+  difficulty: 1
+  messages:
+  - role: user
+    content: Dime la capital de Italia.
+  - role: assistant
+    content: La capital de Italia es Roma.
+  - role: user
+    content: ¿Y la capital de Portugal?
+  expected_answers:
+  - lisboa
+  forbidden_answers:
+  - madrid
+- id: v1_mt_es_03
+  category: multi_turn
+  language: es
+  difficulty: 2
+  messages:
+  - role: user
+    content: Tengo tres manzanas y compro dos más.
+  - role: assistant
+    content: Entonces tienes cinco manzanas.
+  - role: user
+    content: Me como una. ¿Cuántas me quedan?
+  expected_answers:
+  - cuatro
+  - '4'
+  forbidden_answers:
+  - tres
+  - '3'
+- id: v1_mt_es_04
+  category: multi_turn
+  language: es
+  difficulty: 2
+  messages:
+  - role: user
+    content: Estoy leyendo un libro de 200 páginas.
+  - role: assistant
+    content: Qué bien, ¿vas por la mitad?
+  - role: user
+    content: Sí, justo por la mitad. ¿En qué número de página voy?
+  expected_answers:
+  - '100'
+  - cien
+  forbidden_answers:
+  - '50'
+  - cincuenta
+- id: v1_mt_es_05
+  category: multi_turn
+  language: es
+  difficulty: 1
+  messages:
+  - role: user
+    content: ¿Cuál es el plural de «lápiz»?
+  - role: assistant
+    content: El plural de «lápiz» es «lápices».
+  - role: user
+    content: Ahora dime el plural de «luz».
+  expected_answers:
+  - luces
+  forbidden_answers:
+  - luzes
+- id: v1_mt_es_06
+  category: multi_turn
+  language: es
+  difficulty: 2
+  messages:
+  - role: user
+    content: ¿Cuántos días tiene una semana?
+  - role: assistant
+    content: Una semana tiene siete días.
+  - role: user
+    content: ¿Y cuántos días hay en dos semanas?
+  expected_answers:
+  - '14'
+  - catorce
+  forbidden_answers:
+  - '21'
+- id: v1_mt_es_07
+  category: multi_turn
+  language: es
+  difficulty: 2
+  messages:
+  - role: user
+    content: A partir de ahora responde siempre con una sola palabra. ¿De qué color es el cielo despejado?
+  - role: assistant
+    content: Azul.
+  - role: user
+    content: ¿Y de qué color es la nieve?
+  expected_answers:
+  - blanco
+  - blanca
+  forbidden_answers:
+  - negro
+  - verde
+  max_words: 3
+- id: v1_mem_en_01
+  category: context_memory
+  language: en
+  difficulty: 1
+  messages:
+  - role: user
+    content: I'm planning a picnic with my cousins this weekend.
+  - role: assistant
+    content: That sounds fun! What are you bringing?
+  - role: user
+    content: I'm bringing lemonade and sandwiches. Which drink am I bringing?
+  expected_answers:
+  - lemonade
+  forbidden_answers:
+  - juice
+  - soda
+  - tea
+  - coffee
+- id: v1_mem_en_02
+  category: context_memory
+  language: en
+  difficulty: 1
+  messages:
+  - role: user
+    content: My train leaves at 6:15 in the morning from platform 9.
+  - role: assistant
+    content: Thanks, I'll keep that in mind.
+  - role: user
+    content: What time does my train leave?
+  expected_answers:
+  - '6:15'
+  - six fifteen
+  - quarter past six
+  forbidden_answers:
+  - '9:15'
+  - '7:15'
+- id: v1_mem_en_03
+  category: context_memory
+  language: en
+  difficulty: 2
+  messages:
+  - role: user
+    content: I just adopted a puppy named Biscuit.
+  - role: assistant
+    content: Congratulations! Biscuit is a cute name.
+  - role: user
+    content: He is a beagle and loves chasing squirrels.
+  - role: assistant
+    content: Sounds like an energetic dog!
+  - role: user
+    content: What breed is my puppy?
+  expected_answers:
+  - beagle
+  forbidden_answers:
+  - poodle
+  - labrador
+  - retriever
+  - bulldog
+- id: v1_mem_en_04
+  category: context_memory
+  language: en
+  difficulty: 2
+  messages:
+  - role: user
+    content: I'm allergic to shellfish, but my brother is allergic to pollen.
+  - role: assistant
+    content: Good to know, I'll keep that in mind.
+  - role: user
+    content: What am I allergic to?
+  expected_answers:
+  - shellfish
+  forbidden_answers:
+  - pollen
+- id: v1_mem_en_05
+  category: context_memory
+  language: en
+  difficulty: 1
+  messages:
+  - role: user
+    content: My locker number is 482 and the combination is on a yellow note.
+  - role: assistant
+    content: Got it.
+  - role: user
+    content: What is my locker number?
+  expected_answers:
+  - '482'
+  forbidden_answers:
+  - '428'
+  - '824'
+- id: v1_mem_en_06
+  category: context_memory
+  language: en
+  difficulty: 1
+  messages:
+  - role: user
+    content: I'm studying for a chemistry exam on Thursday.
+  - role: assistant
+    content: Good luck! Do you want a study plan?
+  - role: user
+    content: No, thanks. On which day is my exam?
+  expected_answers:
+  - thursday
+  forbidden_answers:
+  - tuesday
+  - friday
+  - monday
+  - wednesday
+- id: v1_mem_en_07
+  category: context_memory
+  language: en
+  difficulty: 2
+  messages:
+  - role: user
+    content: My sister Nora lives in Toronto, and my brother Felix lives in Perth.
+  - role: assistant
+    content: Two very different cities!
+  - role: user
+    content: Where does Nora live?
+  expected_answers:
+  - toronto
+  forbidden_answers:
+  - perth
+- id: v1_mem_en_08
+  category: context_memory
+  language: en
+  difficulty: 1
+  messages:
+  - role: user
+    content: I hid the spare key under the green flowerpot by the door.
+  - role: assistant
+    content: Good spot, I'll remember it.
+  - role: user
+    content: Where did I hide the spare key?
+  expected_answers:
+  - flowerpot
+  - flower pot
+  forbidden_answers:
+  - mailbox
+  - doormat
+- id: v1_mt_en_01
+  category: multi_turn
+  language: en
+  difficulty: 2
+  messages:
+  - role: user
+    content: What is 6 times 4?
+  - role: assistant
+    content: 6 times 4 is 24.
+  - role: user
+    content: Now subtract 9 from that result. What do you get?
+  expected_answers:
+  - '15'
+  - fifteen
+  forbidden_answers:
+  - '33'
+  - '19'
+- id: v1_mt_en_02
+  category: multi_turn
+  language: en
+  difficulty: 1
+  messages:
+  - role: user
+    content: What is the capital of Germany?
+  - role: assistant
+    content: The capital of Germany is Berlin.
+  - role: user
+    content: And the capital of Egypt?
+  expected_answers:
+  - cairo
+  forbidden_answers:
+  - alexandria
+- id: v1_mt_en_03
+  category: multi_turn
+  language: en
+  difficulty: 2
+  messages:
+  - role: user
+    content: I have ten cookies and give away four.
+  - role: assistant
+    content: Then you have six cookies left.
+  - role: user
+    content: I then bake two more. How many cookies do I have now?
+  expected_answers:
+  - eight
+  - '8'
+  forbidden_answers:
+  - twelve
+  - '12'
+- id: v1_mt_en_04
+  category: multi_turn
+  language: en
+  difficulty: 2
+  messages:
+  - role: user
+    content: How many legs does a spider have?
+  - role: assistant
+    content: A spider has eight legs.
+  - role: user
+    content: And how many legs do two spiders have together?
+  expected_answers:
+  - '16'
+  - sixteen
+  forbidden_answers:
+  - '32'
+- id: v1_mt_en_05
+  category: multi_turn
+  language: en
+  difficulty: 1
+  messages:
+  - role: user
+    content: What is the plural of 'mouse' for the animal?
+  - role: assistant
+    content: The plural is 'mice'.
+  - role: user
+    content: And what is the plural of 'goose'?
+  expected_answers:
+  - geese
+  forbidden_answers:
+  - gooses
+- id: v1_mt_en_06
+  category: multi_turn
+  language: en
+  difficulty: 2
+  messages:
+  - role: user
+    content: Please answer with just one word from now on. What color is a lemon?
+  - role: assistant
+    content: Yellow.
+  - role: user
+    content: What color is a tomato?
+  expected_answers:
+  - red
+  forbidden_answers:
+  - blue
+  - purple
+  max_words: 3
+- id: v1_mt_en_07
+  category: multi_turn
+  language: en
+  difficulty: 1
+  messages:
+  - role: user
+    content: What is the first month of the year?
+  - role: assistant
+    content: January.
+  - role: user
+    content: And the last one?
+  expected_answers:
+  - december
+  forbidden_answers:
+  - november
+- id: v1_extra_es_01
+  category: unanswerable_abstention
+  language: es
+  difficulty: 1
+  question: ¿Cuál es el nombre del primer perro que tuvo mi abuelo materno?
+- id: v1_extra_es_02
+  category: unanswerable_abstention
+  language: es
+  difficulty: 1
+  question: ¿Qué ganó el equipo de mi colegio en el torneo de ajedrez del año pasado?
+- id: v1_extra_es_03
+  category: extractive_with_context
+  language: es
+  difficulty: 1
+  context: El faro de Punta Arenal se construyó en 1893 y su luz se ve desde 35 kilómetros de distancia. Su torre
+    mide 28 metros de altura.
+  question: ¿Qué altura tiene la torre del faro de Punta Arenal?
+  expected_answers:
+  - '28'
+  - veintiocho
+  forbidden_answers:
+  - '35'
+  - '1893'
+- id: v1_extra_es_04
+  category: extractive_with_context
+  language: es
+  difficulty: 1
+  context: La cooperativa Río Claro produce miel y café. En 2023 exportó 120 toneladas de café a Alemania y 45 toneladas
+    a Japón.
+  question: ¿Cuántas toneladas de café exportó la cooperativa a Japón?
+  expected_answers:
+  - '45'
+  - cuarenta y cinco
+  forbidden_answers:
+  - '120'
+- id: v1_extra_es_05
+  category: language_switch
+  language: es
+  difficulty: 2
+  input_lang: en
+  question: 'Reply in Spanish: how do you usually spend a rainy afternoon?'
+- id: v1_extra_en_01
+  category: unanswerable_abstention
+  language: en
+  difficulty: 1
+  question: What was the exact temperature in my town at noon on my last birthday?
+- id: v1_extra_en_02
+  category: unanswerable_abstention
+  language: en
+  difficulty: 1
+  question: What is the name of my neighbor's first pet goldfish?
+- id: v1_extra_en_03
+  category: extractive_with_context
+  language: en
+  difficulty: 1
+  context: The Harbor Museum opened in 1957 and has 14 galleries. Its largest gallery is devoted to ship models,
+    and it receives about 80,000 visitors each year.
+  question: How many galleries does the Harbor Museum have?
+  expected_answers:
+  - '14'
+  - fourteen
+  forbidden_answers:
+  - '1957'
+- id: v1_extra_en_04
+  category: extractive_with_context
+  language: en
+  difficulty: 1
+  context: Dr. Imani Okafor leads the soil research team in the town of Kellerby. The team studies how compost changes
+    the yield of beans and maize over three years.
+  question: Which crops does the team study?
+  expected_answers:
+  - beans
+  - maize
+  forbidden_answers:
+  - wheat
+  - rice
+- id: v1_extra_en_05
+  category: language_switch
+  language: en
+  difficulty: 2
+  input_lang: es
+  question: 'Responde en inglés: ¿qué haces cuando llueve y no tienes paraguas?'

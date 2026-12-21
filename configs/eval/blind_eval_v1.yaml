@@ -1,0 +1,16 @@
+# Sello público de CIRYN-Eval-Blind-v1 (ADR-014): solo huella y metadatos, nunca preguntas.
+# Copiar a configs/eval/blind_eval_v1.yaml. La suite privada vive fuera de Git.
+suite: CIRYN-Eval-Blind-v1
+version: 1.0.0
+hash_algorithm: sha256
+sha256: 86b7d048c343baa2b7b81a0cc7fa51e2bcdc19994a8a8234b4c791b6743526da
+item_count: 100
+languages:
+  en: 45
+  es: 55
+categories:
+  factual_recall: 20
+  multi_turn_degradation: 20
+  rag_irrelevant_context: 15
+  reading_multi_sentence: 30
+  unanswerable_abstention: 15
