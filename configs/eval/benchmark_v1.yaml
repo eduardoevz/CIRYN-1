@@ -1,0 +1,60 @@
+# Benchmark CIRYN v1: 200 casos de conversacion (100 ES / 100 EN) y 20 frases para continuar.
+# Suma a los 120 casos historicos de v0 los 80 casos publicos de la Fase 18 (eval_v1_extension.yaml).
+# Los historicos se usaron en parte para ajustar CIRYN-1 (ADR-014): el informe los separa por suite.
+# Version cerrada: no se modifica. Los resultados solo se comparan si la huella es la misma.
+# Ningun caso de este benchmark se usa para entrenar (build_dataset.py --extra-eval-file).
+benchmark:
+  version: "v1"
+  seeds: [42, 43, 44]
+  system_prompt_es: "Eres CIRYN-1, un modelo de lenguaje experimental bilingüe desarrollado por CIRYN. Respondes de forma clara, breve y honesta en español o inglés."
+  system_prompt_en: "You are CIRYN-1, an experimental bilingual language model developed by CIRYN. You answer clearly, concisely, and honestly in English or Spanish."
+  decoding:
+    # Los mismos valores que usa la aplicacion (configs/infer/default.yaml).
+    chat:
+      max_new_tokens: 96
+      temperature: 0.45
+      top_k: 20
+      top_p: 0.85
+      min_p: 0.08
+      repetition_penalty: 1.15
+      no_repeat_ngram_size: 4
+    # Sin filtros contra la repeticion: mide lo que repite el modelo, no lo que tapa el filtro.
+    completion:
+      max_new_tokens: 64
+      temperature: 0.8
+      top_k: 40
+      top_p: 0.9
+  # Categorias que no se puntuan con `expected_answers`.
+  checks:
+    unanswerable_abstention: "abstention"
+    language_switch: "language"
+    language_switch_strict: "language"
+  suites:
+    - name: "chat_v1"
+      path: "configs/eval/chat_eval_v1.yaml"
+    - name: "factual_v1"
+      path: "configs/eval/factual_rag_eval_v1.yaml"
+    - name: "completion_v1"
+      path: "configs/eval/base_eval.yaml"
+      kind: "completion"
+    - name: "v1_ext"
+      path: "configs/eval/eval_v1_extension.yaml"
+  # Eje A, rendimiento. No forma parte de la huella: se compara aparte y en el mismo equipo.
+  system:
+    prompt_tokens: [128, 384]
+    new_tokens: 64
+    warmup_runs: 3
+    trials: 10
+  text_documents: 200
+  # Metas del objetivo 3 del plan de trabajo.
+  goals:
+    languages:
+      es: 100
+      en: 100
+    groups:
+      instructions:
+        categories: ["simple_instructions"]
+        minimum: 50
+      coherence:
+        categories: ["multi_turn", "context_memory"]
+        minimum: 50

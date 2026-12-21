@@ -55,7 +55,7 @@ from ciryn.tokenizer import CIRYNTokenizer
 from ciryn.training.tracker import ExperimentTracker
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_CONFIG = Path("configs/eval/benchmark_v0.yaml")
+DEFAULT_CONFIG = Path("configs/eval/benchmark_v1.yaml")
 
 
 def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:

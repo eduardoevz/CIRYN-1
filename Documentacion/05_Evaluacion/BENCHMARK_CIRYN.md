@@ -4,7 +4,7 @@ Mide cualquier modelo CIRYN con las mismas pruebas y compara dos versiones. Sirv
 
 - **Estado:** aprobado por Hernán el 2026-12-21. La regla de la sección 7 sigue pendiente del equipo
 - **Código:** `src/ciryn/benchmark/` y `scripts/run_benchmark.py`
-- **Versión actual:** `v0` (`configs/eval/benchmark_v0.yaml`), solo con los casos históricos
+- **Versión actual:** `v1` (`configs/eval/benchmark_v1.yaml`): 200 casos de conversación, 100 en español y 100 en inglés, y 20 frases para continuar. `v0` (`benchmark_v0.yaml`) tiene solo los 120 casos históricos y se conserva sin cambios
 - **Pruebas:** `tests/test_benchmark.py`
 
 Tiene **dos ejes independientes**. El rendimiento nunca decide si un modelo es mejor.
@@ -124,7 +124,7 @@ uv run python scripts/run_benchmark.py cases --extra <archivo.yaml>
 - **Una versión cerrada no se modifica.** Los casos nuevos van en una versión nueva.
 - **Solo se compara la calidad con la misma huella.** La huella cambia si cambian los casos, las semillas, la generación o la forma de puntuar, y el script se niega a comparar.
 - **`v0` favorece a CIRYN-1:** algunos de sus casos se usaron para ajustarlo (`ADR-014`).
-- **`v1`** se cierra con los casos nuevos de la Fase 18, que hay que excluir de `dataset_v2`.
+- **`v1`** suma a `v0` los 80 casos públicos de la Fase 18 (`configs/eval/eval_v1_extension.yaml`), que hay que excluir de `dataset_v2`. Cumple las metas del objetivo 3: 100 casos por idioma, 50 de instrucciones y 50 de coherencia.
 - **Otro tamaño de CIRYN** (500 M, 1,000 M): no hay que cambiar nada.
 - **Un modelo que no sea CIRYN:** se escribe otra clase con los métodos de `ModelAdapter` (`src/ciryn/benchmark/runner.py`). El resto no cambia.
 
@@ -179,7 +179,8 @@ La media de MMLU se calculó sobre las 57 materias publicadas para el paso 143,0
 - La repetición en conversación sale baja porque la generación usa un filtro. Las frases para continuar se generan sin ese filtro.
 - No evalúa el Mini-RAG: mide solo el modelo. El `85.0 %` publicado de `v1.1.0-beta` es con Mini-RAG; el valor comparable es el `50.0 %` sin él (`EXP-15-EVAL-V1_1-FINAL`).
 - `expected_answers` acepta la respuesta si aparece en cualquier parte del texto. Una frase sin sentido puede contar como acierto si contiene la palabra buscada.
-- La elección entre opciones necesita casos con `forbidden_answers`, y `v0` no tiene ninguno.
+- La elección entre opciones necesita casos con `forbidden_answers`: en `v1` los tienen 60 de los 80 casos nuevos y ninguno de los históricos.
+- Los casos de `v1` son de dificultad 1 y 2. Un modelo más grande puede resolverlos casi todos; la próxima versión debería sumar casos difíciles.
 - Los bits por byte necesitan textos que el modelo no haya visto: los `test_*.bin` de `dataset_v1` o de `dataset_v2`.
 - `--device cuda` todavía no se probó en una GPU, y no mide consumo de energía.
 - Un modelo `base` y uno `chat` no se comparan entre sí.

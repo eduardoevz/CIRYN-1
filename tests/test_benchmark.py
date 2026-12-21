@@ -54,6 +54,7 @@ from ciryn.training.dataset import MemmapDataset
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TOK_DIR = REPO_ROOT / "artifacts" / "tokenizer" / "ciryn_tok_v1"
 CONFIG_PATH = REPO_ROOT / "configs" / "eval" / "benchmark_v0.yaml"
+CONFIG_V1 = REPO_ROOT / "configs" / "eval" / "benchmark_v1.yaml"
 
 
 needs_langdetect = pytest.mark.skipif(
@@ -168,6 +169,25 @@ def test_v0_loads_historical_suites_and_reports_missing_cases() -> None:
         "coherence": 30,
     }
     assert sum(counts["without_rule"].values()) == 50
+
+
+def test_v1_meets_the_goals_and_only_adds_cases_to_v0() -> None:
+    v0_config, v1_config = load_benchmark_config(CONFIG_PATH), load_benchmark_config(CONFIG_V1)
+    v0, v0_hashes = load_suites(v0_config, REPO_ROOT)
+    v1, v1_hashes = load_suites(v1_config, REPO_ROOT)
+    counts = count_against_goals(v1, v1_config.goals)
+
+    assert (counts["chat_cases"], counts["completion_cases"]) == (200, 20)
+    assert all(row["missing"] == 0 for row in counts["languages"].values())
+    assert all(row["missing"] == 0 for row in counts["groups"].values())
+    new = [c for c in v1 if c.suite == "v1_ext"]
+    assert len(new) == 80 and all(c.check != "none" for c in new)
+    # Una versión cerrada no cambia: v1 conserva los casos de v0 tal cual.
+    assert {k: v for k, v in v1_hashes.items() if k in v0_hashes} == v0_hashes
+    assert {c.case_id for c in v0} < {c.case_id for c in v1}
+    assert benchmark_fingerprint(v0_config, v0_hashes) != benchmark_fingerprint(
+        v1_config, v1_hashes
+    )
 
 
 def test_historical_language_switch_uses_the_language_of_the_question() -> None:
@@ -600,7 +620,7 @@ def test_blind_run_keeps_questions_and_replies_out_of_the_public_folder(
         {int(seed): replies for seed, replies in responses.items()},
     )
     result = json.loads((public / "E1" / "benchmark.json").read_text(encoding="utf-8"))
-    assert result["version"] == "v0-blind"
+    assert result["version"] == "v1-blind"
     assert result["accuracy"]["overall"]["rate"] == round(official["pooled"]["rate"], 4)
     assert result["seal_verification"]["verified"] is True
 
@@ -651,7 +671,7 @@ def test_cases_command_counts_new_files(
     extra = tmp_path / "nuevos.yaml"
     items = [_item(f"n{i}", category="multi_turn") for i in range(30)]
     extra.write_text(yaml.safe_dump({"cases": items}, allow_unicode=True), encoding="utf-8")
-    assert cli.main(["cases", "--extra", str(extra)]) == 0
+    assert cli.main(["cases", "--config", str(CONFIG_PATH), "--extra", str(extra)]) == 0
     text = capsys.readouterr().out
     assert "50 de 50: cumple" in text
     assert "faltan 10" in text
