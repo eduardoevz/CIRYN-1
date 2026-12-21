@@ -4,6 +4,7 @@
 - **Versión:** `1.2.0` (Creado en Fase 07, ampliado con `CIRYN-Eval-Chat-v1` en Fase 08 y con `CIRYN-Eval-Factual-RAG-v1` + detección de falsos rechazos en Fase 14)
 - **Gobernanza:** Plan Maestro §19 y §30, Anexo `v1.1.0-beta`, Regla 8, Regla 9, Regla 11, Regla 16 y Regla 17
 - **Código fuente:** `src/ciryn/evaluation/` (`perplexity.py`, `generation_metrics.py`, `tech_bench.py`, `chat_eval.py`, `factual_eval.py`), `configs/eval/{base_eval,chat_eval_v1,factual_rag_eval_v1}.yaml` y `scripts/{evaluate_base,evaluate_chat,evaluate_factual}.py`
+- **Benchmark para comparar modelos (Hito 2):** [`BENCHMARK_CIRYN.md`](BENCHMARK_CIRYN.md)
 
 ---
 
