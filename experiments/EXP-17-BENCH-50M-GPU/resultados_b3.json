@@ -1,0 +1,821 @@
+{
+ "prueba": "EXP-17-BENCH-50M-GPU",
+ "ensayo_local": false,
+ "minutos_entrenamiento": 75,
+ "inicio_utc": "2026-12-20T22:16:37+00:00",
+ "etapas": {
+  "gpu": {
+   "gpus": [
+    "Tesla T4, 15360",
+    "Tesla T4, 15360"
+   ],
+   "dos_t4": true,
+   "ok": true
+  },
+  "secretos": {
+   "hugging_face": true,
+   "ok": true
+  },
+  "codigo": {
+   "commit": "786b442a3ddd2b27dc3d0ae9111f8e6910648575",
+   "pip_ok": true,
+   "ok": true
+  },
+  "pruebas": {
+   "ok": true,
+   "pytest": "287 passed, 1 skipped in 64.03s (0:01:04)"
+  },
+  "datos": {
+   "ok": true,
+   "documentos": 1476,
+   "tokens_train": 974305
+  },
+  "entrenamiento": {
+   "ok": true,
+   "stop_reason": "max_session_minutes",
+   "global_step": 2709,
+   "tokens_seen": 177537024,
+   "tokens_per_step": 65536,
+   "dtype": "float16",
+   "world_size": 2,
+   "grad_accum_steps": 2,
+   "epoch": 182,
+   "skipped_steps": 0,
+   "scaler_scale": 131072.0,
+   "session_avg_tokens_per_sec": 40370.62,
+   "session_train_seconds": 4397.68,
+   "session_wall_seconds": 4502.26,
+   "first_session_train_loss": 9.815054,
+   "last_train_loss": 0.011292,
+   "best_val_loss": 2.779484,
+   "peak_rss_mb": 1718.79,
+   "vram_per_rank": [
+    {
+     "vram_allocated_mb": 795.37,
+     "vram_max_allocated_mb": 10991.33,
+     "vram_reserved_mb": 12596.0,
+     "vram_max_reserved_mb": 12596.0
+    },
+    {
+     "vram_allocated_mb": 795.37,
+     "vram_max_allocated_mb": 10991.33,
+     "vram_reserved_mb": 12596.0,
+     "vram_max_reserved_mb": 12596.0
+    }
+   ],
+   "tok_s_cada_10_min": [
+    40314,
+    40030,
+    40225,
+    40444,
+    40521,
+    40496,
+    40487,
+    40564
+   ],
+   "tok_s_con_evaluaciones_y_guardados": 39432.9,
+   "evaluaciones": [
+    {
+     "step": 0,
+     "val_mean_loss": 9.802766,
+     "eval_seconds": 6.95
+    },
+    {
+     "step": 250,
+     "val_mean_loss": 2.901869,
+     "eval_seconds": 6.394
+    },
+    {
+     "step": 500,
+     "val_mean_loss": 2.779484,
+     "eval_seconds": 6.347
+    },
+    {
+     "step": 750,
+     "val_mean_loss": 2.989428,
+     "eval_seconds": 6.374
+    },
+    {
+     "step": 1000,
+     "val_mean_loss": 3.189862,
+     "eval_seconds": 6.371
+    },
+    {
+     "step": 1250,
+     "val_mean_loss": 3.381598,
+     "eval_seconds": 6.361
+    },
+    {
+     "step": 1500,
+     "val_mean_loss": 3.534322,
+     "eval_seconds": 6.389
+    },
+    {
+     "step": 1750,
+     "val_mean_loss": 3.649472,
+     "eval_seconds": 6.37
+    },
+    {
+     "step": 2000,
+     "val_mean_loss": 3.785939,
+     "eval_seconds": 6.335
+    },
+    {
+     "step": 2250,
+     "val_mean_loss": 3.857975,
+     "eval_seconds": 6.353
+    },
+    {
+     "step": 2500,
+     "val_mean_loss": 3.944413,
+     "eval_seconds": 6.349
+    }
+   ],
+   "checkpoints": [
+    {
+     "step": 250,
+     "size_mb": 580.07,
+     "save_seconds": 2.476,
+     "pruned_count": 0
+    },
+    {
+     "step": 500,
+     "size_mb": 580.07,
+     "save_seconds": 2.165,
+     "pruned_count": 0
+    },
+    {
+     "step": 750,
+     "size_mb": 580.07,
+     "save_seconds": 2.236,
+     "pruned_count": 1
+    },
+    {
+     "step": 1000,
+     "size_mb": 580.07,
+     "save_seconds": 2.239,
+     "pruned_count": 1
+    },
+    {
+     "step": 1250,
+     "size_mb": 580.07,
+     "save_seconds": 2.251,
+     "pruned_count": 1
+    },
+    {
+     "step": 1500,
+     "size_mb": 580.07,
+     "save_seconds": 2.249,
+     "pruned_count": 1
+    },
+    {
+     "step": 1750,
+     "size_mb": 580.07,
+     "save_seconds": 2.285,
+     "pruned_count": 1
+    },
+    {
+     "step": 2000,
+     "size_mb": 580.07,
+     "save_seconds": 2.298,
+     "pruned_count": 1
+    },
+    {
+     "step": 2250,
+     "size_mb": 580.07,
+     "save_seconds": 2.297,
+     "pruned_count": 1
+    },
+    {
+     "step": 2500,
+     "size_mb": 580.07,
+     "save_seconds": 2.224,
+     "pruned_count": 1
+    },
+    {
+     "step": 2709,
+     "size_mb": 580.07,
+     "save_seconds": 2.217,
+     "pruned_count": 1
+    }
+   ],
+   "torch": "2.11.0+cu130",
+   "python": "3.13.16"
+  },
+  "disco": {
+   "ok": true,
+   "espacio_max_mb": 2320.4,
+   "limite_mb": 20480,
+   "checkpoints_que_quedan": [
+    "best",
+    "step_00002500",
+    "step_00002709"
+   ]
+  },
+  "gpu_en_el_tiempo": {
+   "ok": true,
+   "lecturas": [
+    {
+     "minuto": 1.0,
+     "temp_c,mhz,w,uso%": [
+      "70,780,65.64,100",
+      "69,930,64.84,100"
+     ]
+    },
+    {
+     "minuto": 2.0,
+     "temp_c,mhz,w,uso%": [
+      "81,615,68.41,100",
+      "81,750,65.73,99"
+     ]
+    },
+    {
+     "minuto": 3.0,
+     "temp_c,mhz,w,uso%": [
+      "78,675,66.65,100",
+      "77,825,65.87,99"
+     ]
+    },
+    {
+     "minuto": 4.0,
+     "temp_c,mhz,w,uso%": [
+      "77,690,64.74,99",
+      "77,930,69.51,99"
+     ]
+    },
+    {
+     "minuto": 5.0,
+     "temp_c,mhz,w,uso%": [
+      "77,615,69.52,98",
+      "77,750,67.08,100"
+     ]
+    },
+    {
+     "minuto": 6.0,
+     "temp_c,mhz,w,uso%": [
+      "77,645,68.79,100",
+      "77,645,69.86,100"
+     ]
+    },
+    {
+     "minuto": 7.0,
+     "temp_c,mhz,w,uso%": [
+      "77,645,67.37,98",
+      "77,645,66.05,98"
+     ]
+    },
+    {
+     "minuto": 8.0,
+     "temp_c,mhz,w,uso%": [
+      "77,600,69.03,100",
+      "77,825,62.68,99"
+     ]
+    },
+    {
+     "minuto": 9.0,
+     "temp_c,mhz,w,uso%": [
+      "77,720,65.85,100",
+      "77,780,66.09,99"
+     ]
+    },
+    {
+     "minuto": 10.0,
+     "temp_c,mhz,w,uso%": [
+      "77,675,70.39,99",
+      "77,915,62.74,100"
+     ]
+    },
+    {
+     "minuto": 11.0,
+     "temp_c,mhz,w,uso%": [
+      "77,705,66.24,99",
+      "77,810,66.63,100"
+     ]
+    },
+    {
+     "minuto": 12.0,
+     "temp_c,mhz,w,uso%": [
+      "77,690,65.89,100",
+      "77,1545,45.54,100"
+     ]
+    },
+    {
+     "minuto": 13.0,
+     "temp_c,mhz,w,uso%": [
+      "77,570,66.83,100",
+      "77,885,72.97,99"
+     ]
+    },
+    {
+     "minuto": 14.0,
+     "temp_c,mhz,w,uso%": [
+      "77,720,69.32,100",
+      "77,825,65.50,100"
+     ]
+    },
+    {
+     "minuto": 15.0,
+     "temp_c,mhz,w,uso%": [
+      "77,660,66.19,99",
+      "77,795,65.15,99"
+     ]
+    },
+    {
+     "minuto": 16.0,
+     "temp_c,mhz,w,uso%": [
+      "77,675,69.46,98",
+      "77,735,66.38,98"
+     ]
+    },
+    {
+     "minuto": 17.0,
+     "temp_c,mhz,w,uso%": [
+      "77,645,69.07,100",
+      "77,705,71.65,100"
+     ]
+    },
+    {
+     "minuto": 18.0,
+     "temp_c,mhz,w,uso%": [
+      "77,600,71.56,100",
+      "77,825,70.92,100"
+     ]
+    },
+    {
+     "minuto": 19.0,
+     "temp_c,mhz,w,uso%": [
+      "77,675,69.26,100",
+      "77,900,64.86,100"
+     ]
+    },
+    {
+     "minuto": 20.0,
+     "temp_c,mhz,w,uso%": [
+      "77,720,67.41,100",
+      "77,900,65.35,99"
+     ]
+    },
+    {
+     "minuto": 21.0,
+     "temp_c,mhz,w,uso%": [
+      "77,675,69.22,100",
+      "77,750,69.75,100"
+     ]
+    },
+    {
+     "minuto": 22.0,
+     "temp_c,mhz,w,uso%": [
+      "77,675,68.48,100",
+      "77,870,68.18,100"
+     ]
+    },
+    {
+     "minuto": 23.0,
+     "temp_c,mhz,w,uso%": [
+      "77,675,68.29,99",
+      "77,900,67.11,100"
+     ]
+    },
+    {
+     "minuto": 24.0,
+     "temp_c,mhz,w,uso%": [
+      "77,690,70.18,100",
+      "77,915,64.92,100"
+     ]
+    },
+    {
+     "minuto": 25.0,
+     "temp_c,mhz,w,uso%": [
+      "77,645,68.29,100",
+      "77,750,66.09,100"
+     ]
+    },
+    {
+     "minuto": 26.0,
+     "temp_c,mhz,w,uso%": [
+      "77,720,66.01,100",
+      "77,825,66.58,100"
+     ]
+    },
+    {
+     "minuto": 27.0,
+     "temp_c,mhz,w,uso%": [
+      "77,645,64.43,99",
+      "77,780,57.03,98"
+     ]
+    },
+    {
+     "minuto": 28.0,
+     "temp_c,mhz,w,uso%": [
+      "77,630,67.61,100",
+      "77,765,65.60,100"
+     ]
+    },
+    {
+     "minuto": 29.0,
+     "temp_c,mhz,w,uso%": [
+      "77,705,68.93,100",
+      "77,765,67.04,100"
+     ]
+    },
+    {
+     "minuto": 30.0,
+     "temp_c,mhz,w,uso%": [
+      "77,720,68.39,100",
+      "77,795,66.09,100"
+     ]
+    },
+    {
+     "minuto": 31.0,
+     "temp_c,mhz,w,uso%": [
+      "77,645,69.22,100",
+      "77,705,70.14,100"
+     ]
+    },
+    {
+     "minuto": 32.0,
+     "temp_c,mhz,w,uso%": [
+      "77,600,68.97,99",
+      "77,855,62.27,100"
+     ]
+    },
+    {
+     "minuto": 33.0,
+     "temp_c,mhz,w,uso%": [
+      "77,750,65.95,99",
+      "77,840,65.60,100"
+     ]
+    },
+    {
+     "minuto": 34.0,
+     "temp_c,mhz,w,uso%": [
+      "77,660,68.00,100",
+      "77,900,64.72,100"
+     ]
+    },
+    {
+     "minuto": 35.0,
+     "temp_c,mhz,w,uso%": [
+      "75,1305,40.60,0",
+      "76,1590,49.04,100"
+     ]
+    },
+    {
+     "minuto": 36.0,
+     "temp_c,mhz,w,uso%": [
+      "77,690,68.68,100",
+      "77,825,66.63,100"
+     ]
+    },
+    {
+     "minuto": 37.0,
+     "temp_c,mhz,w,uso%": [
+      "77,735,68.19,100",
+      "77,855,67.66,100"
+     ]
+    },
+    {
+     "minuto": 38.0,
+     "temp_c,mhz,w,uso%": [
+      "77,735,67.12,100",
+      "77,810,64.53,100"
+     ]
+    },
+    {
+     "minuto": 39.0,
+     "temp_c,mhz,w,uso%": [
+      "77,645,69.12,100",
+      "77,735,71.95,100"
+     ]
+    },
+    {
+     "minuto": 40.0,
+     "temp_c,mhz,w,uso%": [
+      "77,720,68.29,100",
+      "77,900,64.63,100"
+     ]
+    },
+    {
+     "minuto": 41.0,
+     "temp_c,mhz,w,uso%": [
+      "77,645,71.60,100",
+      "77,750,66.83,100"
+     ]
+    },
+    {
+     "minuto": 42.1,
+     "temp_c,mhz,w,uso%": [
+      "77,555,69.03,98",
+      "77,870,67.55,98"
+     ]
+    },
+    {
+     "minuto": 43.1,
+     "temp_c,mhz,w,uso%": [
+      "77,630,64.59,97",
+      "77,720,69.90,98"
+     ]
+    },
+    {
+     "minuto": 44.1,
+     "temp_c,mhz,w,uso%": [
+      "77,660,68.58,100",
+      "77,855,65.41,100"
+     ]
+    },
+    {
+     "minuto": 45.1,
+     "temp_c,mhz,w,uso%": [
+      "77,645,65.37,100",
+      "77,825,68.34,100"
+     ]
+    },
+    {
+     "minuto": 46.1,
+     "temp_c,mhz,w,uso%": [
+      "77,630,69.71,100",
+      "77,705,68.67,100"
+     ]
+    },
+    {
+     "minuto": 47.1,
+     "temp_c,mhz,w,uso%": [
+      "77,720,65.66,99",
+      "77,885,67.76,99"
+     ]
+    },
+    {
+     "minuto": 48.1,
+     "temp_c,mhz,w,uso%": [
+      "77,660,66.24,100",
+      "77,1380,66.67,100"
+     ]
+    },
+    {
+     "minuto": 49.1,
+     "temp_c,mhz,w,uso%": [
+      "77,750,69.86,99",
+      "77,885,65.27,99"
+     ]
+    },
+    {
+     "minuto": 50.1,
+     "temp_c,mhz,w,uso%": [
+      "76,705,60.47,100",
+      "77,930,62.87,99"
+     ]
+    },
+    {
+     "minuto": 51.1,
+     "temp_c,mhz,w,uso%": [
+      "77,660,66.98,100",
+      "77,975,66.15,100"
+     ]
+    },
+    {
+     "minuto": 52.1,
+     "temp_c,mhz,w,uso%": [
+      "77,705,65.66,100",
+      "77,930,66.93,100"
+     ]
+    },
+    {
+     "minuto": 53.1,
+     "temp_c,mhz,w,uso%": [
+      "77,645,70.10,100",
+      "77,720,65.07,98"
+     ]
+    },
+    {
+     "minuto": 54.1,
+     "temp_c,mhz,w,uso%": [
+      "77,735,68.83,100",
+      "77,810,65.31,100"
+     ]
+    },
+    {
+     "minuto": 55.1,
+     "temp_c,mhz,w,uso%": [
+      "77,705,66.01,100",
+      "77,720,66.69,100"
+     ]
+    },
+    {
+     "minuto": 56.1,
+     "temp_c,mhz,w,uso%": [
+      "77,690,66.83,100",
+      "77,810,68.34,100"
+     ]
+    },
+    {
+     "minuto": 57.1,
+     "temp_c,mhz,w,uso%": [
+      "76,735,68.34,100",
+      "77,780,65.02,100"
+     ]
+    },
+    {
+     "minuto": 58.1,
+     "temp_c,mhz,w,uso%": [
+      "77,690,70.83,99",
+      "77,825,64.92,100"
+     ]
+    },
+    {
+     "minuto": 59.1,
+     "temp_c,mhz,w,uso%": [
+      "77,750,61.74,99",
+      "77,885,71.61,98"
+     ]
+    },
+    {
+     "minuto": 60.1,
+     "temp_c,mhz,w,uso%": [
+      "77,765,66.44,99",
+      "77,795,66.63,99"
+     ]
+    },
+    {
+     "minuto": 61.1,
+     "temp_c,mhz,w,uso%": [
+      "77,690,69.32,99",
+      "77,810,65.46,99"
+     ]
+    },
+    {
+     "minuto": 62.1,
+     "temp_c,mhz,w,uso%": [
+      "77,720,69.96,100",
+      "77,825,67.47,100"
+     ]
+    },
+    {
+     "minuto": 63.1,
+     "temp_c,mhz,w,uso%": [
+      "77,735,67.02,100",
+      "77,795,66.54,100"
+     ]
+    },
+    {
+     "minuto": 64.1,
+     "temp_c,mhz,w,uso%": [
+      "77,630,68.83,98",
+      "77,705,66.98,99"
+     ]
+    },
+    {
+     "minuto": 65.1,
+     "temp_c,mhz,w,uso%": [
+      "77,645,67.82,97",
+      "77,645,65.70,97"
+     ]
+    },
+    {
+     "minuto": 66.1,
+     "temp_c,mhz,w,uso%": [
+      "77,690,66.24,100",
+      "77,765,65.70,100"
+     ]
+    },
+    {
+     "minuto": 67.1,
+     "temp_c,mhz,w,uso%": [
+      "77,690,69.72,100",
+      "77,750,67.57,100"
+     ]
+    },
+    {
+     "minuto": 68.1,
+     "temp_c,mhz,w,uso%": [
+      "77,675,66.54,100",
+      "77,780,68.19,100"
+     ]
+    },
+    {
+     "minuto": 69.1,
+     "temp_c,mhz,w,uso%": [
+      "77,585,72.83,100",
+      "77,915,66.54,99"
+     ]
+    },
+    {
+     "minuto": 70.1,
+     "temp_c,mhz,w,uso%": [
+      "77,675,67.47,100",
+      "77,795,66.73,100"
+     ]
+    },
+    {
+     "minuto": 71.1,
+     "temp_c,mhz,w,uso%": [
+      "77,705,67.96,99",
+      "77,825,65.31,100"
+     ]
+    },
+    {
+     "minuto": 72.1,
+     "temp_c,mhz,w,uso%": [
+      "77,645,68.05,100",
+      "77,735,65.80,100"
+     ]
+    },
+    {
+     "minuto": 73.1,
+     "temp_c,mhz,w,uso%": [
+      "77,720,67.96,99",
+      "77,930,64.63,99"
+     ]
+    },
+    {
+     "minuto": 74.1,
+     "temp_c,mhz,w,uso%": [
+      "77,690,67.37,100",
+      "77,930,66.58,100"
+     ]
+    },
+    {
+     "minuto": 75.1,
+     "temp_c,mhz,w,uso%": [
+      "77,615,65.66,100",
+      "76,1560,40.18,100"
+     ]
+    }
+   ]
+  },
+  "generacion": {
+   "ok": true,
+   "checkpoint": "step_00002709",
+   "comparacion_gpu_cpu": {
+    "es": {
+     "tokens_iguales_al_inicio": 24,
+     "de": 24
+    },
+    "en": {
+     "tokens_iguales_al_inicio": 48,
+     "de": 48
+    }
+   },
+   "velocidad": {
+    "cuda": {
+     "es": {
+      "tok_s": 40.99,
+      "ttft_ms": 302.59
+     },
+     "en": {
+      "tok_s": 89.52,
+      "ttft_ms": 11.67
+     }
+    },
+    "cpu": {
+     "es": {
+      "tok_s": 53.25,
+      "ttft_ms": 26.68
+     },
+     "en": {
+      "tok_s": 54.88,
+      "ttft_ms": 24.93
+     }
+    }
+   },
+   "dispositivos": [
+    "cuda",
+    "cpu"
+   ]
+  },
+  "respaldo_hf": {
+   "ok": true,
+   "privado": true,
+   "subida_segundos": 17.8,
+   "sha256_verificado": {
+    "config_resolved.json": true,
+    "model.safetensors": true,
+    "trainer_state.pt": true
+   }
+  },
+  "cierre": {
+   "ok": true
+  }
+ },
+ "minutos_totales": 77.4,
+ "resumen": {
+  "etapas_con_problemas": [],
+  "tok_s_entrenando": 40370.62,
+  "tok_s_con_evaluaciones_y_guardados": 39432.9,
+  "tok_s_cada_10_min": [
+   40314,
+   40030,
+   40225,
+   40444,
+   40521,
+   40496,
+   40487,
+   40564
+  ],
+  "pasos_saltados": 0,
+  "espacio_max_mb": 2320.4,
+  "horas_estimadas_con_evaluaciones": {
+   "230M": 1.6,
+   "1013.5M": 7.1
+  }
+ }
+}

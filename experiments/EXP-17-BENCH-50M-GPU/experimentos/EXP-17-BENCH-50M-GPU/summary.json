@@ -1,0 +1,91 @@
+{
+  "experiment_id": "EXP-17-BENCH-50M-GPU",
+  "completed_at_utc": "2026-12-20T23:33:07.343102+00:00",
+  "git_commit": "786b442a3ddd2b27dc3d0ae9111f8e6910648575",
+  "model_name": "CIRYN-1-Base-50M",
+  "parameters": 50675200,
+  "optimizer_stats": {
+    "decay_tensors": 106,
+    "decay_params": 50659328,
+    "no_decay_tensors": 31,
+    "no_decay_params": 15872,
+    "total_unique_params": 50675200
+  },
+  "seed": 42,
+  "stop_reason": "max_session_minutes",
+  "finished_target_steps": false,
+  "global_step": 2709,
+  "max_steps": 15259,
+  "tokens_seen": 177537024,
+  "tokens_per_step": 65536,
+  "device": "cuda",
+  "dtype": "float16",
+  "world_size": 2,
+  "grad_accum_steps": 2,
+  "sampler_mode": "sequential_epoch",
+  "epoch": 182,
+  "skipped_steps": 0,
+  "scaler_scale": 131072.0,
+  "session_steps": 2709,
+  "session_tokens": 177537024,
+  "session_wall_seconds": 4502.26,
+  "session_train_seconds": 4397.68,
+  "cumulative_train_seconds": 4397.68,
+  "session_avg_tokens_per_sec": 40370.62,
+  "avg_tokens_per_sec": 40370.62,
+  "first_session_train_loss": 9.815054,
+  "last_train_loss": 0.011292,
+  "initial_eval": {
+    "val_es_loss": 9.799682,
+    "val_es_ppl": 18028.0165,
+    "val_en_loss": 9.805849,
+    "val_en_ppl": 18139.5311,
+    "val_mean_loss": 9.802766,
+    "val_mean_ppl": 18083.6879,
+    "eval_seconds": 6.95
+  },
+  "last_eval": {
+    "val_es_loss": 3.679305,
+    "val_es_ppl": 39.6188,
+    "val_en_loss": 4.209522,
+    "val_en_ppl": 67.3243,
+    "val_mean_loss": 3.944413,
+    "val_mean_ppl": 51.646,
+    "eval_seconds": 6.349
+  },
+  "best_val_loss": 2.779484,
+  "peak_rss_mb": 1718.79,
+  "vram_per_rank": [
+    {
+      "vram_allocated_mb": 795.37,
+      "vram_max_allocated_mb": 10991.33,
+      "vram_reserved_mb": 12596.0,
+      "vram_max_reserved_mb": 12596.0
+    },
+    {
+      "vram_allocated_mb": 795.37,
+      "vram_max_allocated_mb": 10991.33,
+      "vram_reserved_mb": 12596.0,
+      "vram_max_reserved_mb": 12596.0
+    }
+  ],
+  "diagnostic_samples": [],
+  "hardware_snapshot": {
+    "python_version": "3.13.16",
+    "os_platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "architecture": "x86_64",
+    "torch_version": "2.11.0+cu130",
+    "cuda_available": true,
+    "gpus": [
+      "Tesla T4",
+      "Tesla T4"
+    ],
+    "cpu_physical_cores": 2,
+    "cpu_logical_cores": 4,
+    "torch_num_threads": 2,
+    "ram_total_gb": 31.35,
+    "ram_available_gb": 28.45,
+    "process_rss_mb": 1013.86,
+    "recorded_at_utc": "2026-12-20T22:18:05.078316+00:00"
+  }
+}

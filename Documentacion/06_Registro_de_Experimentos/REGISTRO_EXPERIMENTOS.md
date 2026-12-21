@@ -29,6 +29,7 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-14-EVAL-SFT2-FINAL`** | 2026-12-01 | 14 | `2fe26e3` | Model Soup ($\alpha=0.70$) + Eval Oficial vs `v1.0.0-beta` + Drive | **`CIRYN-1-small-v0.8.3-sft2`** (`SHA-256 451c91e4...`) | `CIRYN-Eval-Factual-RAG-v1` (40) + `Chat-v1` (80) + `test_es/en` (`512` bl.) | `~6.5 min` | **`ext 80%`** (`100%` ES, `4×`), **`sw 100%`** (`10×`), **`im_end 100%`**, **`rep-4 0.00%`**, **`false_ref 8%`**, **`drift +0.1708`** (`PPL 56.11/63.75`), **`abs 50%`** (vs `0%` Beta); Drive SHA-256 `true` | **Ganador `6/7` puertas + Respaldado** |
 | **`EXP-17-PREVIA-KAGGLE-001`** | 2026-12-20 | 17 | `17e7227` | Prueba previa en Kaggle (`T17.4.1`) | Perfil de 15 capas (`50,675,200` parámetros, `T=1024`), pesos desechables | Textos del repositorio (`937,321` tokens) | `25.0 min` | 2× T4, FP16 + DDP: **`38,995 tok/s`**, `11.3 GB` por GPU, `0` NaN, `0` pasos saltados; reanudación con diferencia máx. `3.2e-05` | **Exitoso**; `/kaggle/input/` se probó en `EXP-17-MOTOR-KAGGLE-001` |
 | **`EXP-17-MOTOR-KAGGLE-001`** | 2026-12-20 | 17 | `c58ef14` | Entrenador GPU en Kaggle (`T17.4.1`), dos ejecuciones | `CIRYN-1-Base-50M` con `scripts/train.py` | Textos del repositorio (`924,209` tokens) | `9.7` + `4.3 min` | **`39,234 tok/s`**, `12.6 GB` por GPU, `0` pasos saltados; continúa desde `/kaggle/input/` con diferencia máx. `2.2e-04` | **Exitoso** |
+| **`EXP-17-BENCH-50M-GPU`** | 2026-12-20 | 17 | `786b442` | Ensayo B3 (`T17.4.2`), 75 min con la receta oficial | `CIRYN-1-Base-50M` con `scripts/train.py --require-clean-git` | Textos del repositorio (`974,305` tokens) | `75.0 min` de entrenamiento (`77.4 min` en total) | **`40,371 tok/s`** sostenidos (`39,433` con evaluaciones y guardados), `12.6 GB` por GPU, `0` pasos saltados, `2.3 GB` de disco; copias en Hugging Face y Google Drive verificadas | **Exitoso** |
 
 ---
 
@@ -394,3 +395,32 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 - **Velocidad:** la segunda ejecución dio `43,616 tok/s`, pero sus corridas fueron cortas y bajaron de `46,664` a `42,803 tok/s`. La primera se estabilizó en unos `39,000`, que es la cifra que se usa para estimar tiempos.
 - **Límites:** los textos se repitieron unas 21 veces, así que la pérdida mide memorización, no calidad. No hubo desbordamientos en GPU. No se probaron las copias en Drive y Hugging Face.
 - **Artefactos:** `experiments/EXP-17-MOTOR-KAGGLE-001/` (`prueba_motor_kaggle.ipynb`, `resultados_sesion1.json`, `resultados_sesion2.json`, `experimentos/`). Los checkpoints y los datos no se suben.
+
+---
+
+## Ficha Detallada: `EXP-17-BENCH-50M-GPU` (Ensayo B3, `T17.4.2` — Fase 17)
+
+- **Entorno:** Kaggle, 2× Tesla T4 (`14.56 GB` útiles cada una), Python `3.13.16`, PyTorch `2.11.0+cu130`, 4 núcleos de CPU, `31.35 GB` de RAM. Commit `786b442`, árbol limpio (`--require-clean-git`), semilla `42`.
+- **Método:** `scripts/train.py` con `torchrun` y `configs/train/pretrain_base_50m_gpu.yaml` sin cambios: lote `16` por GPU, acumulación `2` (`65,536` tokens por paso), LR `6e-4` → `6e-5`, calentamiento `763` pasos, `max_steps = 15,259`. El notebook limitó la sesión a 75 minutos. Datos: `1,476` textos públicos del repositorio convertidos con `CIRYN-Tok-v1` (`974,305` tokens de entrenamiento). Una lectura de `nvidia-smi` por minuto.
+
+| Comprobación | Medido |
+| :--- | :--- |
+| `pytest` en Kaggle | `287 passed, 1 skipped`; la omitida comprueba el error del cargador cuando no hay GPU |
+| Entrenamiento | `2,709` pasos, `177,537,024` tokens, parada por tiempo (`max_session_minutes`) |
+| Velocidad | `40,371 tok/s` de media; por tramos de 10 min, entre `40,030` y `40,564`, sin descenso; `39,433 tok/s` contando evaluaciones y guardados |
+| Estabilidad FP16 | `0` pasos saltados, `0` NaN, escala final `131,072` |
+| Memoria por GPU | `10.99 GB` asignados y `12.6 GB` reservados como máximo, de `14.56 GB`: quedan `2.3 GB` libres |
+| RAM por proceso | `1.72 GB` como máximo |
+| GPU en el tiempo | Pico de `81 °C` en el minuto 2 y `76`–`77 °C` desde el 4; `65`–`70 W`, el límite de la T4; reloj casi siempre entre `555` y `975 MHz`; uso `97`–`100 %`, salvo una lectura en `0 %` durante una evaluación o un guardado |
+| Evaluación (24 lotes por idioma) | `6.3`–`7.0 s` cada 250 pasos |
+| Checkpoints | `11` guardados de `580.07 MB` en `2.2`–`2.5 s`; rotación con `keep_last_k = 2`: quedan `best`, `step_00002500` y `step_00002709` |
+| Disco en `/kaggle/working` | `2.3 GB` como máximo, de `20 GB` |
+| Generación GPU vs. CPU (voraz, paso `2709`) | Tokens idénticos: `24/24` en español y `48/48` en inglés |
+| Copia en Hugging Face | Repositorio privado, subida en `17.8 s`; SHA-256 de `model.safetensors`, `trainer_state.pt` y `config_resolved.json` verificado tras volver a descargar |
+| Copia local | Los `9` archivos de los `3` checkpoints descargados coinciden con su `checksums.json` |
+| Copia en Google Drive | `step_00002709` subido a mano a una carpeta privada con acceso del equipo; `model.safetensors` descargado de nuevo da el mismo SHA-256 |
+
+- **SHA-256 del último checkpoint (`step_00002709/model.safetensors`):** `a9e9636d20fa92a1fa3d1c7b69f7001519783df6ce92210a22b720c477d4e2da`.
+- **Estimado, no medido:** a `39,433 tok/s`, los `1,000,013,824` tokens de la receta (`15,259` pasos) tardarían `7.0 h` con evaluaciones y guardados, dentro del límite de `690 min` por sesión. Para caber en una sesión hacen falta al menos `24,155 tok/s`. El notebook imprime `7.1 h` para `1,013.5M` porque usa la cifra anterior a la receta de `15,259` pasos.
+- **Límites:** los textos se repitieron `182` veces. La pérdida de validación bajó hasta `2.78` en el paso 500 y después subió hasta `3.94` mientras la de entrenamiento llegaba a `0.011`: es memorización, no calidad, y no se repite con un corpus de una sola pasada. No hubo desbordamientos en GPU. Las GPU trabajaron limitadas por energía, no por temperatura. La primera generación en GPU (`41 tok/s`, primer token en `303 ms`) incluye el arranque de CUDA; la segunda dio `89.5 tok/s`. La continuación desde `/kaggle/input/` no se repitió aquí: se probó en `EXP-17-MOTOR-KAGGLE-001`.
+- **Artefactos:** `experiments/EXP-17-BENCH-50M-GPU/` (`ensayo_b3_kaggle.ipynb`, `resultados_b3.json`, `experimentos/`). Los checkpoints, los datos y el log no se suben.
