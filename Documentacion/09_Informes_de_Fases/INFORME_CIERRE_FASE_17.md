@@ -204,7 +204,7 @@ El código está adaptado al modelo de 50 M y probado en las 2× T4 de Kaggle. E
 4. **Errores encontrados:** `INC-026` a `INC-029`; tres resueltas y una abierta como limitación local (`INC-028`).
 5. **Cambios hechos:** ver el punto 6.
 6. **Commits generados:** `81fc3c2`, `1ba83fe`, `da61b94`, `40adf20`, `4ab4506`, `857514f`, `615d64c`, `56af6e3`, `786b442`, `d36a1a0` y el commit de cierre, `docs(phase-17): close Phase 17 with B3 evidence`.
-7. **Estado de GitHub:** todo el código y los resultados están en `origin/features` desde `d36a1a0`, con el [CI en verde](https://github.com/eduardoevz/CIRYN-1/actions/runs/50713871818). El commit de cierre solo cambia documentación.
+7. **Estado de GitHub:** todo el código y los resultados están en `origin/features` desde `d36a1a0`, con el [CI en verde](https://github.com/eduardoevz/CIRYN-1/actions/runs/50713871818). El commit de cierre, `041e45e`, solo cambia documentación. Se subió el 2026-12-20: `git ls-remote` coincide con el local y el [CI está en verde](https://github.com/eduardoevz/CIRYN-1/actions/runs/50716592254).
 8. **Estado de la documentación:** registro de experimentos, incidencias, manuales de instalación y entrenamiento, especificación de entrenamiento, arquitectura y este informe, actualizados.
 9. **Criterios de aceptación:**
 
