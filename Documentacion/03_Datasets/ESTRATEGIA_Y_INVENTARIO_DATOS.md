@@ -120,7 +120,7 @@ Construido con `scripts/prepare_sft_v2.py` (`EXP-14-SFT-DATA-001`, `002` y `003`
 
 ## 7. Corpus de Preentrenamiento del Hito 2 — `dataset_v2` (Fase 18, ficha previa a la ingesta, 2026-12-21)
 
-- **Estado:** **configurado, sin construir.** Los volúmenes son objetivos de `configs/data/dataset_v2.yaml`, no mediciones. El volumen, los rechazos y los SHA-256 reales se registrarán al construirlo (`EXP-18-DATA-V2-001`). El cierre formal del listado de fuentes corresponde a la adenda de `ADR-013`.
+- **Estado:** **construido el 2026-12-21** (`EXP-03-20261221-v2-official`): `1,004,900,311` tokens, `train` en `54.59 %` ES / `45.41 %` EN. Los volúmenes de la tabla son los objetivos de `configs/data/dataset_v2.yaml`; las mediciones están en `INFORME_CIERRE_FASE_18.md` y la lista de fuentes quedó cerrada en la adenda de `ADR-013`.
 - **Licencias:** comprobadas el 2026-12-21 en los metadatos de Hugging Face de cada `revision` fijada. Ninguna fuente tiene acceso restringido.
 - **Redistribución (común a todas):** ni los textos crudos ni los `.bin` se suben a GitHub (Regla 12).
 

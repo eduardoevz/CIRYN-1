@@ -103,6 +103,24 @@ Este documento registra las decisiones técnicas y arquitectónicas aprobadas pa
     - Listado exacto de fuentes con licencias verificadas (Regla 11) y volumen real resultante para aplicar `#6 C`: **`[Pendiente de investigación — Owen y Hernán]`**.
 - **Consecuencias:** Garantiza cero contaminación, trazabilidad completa de licencias/revisiones y un pipeline determinista en Python + PyArrow sin inventar fuentes ni prometer volúmenes antes de medir el throughput real en `2× T4`.
 
+### Adenda de Fase 18 (2026-12-21): fuentes y parámetros finales de `dataset_v2`
+
+- **Fuentes (mezcla 3 ES / 3 EN),** con `revision` fijada en `configs/data/dataset_v2.yaml`:
+
+| Fuente | Repositorio y `revision` | Licencia |
+| :--- | :--- | :--- |
+| `fineweb2_hq_es` | `epfml/FineWeb2-HQ` `c0c06e94fd3a44ae9e802b2b0fc533817601eb5e` | ODC-By 1.0 |
+| `hplt2_es` | `HPLT/HPLT2.0_cleaned` `d1324a5283f762ee62c2a5c81de08fc6450ea540` | CC0 1.0 |
+| `wikipedia_es` | `wikimedia/wikipedia` `b04c8d1ceb2f5cd4588862100d08de323dccfbaa` | CC BY-SA 3.0 + GFDL |
+| `fineweb_edu_en` | `HuggingFaceFW/fineweb-edu` `87f09149ef4734204d70ed1d046ddc9ca3f2b8f9` | ODC-By 1.0 |
+| `wikipedia_en` | `wikimedia/wikipedia` `b04c8d1ceb2f5cd4588862100d08de323dccfbaa` | CC BY-SA 3.0 + GFDL |
+| `cosmopedia_v2_en` | `HuggingFaceTB/smollm-corpus` `3ba9d605774198c5868892d7a8deda78031a781f` | ODC-By 1.0 |
+
+- **Retención de la Capa 1:** `raw_retention_days = 30`. El plazo de la corrida oficial vence el 2027-01-20.
+- **Balance:** objetivo `55 %` ES con tolerancia de ±3 puntos. Medido en `train`: `54.59 %` ES / `45.41 %` EN.
+- **Corrida oficial:** `EXP-03-20261221-v2-official` (commit `1232cd8`): `984,571,366` tokens en `train`, `1,004,900,311` en total y `verified_remaining_overlap = 0`.
+- **Receta (acuerdo `#6 C`), propuesta pendiente de aprobación del equipo:** `984,571,366 / 65,536` = `15,023` pasos y `751` de calentamiento (`5 %`). `configs/train/pretrain_base_50m_gpu.yaml` sigue con `15,259` y `763`.
+
 ---
 
 ## ADR-014: Protocolo de Evaluación Ciega Honesta (`CIRYN-Eval-Blind-v1` Custodiada y Sellada SHA-256) y Ratificación de RAG sin Pesos Externos (Fases 18 y 20)
