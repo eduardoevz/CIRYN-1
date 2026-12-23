@@ -137,3 +137,20 @@ Este documento registra las decisiones técnicas y arquitectónicas aprobadas pa
   5. Umbrales cuantitativos definitivos de aceptación de `CIRYN-Eval-Blind-v1` y de la compuerta RAG: **`[Pendiente de investigación — Owen y Hernán]`**.
 - **Consecuencias:** Establece una medición científicamente defendible para `CIRYN-1-Base-50M` y futuros modelos, sin romper el principio de autonomía tecnológica de CIRYN.
 
+### Adenda de Fase 18 (2026-12-23): umbrales de `CIRYN-Eval-Blind-v1`
+
+Acordados por el equipo el 2026-12-23. Cierran la parte del punto 5 que corresponde a la suite ciega; los umbrales de la compuerta RAG siguen pendientes para la Fase 20.
+
+| Medida | Umbral | `v1.1.0-beta` (`EXP-18-BASELINE-BLIND-V1_1`) |
+| :--- | :---: | :---: |
+| Aciertos totales | `≥ 30 %` | `20.7 %` |
+| Aciertos en español | `≥ 25 %` | `13.9 %` |
+| Aciertos en inglés | `≥ 35 %` | `28.9 %` |
+| Elección entre opciones | `≥ 60 %` | `53.1 %` |
+| Idioma correcto | `≥ 95 %` | `99.3 %` |
+| Respuestas con bucles | `≤ 3 %` | `1.0 %` |
+| Respuestas vacías | `0 %` | `0.0 %` |
+
+- **Uso:** son la meta para `CIRYN-1-Base-50M` en la evaluación final (Fase 21). La línea base de `v1.1.0-beta` (`EXP-18-BASELINE-BLIND-V1_1`) cumple tres de los siete.
+- **Pendiente de definir:** si cada umbral se compara con el resultado o con el límite inferior de su margen al 95 %. Con 100 casos, el margen del total es de unos ±9 puntos.
+
