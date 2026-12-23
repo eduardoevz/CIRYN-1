@@ -238,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--strict-lang-balance",
         action="store_true",
-        help="Termina con código 1 si el % de tokens ES de train sale de la tolerancia.",
+        help="Termina con código 1 si el %% de tokens ES de train sale de la tolerancia.",
     )
     args = parser.parse_args(argv)
     if args.extra_eval_ngram_size is not None and not args.extra_eval_file:

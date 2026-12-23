@@ -1456,6 +1456,15 @@ def _load_build_dataset_script() -> Any:
     return module
 
 
+def test_build_dataset_help_does_not_crash(capsys: pytest.CaptureFixture[str]) -> None:
+    # INC-030: un `%` sin escapar en una ayuda de argparse rompía `--help`.
+    bd = _load_build_dataset_script()
+    with pytest.raises(SystemExit) as exit_info:
+        bd.main(["--help"])
+    assert exit_info.value.code == 0
+    assert "% de tokens ES" in capsys.readouterr().out
+
+
 def test_load_extra_eval_texts_supports_every_format(tmp_path: Path) -> None:
     import yaml
 
