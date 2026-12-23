@@ -30,8 +30,9 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-17-PREVIA-KAGGLE-001`** | 2026-12-20 | 17 | `17e7227` | Prueba previa en Kaggle (`T17.4.1`) | Perfil de 15 capas (`50,675,200` parámetros, `T=1024`), pesos desechables | Textos del repositorio (`937,321` tokens) | `25.0 min` | 2× T4, FP16 + DDP: **`38,995 tok/s`**, `11.3 GB` por GPU, `0` NaN, `0` pasos saltados; reanudación con diferencia máx. `3.2e-05` | **Exitoso**; `/kaggle/input/` se probó en `EXP-17-MOTOR-KAGGLE-001` |
 | **`EXP-17-MOTOR-KAGGLE-001`** | 2026-12-20 | 17 | `c58ef14` | Entrenador GPU en Kaggle (`T17.4.1`), dos ejecuciones | `CIRYN-1-Base-50M` con `scripts/train.py` | Textos del repositorio (`924,209` tokens) | `9.7` + `4.3 min` | **`39,234 tok/s`**, `12.6 GB` por GPU, `0` pasos saltados; continúa desde `/kaggle/input/` con diferencia máx. `2.2e-04` | **Exitoso** |
 | **`EXP-17-BENCH-50M-GPU`** | 2026-12-20 | 17 | `786b442` | Ensayo B3 (`T17.4.2`), 75 min con la receta oficial | `CIRYN-1-Base-50M` con `scripts/train.py --require-clean-git` | Textos del repositorio (`974,305` tokens) | `75.0 min` de entrenamiento (`77.4 min` en total) | **`40,371 tok/s`** sostenidos (`39,433` con evaluaciones y guardados), `12.6 GB` por GPU, `0` pasos saltados, `2.3 GB` de disco; copias en Hugging Face y Google Drive verificadas | **Exitoso** |
-| **`EXP-03-20261221-v2-official`** | 2026-12-21 | 18 | `1232cd8` | Pipeline Oficial `dataset_v2` (piloto previo: `EXP-03-20261221-001`) | `data/tokenized/v2/*.bin` (`uint16`) | 6 fuentes ES/EN (`4,095.027 MB` limpios) | `3,412 s` (~57 min) | **`1,004,900,311`** tokens (`train=984,571,366`, `54.59% ES / 45.41% EN`, `0` overlap) | **Exitoso**; respaldos pendientes de evidencia |
+| **`EXP-03-20261221-v2-official`** | 2026-12-21 | 18 | `1232cd8` | Pipeline Oficial `dataset_v2` (piloto previo: `EXP-03-20261221-001`) | `data/tokenized/v2/*.bin` (`uint16`) | 6 fuentes ES/EN (`4,095.027 MB` limpios) | `3,412 s` (~57 min) | **`1,004,900,311`** tokens (`train=984,571,366`, `54.59% ES / 45.41% EN`, `0` overlap) | **Exitoso**; respaldos: Drive privado (tamaño al byte) y Kaggle privado; Hugging Face sin subir |
 | **`EXP-18-BENCH-V1-SMALL`** | 2026-12-21 | 18 | `a59e728` | Línea base en el benchmark `v1` (objetivo 3) | `CIRYN-1-small-v1.1.0-beta`, sin Mini-RAG | Benchmark `v1`: 200 casos (100 ES / 100 EN) y 20 frases | `~8 min` en CPU | **Aciertos `30.7 %`** en 150 casos (históricos `54.3 %`, nuevos `10.0 %`, instrucciones `3.3 %`); elección `68.3 %` (azar `50.4 %`); `126.9 tok/s`, `315 MB` | **Exitoso**; falta la revisión humana |
+| **`EXP-18-BASELINE-BLIND-V1_1`** | 2026-12-22 | 18 | `0fff65c` | Línea base sobre la suite ciega sellada | `CIRYN-1-small-v1.1.0-beta` | `v1-blind`: 100 casos (55 ES / 45 EN) | `~17 s` en CPU | **Aciertos `20.7 %`** (EN `28.9 %`, ES `13.9 %`); elección `53.1 %` (azar `46.6 %`) | **Exitoso**; umbrales sin acordar |
 
 ---
 
@@ -449,3 +450,41 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 - **Coherencia:** en los casos históricos coincide con `EXP-15-EVAL-V1_1-FINAL` sin Mini-RAG (hechos `13.3 %`, lectura `90.0 %`, abstención `50.0 %`).
 - **Límites:** sin perplejidad ni bits por byte, porque los `test_*.bin` no están en este equipo. El procesador marcó `27 %` de uso justo antes del eje A. Faltan la revisión humana y la aprobación del criterio de comparación.
 - **Artefactos:** `experiments/EXP-18-BENCH-V1-SMALL/` (`benchmark.json`, `summary.md`, `replies.jsonl`, `review.csv`) e informe `Documentacion/05_Evaluacion/REPORTE_EVALUACION_BENCHMARK_V1.md`.
+
+---
+
+## Ficha Detallada: `EXP-18-BASELINE-BLIND-V1_1` (Línea base sobre la suite ciega)
+
+- **Entorno:** MacBook Air M5 (arm64), CPU con 4 hilos, Python `3.11.18`, PyTorch `2.9.1`. Commit `0fff65c`; el árbol figura como sucio solo por las carpetas sin seguimiento `experiments/EXP-03-20261221-*`. Semillas `42`, `43` y `44`. Duración de unos `17 s` (dato de Owen; `summary.md` no la registra).
+- **Modelo:** `CIRYN-1-small-v1.1.0-beta` (`10,621,184` parámetros), evaluado como `chat`, SHA-256 `451c91e4302b0ac9eb1c47346f7865a6380f513e899e60d174803571c1d646cd`.
+- **Benchmark:** `v1-blind`, huella `d580dda9523787212864162616b23330f8fcb77ca15604d86052f4d6893bd1b2`, sello de la suite verificado (`100` casos).
+
+| Aciertos | Casos | Resultado | Margen (95 %) |
+| :--- | ---: | ---: | :--- |
+| **Total** | 100 | `20.7 %` | `14.2 %` a `30.0 %` |
+| Inglés | 45 | `28.9 %` | `17.7 %` a `43.4 %` |
+| Español | 55 | `13.9 %` | `7.6 %` a `26.2 %` |
+| `factual_recall` | 20 | `5.0 %` | `0.9 %` a `23.6 %` |
+| `multi_turn_degradation` | 20 | `8.3 %` | `2.8 %` a `30.1 %` |
+| `rag_irrelevant_context` | 15 | `35.6 %` | `15.2 %` a `58.3 %` |
+| `reading_multi_sentence` | 30 | `12.2 %` | `5.3 %` a `29.7 %` |
+| `unanswerable_abstention` | 15 | `60.0 %` | `35.8 %` a `80.2 %` |
+
+| Elección entre opciones (azar `46.6 %`) | Casos | Resultado | Margen (95 %) |
+| :--- | ---: | ---: | :--- |
+| **Total** | 81 | `53.1 %` | `42.3 %` a `63.6 %` |
+| Inglés | 36 | `61.1 %` | `44.9 %` a `75.2 %` |
+| Español | 45 | `46.7 %` | `32.9 %` a `60.9 %` |
+
+| Otras medidas | Resultado |
+| :--- | :--- |
+| Idioma correcto / respuestas terminadas | `99.3 %` / `99.7 %` |
+| Respuestas vacías / con bucles | `0.0 %` / `1.0 %` |
+| Repetición de 2 / 4 palabras; diversidad de 2 palabras | `1.8 %` / `0.4 %`; `97.9 %` |
+| Primer token, 128 / 384 tokens de entrada (p50) | `4.9` / `12.5 ms` |
+| Velocidad, 128 / 384 tokens de entrada (p50) | `688.3` / `657.4 tok/s` |
+| Con los filtros de la aplicación (medianas) | `569.67 tok/s`, `3.67 ms` al primer token |
+| RAM máxima del proceso | `338.2 MB` |
+
+- **Límites:** el margen de la elección total incluye el azar, así que no se distingue de él. No se compara con el `30.7 %` de `EXP-18-BENCH-V1-SMALL`, que usa otros casos. Ningún caso depende de revisión humana ni se omitió por contexto. Los umbrales de la suite no están acordados.
+- **Artefactos:** `experiments/EXP-18-BASELINE-BLIND-V1_1/` (`summary.md`, `benchmark.json` y metadatos). Las respuestas son privadas y se guardan fuera del repositorio.
