@@ -6,7 +6,7 @@
 - **Plan:** [`PLAN_FASE_18_CORPUS_LIMPIO_50M_EVALUACION_CIEGA.md`](../../Fases%20de%20implementacion/18_Corpus_Limpio_50M_y_Evaluacion_Ciega/PLAN_FASE_18_CORPUS_LIMPIO_50M_EVALUACION_CIEGA.md)
 - **Fecha del informe:** 2026-12-21; actualizado el 2026-12-22 y el 2026-12-23
 - **Rama:** `features`
-- **Estado:** **PARCIAL: pendiente de aprobar la receta, de subir las carpetas de los experimentos y de la aprobación del cierre** (ver punto 10).
+- **Estado:** **PARCIAL: pendiente de subir las carpetas de los experimentos y de la aprobación del cierre** (ver punto 10).
 - **Experimentos:** `EXP-03-20261221-001` (piloto), `EXP-03-20261221-v2-official`, `EXP-18-BENCH-V1-SMALL` y `EXP-18-BASELINE-BLIND-V1_1` ([`REGISTRO_EXPERIMENTOS.md`](../06_Registro_de_Experimentos/REGISTRO_EXPERIMENTOS.md)).
 - **Incidencias:** `INC-030` ([`REGISTRO_INCIDENCIAS_FASE_18.md`](../07_Registro_de_Incidencias/REGISTRO_INCIDENCIAS_FASE_18.md)).
 
@@ -15,7 +15,7 @@
 
 El 2026-12-22 se ejecutó la línea base sobre la suite ciega (`20.7 %` de aciertos en 100 casos) y el corpus quedó respaldado en Google Drive privado (tamaños verificados al byte) y en Kaggle privado.
 
-El 2026-12-23 el equipo acordó los umbrales de la suite ciega, Hernán confirmó que las tres copias del acuerdo 2 están guardadas y se corrigió `INC-030`.
+El 2026-12-23 el equipo acordó los umbrales de la suite ciega y aprobó la receta de `15,023` pasos y `751` de calentamiento; Hernán confirmó que las tres copias del acuerdo 2 están guardadas y se corrigió `INC-030`.
 
 **Fuentes de las cifras:** tokens, splits y descontaminación salen de `data/tokenized/v2/meta.json`; tiempos, balance y fuentes, de `experiments/EXP-03-20261221-v2-official/`; retención y tolerancia, de `configs/data/dataset_v2.yaml` y `summary.json`.
 
@@ -96,11 +96,10 @@ ETL Python + PyArrow con Parquet, retención de crudos, deduplicación con confi
 
 ### 10. Problemas sin resolver
 Lo que impide el cierre:
-1. Receta de `15,023` pasos y `751` de calentamiento (adenda de `ADR-013`) sin aprobar.
-2. Carpetas de los experimentos sin subir a GitHub (punto 4).
-3. Aprobación del cierre por el equipo (Regla 5).
+1. Carpetas de los experimentos sin subir a GitHub (punto 4).
+2. Aprobación del cierre por el equipo (Regla 5).
 
-Resueltos el 2026-12-23: umbrales de la suite ciega, respaldo triple e `INC-030`. No bloquea el cierre, pero conviene registrar el SHA-256 de las copias al descargarlas.
+Resueltos el 2026-12-23: umbrales de la suite ciega, receta, respaldo triple e `INC-030`. No bloquea el cierre, pero conviene registrar el SHA-256 de las copias al descargarlas.
 
 ### 11. Pruebas ejecutadas
 
@@ -129,10 +128,10 @@ Resueltos el 2026-12-23: umbrales de la suite ciega, respaldo triple e `INC-030`
 | Elección entre opciones en la suite ciega | `53.1 %` en 81 casos (azar `46.6 %`, dentro del margen `42.3 %` a `63.6 %`) |
 
 ### 13. Resultados esperados no alcanzados
-`train` queda en `984.57M` tokens, por debajo de los `1,000M` de la receta actual.
+`train` queda en `984.57M` tokens, por debajo de los `1,000M` de la receta inicial. Por eso la receta se ajustó a `15,023` pasos (acuerdo 6).
 
 ### 14. Decisiones técnicas tomadas
-Adenda de `ADR-013`: 3 fuentes ES y 3 EN, `raw_retention_days = 30` y tolerancia de ±3 puntos.
+Adenda de `ADR-013`: 3 fuentes ES y 3 EN, `raw_retention_days = 30` y tolerancia de ±3 puntos. El equipo aprobó el 2026-12-23 la receta de `15,023` pasos y `751` de calentamiento, aplicada en `configs/train/pretrain_base_50m_gpu.yaml`.
 
 **Umbrales de `CIRYN-Eval-Blind-v1`, acordados por el equipo el 2026-12-23** (adenda de `ADR-014`). Son la meta para `CIRYN-1-Base-50M` en la evaluación final; la línea base de `v1.1.0-beta` cumple tres:
 
@@ -156,11 +155,11 @@ Con 100 casos el margen es de unos ±9 puntos en el total y algo mayor por idiom
 MacBook Air M5 (arm64, 10 núcleos, `16 GB` de RAM), macOS `27.3`, Python `3.11.18`, PyTorch `2.9.1`, sin GPU CUDA.
 
 ### 17. Conclusiones
-El corpus está construido y verificado en local, sin solapamiento detectado con la evaluación, y tiene sus tres copias. La línea base ciega está medida y los umbrales de la suite, acordados. Para cerrar la fase faltan la aprobación de la receta, subir las carpetas de los experimentos y la aprobación del equipo.
+El corpus está construido y verificado en local, sin solapamiento detectado con la evaluación, y tiene sus tres copias. La línea base ciega está medida y los umbrales de la suite, acordados. Para cerrar la fase faltan subir las carpetas de los experimentos y la aprobación del equipo.
 
 ### 18. Recomendaciones para la siguiente fase
 1. Antes de cerrar: subir las carpetas de los experimentos y comprobar el SHA-256 al descargar las copias.
-2. Que el equipo apruebe la receta de `15,023` pasos y `751` de calentamiento antes de la Fase 19.
+2. Definir los hitos de guardado (`milestone_steps`, `T19.1.1`) antes de la Fase 19; la receta ya está aprobada.
 3. Medir la perplejidad con los `test_*.bin` de `dataset_v1` si se quiere comparar con `v0.5.0-alpha`.
 4. Borrar los crudos al vencer el plazo (2027-01-20) con `build_dataset.py --purge-expired-raw`.
 
@@ -171,14 +170,14 @@ El corpus está construido y verificado en local, sin solapamiento detectado con
 3. **Pruebas superadas:** las del punto 11.
 4. **Errores encontrados:** `INC-029` e `INC-030`.
 5. **Cambios hechos:** ver punto 6.
-6. **Commits generados:** los del punto 6, más `0fff65c` y `630dee0` (documentación del cierre) y los del 2026-12-23 (corrección de `INC-030` y registro de umbrales y respaldos).
+6. **Commits generados:** los del punto 6, más `0fff65c` y `630dee0` (documentación del cierre) y los del 2026-12-23 (corrección de `INC-030`, registro de umbrales y respaldos, y receta).
 7. **Estado de GitHub:** la documentación del cierre está en `origin/features` desde `630dee0`. Las carpetas `EXP-03-20261221-*` y `EXP-18-BASELINE-BLIND-V1_1` siguen sin subir.
 8. **Estado de la documentación:** adenda, informe, incidencias, ficha de datos y registro de experimentos, actualizados.
 9. **Criterios de aceptación:**
 
 | Criterio | Estado |
 | :--- | :--- |
-| 1. Adenda de `ADR-013` con fuentes, licencias y receta | **Parcial:** receta propuesta, sin aprobar |
+| 1. Adenda de `ADR-013` con fuentes, licencias y receta | **Cumplido:** receta aprobada el 2026-12-23 |
 | 2. `dataset_v2` y respaldo triple | **Cumplido:** construido; tres copias guardadas (confirmado el 2026-12-23), sin huella SHA-256 registrada de las copias |
 | 3. Suite sellada, evaluador estricto y línea base ciega | **Cumplido:** `EXP-18-BASELINE-BLIND-V1_1` |
 | 4. `pytest`, `ruff`, `mypy`, CI y sin `.bin` en Git | **Cumplido** en `f4d49ec` |

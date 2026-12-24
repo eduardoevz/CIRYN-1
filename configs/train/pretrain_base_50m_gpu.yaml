@@ -2,9 +2,9 @@
 #   PYTHONPATH=src torchrun --standalone --nproc_per_node=2 scripts/train.py \
 #     --model-config configs/model/base_50m.yaml --config configs/train/pretrain_base_50m_gpu.yaml
 #
-# Decision del equipo del 2026-12-20: 1,000M tokens de train en dataset_v2 (aparte de val y test),
-# warmup del 5 % y lr_max de 6e-4. Cuando exista train.bin, max_steps se ajusta a su numero real
-# (acuerdo 6) y warmup_steps vuelve a ser el 5 %. Siguen pendientes (T19.1.1): los hitos.
+# Decision del equipo del 2026-12-20: una pasada por el train de dataset_v2, warmup del 5 % y
+# lr_max de 6e-4. El 2026-12-23 el equipo aprobo ajustar los pasos al train.bin real (acuerdo 6):
+# 984,571,366 tokens (meta.json de EXP-03-20261221-v2-official). Siguen pendientes (T19.1.1): los hitos.
 hardware:
   device: "cuda"
   dtype: "float16"
@@ -15,16 +15,16 @@ hardware:
   max_ram_gb: 12.0  # por proceso; incluye las paginas leidas de train.bin
 
 training:
-  tokenized_dir: "data/tokenized/v2"
+  tokenized_dir: "data/tokenized/v2"  # en Kaggle se indica con --tokenized-dir
   tokenizer_dir: "artifacts/tokenizer/ciryn_tok_v1"
   seq_len: 1024
   micro_batch_size: 16  # por GPU: 12.6 de 14.56 GB reservados en EXP-17-MOTOR-KAGGLE-001
   target_effective_batch_tokens: 65536  # 2 GPU x 16 x 1024 x 2 micro-pasos
   sampler_mode: "sequential_epoch"
-  max_steps: 15023  # 15,023 x 65,536 = 984,547,328 tokens: una pasada por dataset_v2
+  max_steps: 15023  # 15,023 x 65,536 = 984,547,328 de los 984,571,366 tokens de train (equipo, 2026-12-23)
   lr_max: 6.0e-4  # equipo, 2026-12-20; probada estable en EXP-17-MOTOR-KAGGLE-001
   lr_min: 6.0e-5  # 10 % de lr_max al final del coseno
-  warmup_steps: 751  # 5 % de max_steps (equipo, 2026-12-20)
+  warmup_steps: 751  # 5 % de max_steps (equipo, 2026-12-23)
   weight_decay: 0.1
   beta1: 0.9
   beta2: 0.95
@@ -33,7 +33,7 @@ training:
   log_interval: 10
   eval_interval: 250
   eval_batches: 24
-  checkpoint_interval: 750
+  checkpoint_interval: 750  # confirmado el 2026-12-26; best/ se sigue guardando en cada evaluacion
   keep_last_k: 2
   milestone_steps: []
   max_session_steps: null

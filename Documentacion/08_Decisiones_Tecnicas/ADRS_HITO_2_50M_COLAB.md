@@ -119,7 +119,7 @@ Este documento registra las decisiones técnicas y arquitectónicas aprobadas pa
 - **Retención de la Capa 1:** `raw_retention_days = 30`. El plazo de la corrida oficial vence el 2027-01-20.
 - **Balance:** objetivo `55 %` ES con tolerancia de ±3 puntos. Medido en `train`: `54.59 %` ES / `45.41 %` EN.
 - **Corrida oficial:** `EXP-03-20261221-v2-official` (commit `1232cd8`): `984,571,366` tokens en `train`, `1,004,900,311` en total y `verified_remaining_overlap = 0`.
-- **Receta (acuerdo `#6 C`), propuesta pendiente de aprobación del equipo:** `984,571,366 / 65,536` = `15,023` pasos y `751` de calentamiento (`5 %`). `configs/train/pretrain_base_50m_gpu.yaml` sigue con `15,259` y `763`.
+- **Receta (acuerdo `#6 C`), aprobada por el equipo el 2026-12-23:** `984,571,366 / 65,536` = `15,023` pasos y `751` de calentamiento (`5 %`), ya aplicados en `configs/train/pretrain_base_50m_gpu.yaml`.
 
 ---
 

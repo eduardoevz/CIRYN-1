@@ -128,21 +128,22 @@ Perfil `configs/train/pretrain_base_50m_gpu.yaml` con `configs/model/base_50m.ya
 - **Muestreo (`sampler_mode: sequential_epoch`, mezcla por secuencia, acuerdo 5):** ventanas de `1,024` tokens sin solapamiento, barajadas en cada época con la semilla `[seed, época]` y repartidas entre GPU sin repetirse. El cursor y la época se guardan en el checkpoint. No hay máscara de documento (acuerdo 7).
 - **Checkpoints `ciryn_ckpt_v2`:** añaden el estado del `GradScaler`, el del muestreo, los pasos saltados y el RNG de CUDA de cada GPU. Solo escribe la GPU 0. `--resume` acepta una carpeta de solo lectura (`/kaggle/input/...`) y escribe en otra. Los checkpoints `v1` se siguen leyendo.
 
-### 7.2. Receta (decisión del equipo, 2026-12-20)
+### 7.2. Receta (decisiones del equipo del 2026-12-20 y del 2026-12-23)
 
 | Parámetro | Valor | Origen |
 | :--- | :---: | :--- |
 | Contexto ($T$) | `1,024` | Acuerdo 16 |
 | Lote por GPU × GPU × acumulación | `16 × 2 × 2` | Medido en Kaggle (`EXP-17-PREVIA-KAGGLE-001`: cabe hasta `22` en FP16) |
 | Tokens por paso | `65,536` | `target_effective_batch_tokens` |
-| `max_steps` | `15,259` (`1,000,013,824` tokens) | Equipo: `1,000M` tokens de entrenamiento, aparte de validación y prueba |
-| `warmup_steps` | `763` (`5 %`) | Equipo |
+| `max_steps` | `15,023` (`984,547,328` tokens) | Equipo, 2026-12-23: una pasada por los `984,571,366` tokens de entrenamiento de `dataset_v2` (acuerdo 6). Antes eran `15,259` pasos para `1,000M` |
+| `warmup_steps` | `751` (`5 %`) | Equipo; antes `763` |
 | `lr_max` → `lr_min` | `6.0e-4` → `6.0e-5` (coseno) | Equipo |
 | AdamW | $\beta$ `(0.9, 0.95)`, `eps 1e-8`, `weight_decay 0.1`, `grad_clip 1.0` | Igual que la sección 2 |
-| Evaluación y checkpoint | Cada `250` pasos, `24` lotes por idioma, `keep_last_k = 2` + `best/` | Límite de `20 GB` en `/kaggle/working` |
+| Evaluación | Cada `250` pasos, `24` lotes por idioma; si mejora, se guarda `best/` | Seguir la curva de validación |
+| Checkpoint de rotación | Cada `750` pasos, `keep_last_k = 2` | Propuesto por Owen el 2026-12-25 y confirmado por Hernán el 2026-12-26; antes cada `250`. Si se corta la sesión, se pierden como mucho unos `21` min. Límite de `20 GB` en `/kaggle/working` |
 | Sesión | `max_session_minutes = 690` | `30` min de margen antes de las `12 h` de Kaggle |
 
-Cuando exista el `train.bin` de `dataset_v2`, `max_steps` pasará a ser sus tokens de entrenamiento divididos entre `65,536` (`meta.json` → `splits.train.tokens`) y `warmup_steps`, el `5 %` de ese valor (acuerdo 6). Los hitos de guardado (`milestone_steps`) siguen pendientes (`T19.1.1`).
+Los pasos salen de dividir los tokens de entrenamiento de `meta.json` (`splits.train.tokens`) entre `65,536`, y el calentamiento es el `5 %` de ese valor. La configuración apunta a `data/tokenized/v2`; en Kaggle la carpeta se indica con `--tokenized-dir`. Los hitos de guardado (`milestone_steps`) siguen pendientes (`T19.1.1`).
 
 ### 7.3. Resultados medidos (`EXP-17-BENCH-50M-GPU`) **[HECHO MEDIDO]**
 Ensayo B3 de 75 minutos con esta receta sin cambios y textos del repositorio:
@@ -157,7 +158,7 @@ Ensayo B3 de 75 minutos con esta receta sin cambios y textos del repositorio:
 | Checkpoint completo | `580.07 MB`, `2.2`–`2.5 s` |
 | Disco máximo | `2.3 GB` de `20 GB` |
 
-**Estimado, no medido:** a `39,433 tok/s`, la receta completa tardaría unas `7.0 h`, dentro de una sola sesión de Kaggle. Las pérdidas del ensayo no indican calidad, porque los textos se repitieron `182` veces.
+**Estimado, no medido:** a `39,433 tok/s`, la receta completa tardaría unas `6.9 h`, dentro de una sola sesión de Kaggle. Las pérdidas del ensayo no indican calidad, porque los textos se repitieron `182` veces.
 
 ### 7.4. Umbrales del criterio 6 del plan
 Aprobados por el equipo el 2026-12-20, con los datos de `EXP-17-BENCH-50M-GPU`:
