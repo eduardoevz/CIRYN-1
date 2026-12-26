@@ -110,9 +110,9 @@ def test_base_50m_profile_and_gpu_config() -> None:
     assert (cfg.hardware.device, cfg.hardware.dtype) == ("cuda", "float16")
     assert cfg.training.resolve_grad_accum_steps(world_size=2) == 2
     assert cfg.training.tokens_per_step == 65_536
-    assert cfg.training.max_steps == 15_259  # dataset_v2 de 1,000M tokens (equipo, 2026-12-20)
-    assert 1_000_000_000 <= cfg.training.total_planned_tokens < 1_000_000_000 + 65_536
-    assert cfg.training.warmup_steps == round(0.05 * cfg.training.max_steps) == 763
+    assert cfg.training.max_steps == 15_023  # dataset_v2 real: 984,571,366 tokens de train`
+    assert cfg.training.total_planned_tokens == 15_023 * 65_536
+    assert cfg.training.warmup_steps == round(0.05 * cfg.training.max_steps) == 751
     assert (cfg.training.lr_max, cfg.training.lr_min) == (6.0e-4, 6.0e-5)
     with pytest.raises(ValueError, match="múltiplo"):
         cfg.training.resolve_grad_accum_steps(world_size=3)
