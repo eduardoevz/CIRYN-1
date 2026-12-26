@@ -232,6 +232,14 @@ class CIRYNTrainer:
                 "Con varios procesos se requiere sampler_mode='sequential_epoch': con 'random' "
                 "todos recibirían los mismos datos."
             )
+        # Pasos que recorren una vez todas las ventanas de `train.bin` (sobran las del final).
+        self.one_pass_steps = train_ds.num_windows // (self.tokens_per_step // train_cfg.seq_len)
+        if train_cfg.require_single_pass and train_cfg.max_steps != self.one_pass_steps:
+            raise ValueError(
+                f"max_steps={train_cfg.max_steps} no es una pasada por {train_ds.bin_path}: "
+                f"sus {train_ds.num_tokens:,} tokens dan {self.one_pass_steps} pasos de "
+                f"{self.tokens_per_step:,} tokens. Revisá que el dataset sea el correcto."
+            )
 
         if self.runtime.is_cuda:
             torch.cuda.manual_seed(seed + self.runtime.rank)
@@ -584,6 +592,19 @@ class CIRYNTrainer:
         self._stop_reason = "completed"
         if self._stop_controller is not None:
             self._stop_controller.clear()
+
+        self.logger.info(
+            "Plan | datos=%s | train=%s tokens | max_steps=%d (una pasada: %d) | warmup=%d | "
+            "%s tokens por paso | eval cada %d | checkpoint cada %d",
+            self.train_ds.bin_path.parent,
+            f"{self.train_ds.num_tokens:,}",
+            cfg.max_steps,
+            self.one_pass_steps,
+            cfg.warmup_steps,
+            f"{self.tokens_per_step:,}",
+            cfg.eval_interval,
+            cfg.checkpoint_interval,
+        )
 
         try:
             # Evaluación inicial en paso 0 (solo en corridas nuevas)

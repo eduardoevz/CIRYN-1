@@ -113,6 +113,10 @@ def test_base_50m_profile_and_gpu_config() -> None:
     # Una pasada por el train real de dataset_v2 (acuerdo 6, aprobado por el equipo el 2026-12-23).
     train_tokens = 984_571_366
     assert cfg.training.max_steps == train_tokens // cfg.training.tokens_per_step == 15_023
+    # Los mismos 15,023 pasos contados en ventanas, como lo comprueba el entrenador al arrancar.
+    windows = (train_tokens - 1) // cfg.training.seq_len
+    assert windows // (cfg.training.tokens_per_step // cfg.training.seq_len) == 15_023
+    assert cfg.training.require_single_pass is True
     assert train_tokens - 65_536 < cfg.training.total_planned_tokens <= train_tokens
     assert cfg.training.warmup_steps == round(0.05 * cfg.training.max_steps) == 751
     # Evaluacion cada 250 pasos y rotacion cada 750 (confirmado el 2026-12-26).
@@ -201,6 +205,29 @@ def test_fp16_unscales_before_clipping(tmp_path: Path, monkeypatch: pytest.Monke
     assert order == ["unscale_", "clip_grad_norm_", "step", "update"]
     assert not skipped
     assert 0.0 < grad_norm < 100.0  # con la escala de 65,536 sin deshacer sería enorme
+
+
+def test_single_pass_guard_rejects_wrong_dataset_and_logs_plan(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    data = _write_data(tmp_path / "data")  # 21 ventanas de 16 tokens, 8 ventanas por paso
+    with pytest.raises(ValueError, match="no es una pasada"):
+        _trainer(data, tmp_path / "a", runtime=TrainingRuntime(), require_single_pass=True)
+
+    trainer = _trainer(
+        data, tmp_path / "b", runtime=TrainingRuntime(), require_single_pass=True,
+        max_steps=2, warmup_steps=1, eval_interval=100,
+    )
+    assert trainer.one_pass_steps == 2
+    with caplog.at_level("INFO", logger="ciryn.trainer"):
+        summary = trainer.train(install_signal_handlers=False)
+    assert summary["global_step"] == 2
+    plan = next(r.getMessage() for r in caplog.records if r.getMessage().startswith("Plan |"))
+    assert f"datos={data.resolve()}" in plan
+    assert "max_steps=2 (una pasada: 2)" in plan
+
+    with pytest.raises(ValidationError, match="sequential_epoch"):
+        TrainConfig(**{**TRAIN, "sampler_mode": "random", "require_single_pass": True})
 
 
 def test_fp16_overflow_skips_step_and_recovers(tmp_path: Path) -> None:

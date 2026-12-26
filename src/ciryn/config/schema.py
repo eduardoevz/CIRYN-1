@@ -341,6 +341,9 @@ class TrainConfig(BaseModel):
     target_effective_batch_tokens: int | None = Field(default=None, ge=16)
     sampler_mode: Literal["random", "sequential_epoch"] = "random"
     max_steps: int = Field(default=611, ge=1, le=10_000_000)
+    # Corrida de una sola pasada: el entrenador se niega a empezar si `max_steps` no
+    # recorre exactamente una vez las ventanas de `train.bin` (dataset equivocado o receta vieja).
+    require_single_pass: bool = False
 
     # Optimizador AdamW y scheduler Cosine Warmup
     lr_max: float = Field(default=6.0e-4, gt=0.0, le=1.0)
@@ -412,6 +415,8 @@ class TrainConfig(BaseModel):
             raise ValueError(
                 f"beta1 ({self.beta1}) debe ser estrictamente menor que beta2 ({self.beta2})."
             )
+        if self.require_single_pass and self.sampler_mode != "sequential_epoch":
+            raise ValueError("require_single_pass necesita sampler_mode='sequential_epoch'.")
         return self
 
 

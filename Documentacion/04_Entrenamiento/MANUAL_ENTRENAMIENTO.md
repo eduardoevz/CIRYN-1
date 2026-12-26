@@ -230,11 +230,43 @@ PYTHONPATH=src torchrun --standalone --nproc_per_node=2 scripts/train.py \
 
 Para continuar en otra sesión, añade `--resume /kaggle/input/<salida-previa>/checkpoints/<EXP-ID>`. Usa el último checkpoint de esa carpeta, solo lee de ella y escribe en `--checkpoint-root`.
 
-- **Configuración:** `pretrain_base_50m_gpu.yaml` tiene 15,023 pasos de 65,536 tokens: una pasada por los 984,571,366 tokens de entrenamiento de `dataset_v2`, sin contar validación y prueba. Tiene una rampa inicial de 751 pasos (5 %) y una tasa de aprendizaje máxima de `6e-4`, que baja hasta `6e-5`. Son decisiones del equipo del 2026-12-20 y del 2026-12-23 (acuerdo 6). Siguen pendientes, para `T19.1.1`, los hitos. Con la velocidad medida en el ensayo B3, la corrida tardaría unas 6.9 horas (estimado).
+- **Configuración:** `pretrain_base_50m_gpu.yaml` tiene 15,023 pasos de 65,536 tokens: una pasada por los 984,571,366 tokens de entrenamiento de `dataset_v2`, sin contar validación y prueba. Tiene una rampa inicial de 751 pasos (5 %) y una tasa de aprendizaje máxima de `6e-4`, que baja hasta `6e-5`. Son decisiones del equipo del 2026-12-20 y del 2026-12-23 (acuerdo 6). Evalúa cada 250 pasos y guarda un checkpoint cada 750 (confirmado el 2026-12-26). Siguen pendientes, para `T19.1.1`, los hitos. Con la velocidad medida en el ensayo B3, la corrida tardaría unas 6.9 horas (estimado).
+- **Una sola pasada:** con `require_single_pass: true`, el entrenamiento no arranca si los 15,023 pasos no recorren exactamente una vez el `train.bin` cargado; por ejemplo, si se montó `dataset_v1`. Para repetir el ensayo B3, que usa datos sintéticos, hace falta una configuración con `require_single_pass: false`.
 - **Precisión:** FP16 con `GradScaler`. Si un gradiente no es finito, ese paso se salta y se cuenta en `skipped_steps`. Tras 20 saltos seguidos, el entrenamiento se detiene con un error.
 - **Datos:** `sampler_mode: sequential_epoch` recorre todas las ventanas barajadas, sin repetir ninguna dentro de la época ni entre las dos GPU.
 - **Lote:** `target_effective_batch_tokens` fija los tokens por paso; la acumulación se calcula según el número de GPU.
 - **Checkpoints (`ciryn_ckpt_v2`):** añaden el estado de `GradScaler`, la posición en los datos y el estado aleatorio de cada GPU. Los `v1` se siguen leyendo, salvo con `sequential_epoch`, porque no guardan la posición.
 - **`best/`:** se escribe en la sesión que mejora la validación. Si una sesión no mejora, el mejor modelo sigue en la salida de la anterior.
+
+### Comprobaciones antes de entrenar
+
+1. **Datos:** en el panel *Input* de Kaggle tiene que estar `owensang/ciryn-dataset-v2-1b`, no el de `v1`. Confirma la ruta con `ls /kaggle/input/` y úsala en `--tokenized-dir`.
+2. **Integridad:** compara la huella y el tamaño de los cinco `.bin` con los que guarda `meta.json`. `train.bin` tiene que pesar `1,969,142,732` bytes. Tienen que salir `True True` en los cinco:
+
+   ```python
+   import hashlib, json, pathlib
+   d = pathlib.Path("/kaggle/input/<datos>")
+   meta = json.loads((d / "meta.json").read_text())
+   for nombre, info in meta["splits"].items():
+       h = hashlib.sha256()
+       with open(d / f"{nombre}.bin", "rb") as f:
+           for bloque in iter(lambda: f.read(1 << 24), b""):
+               h.update(bloque)
+       ruta = d / f"{nombre}.bin"
+       print(nombre, h.hexdigest() == info["sha256"], ruta.stat().st_size == info["bytes_on_disk"])
+   ```
+
+3. **Código:** el notebook clona la punta de `features`, así que antes de lanzar GitHub tiene que tener los commits definitivos. Con `--require-clean-git`, el entrenamiento no arranca si el clon tiene cambios, y el commit usado queda en `metadata.json`.
+4. **GPU:** dos T4, que el notebook comprueba con `nvidia-smi`, y al menos 8 horas libres de la cuota semanal de Kaggle.
+5. **Al arrancar:** el log muestra primero una línea como esta, y después `step=1/15023`:
+
+   ```text
+   Plan | datos=/kaggle/input/<datos> | train=984,571,366 tokens | max_steps=15023 (una pasada: 15023) | warmup=751 | 65,536 tokens por paso | eval cada 250 | checkpoint cada 750
+   ```
+
+   Si el dataset no es el correcto, el entrenamiento se detiene con el error «no es una pasada».
+6. **Hitos:** `milestone_steps` está vacío, así que solo se conservan los dos últimos checkpoints y `best/`. Un paso que se agregue ahí se guarda aunque no coincida con los 750 y no se borra; cada uno ocupa unos 580 MB. Qué hitos guardar lo decide el equipo (`T19.1.1`).
+
+El tokenizador no hace falta comprobarlo: viene en el repositorio y el preentrenamiento no lo usa, porque los datos ya están tokenizados.
 
 **Verificado en CPU:** FP16 emulado, pasos saltados, reanudación exacta y dos procesos con `gloo`, que dan los mismos pesos que uno solo. **Verificado en Kaggle (`EXP-17-MOTOR-KAGGLE-001`):** dos T4 con `nccl`, `39,234 tok/s`, `12.6 GB` por GPU y continuación desde `/kaggle/input/`. **Ensayo de 75 minutos (`EXP-17-BENCH-50M-GPU`):** `40,371 tok/s` estables y `0` pasos saltados. Los umbrales aprobados están en la sección 7.4 de `ESPECIFICACION_ENTRENAMIENTO.md`.

@@ -136,6 +136,7 @@ Perfil `configs/train/pretrain_base_50m_gpu.yaml` con `configs/model/base_50m.ya
 | Lote por GPU × GPU × acumulación | `16 × 2 × 2` | Medido en Kaggle (`EXP-17-PREVIA-KAGGLE-001`: cabe hasta `22` en FP16) |
 | Tokens por paso | `65,536` | `target_effective_batch_tokens` |
 | `max_steps` | `15,023` (`984,547,328` tokens) | Equipo, 2026-12-23: una pasada por los `984,571,366` tokens de entrenamiento de `dataset_v2` (acuerdo 6). Antes eran `15,259` pasos para `1,000M` |
+| `require_single_pass` | `true` | El entrenamiento no arranca si `max_steps` no es una pasada exacta por el `train.bin` cargado (2026-12-26) |
 | `warmup_steps` | `751` (`5 %`) | Equipo; antes `763` |
 | `lr_max` → `lr_min` | `6.0e-4` → `6.0e-5` (coseno) | Equipo |
 | AdamW | $\beta$ `(0.9, 0.95)`, `eps 1e-8`, `weight_decay 0.1`, `grad_clip 1.0` | Igual que la sección 2 |

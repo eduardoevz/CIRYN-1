@@ -22,6 +22,7 @@ training:
   target_effective_batch_tokens: 65536  # 2 GPU x 16 x 1024 x 2 micro-pasos
   sampler_mode: "sequential_epoch"
   max_steps: 15023  # 15,023 x 65,536 = 984,547,328 de los 984,571,366 tokens de train (equipo, 2026-12-23)
+  require_single_pass: true  # no arranca si max_steps no es una pasada por el train.bin cargado
   lr_max: 6.0e-4  # equipo, 2026-12-20; probada estable en EXP-17-MOTOR-KAGGLE-001
   lr_min: 6.0e-5  # 10 % de lr_max al final del coseno
   warmup_steps: 751  # 5 % de max_steps (equipo, 2026-12-23)
