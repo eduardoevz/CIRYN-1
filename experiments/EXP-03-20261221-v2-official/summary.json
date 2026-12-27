@@ -1,0 +1,137 @@
+{
+  "experiment_id": "EXP-03-20261221-v2-official",
+  "timestamp": "2026-12-21T23:44:43.468386+00:00",
+  "git_commit": "1232cd8",
+  "seed": 42,
+  "mini_mode": false,
+  "scale_factor": 1.0,
+  "timings_seconds": {
+    "ingest": 669.78,
+    "process": 1058.01,
+    "pack_uint16": 1684.68,
+    "total": 3412.47
+  },
+  "disk_usage_mb": {
+    "raw_mb": 2137.815,
+    "processed_mb": 1723.812,
+    "tokenized_mb": 1916.698,
+    "total_dataset_mb": 5778.325
+  },
+  "raw_summary": {
+    "total_sources": 6,
+    "total_docs": 1316244,
+    "total_utf8_mb": 5215.065,
+    "total_compressed_mb": 2137.81
+  },
+  "processed_summary": {
+    "total_kept_docs": 1075251,
+    "es_mb": 2280.01,
+    "en_mb": 1815.017,
+    "total_mb": 4095.027,
+    "es_share_pct": 55.68,
+    "en_share_pct": 44.32
+  },
+  "tokenized_summary": {
+    "total_tokens_all_splits": 1004900311,
+    "anti_contamination": {
+      "decontam_ngram_size": 13,
+      "decontam_index_stride": 6,
+      "indexed_eval_ngrams": 3219488,
+      "dropped_train_exact_overlap": 4608,
+      "dropped_train_ngram_overlap": 56670,
+      "verified_remaining_overlap": 0,
+      "extra_eval_texts_count": 8884,
+      "extra_eval_indexed_ngrams": 1102330,
+      "extra_eval_ngram_size": [
+        8,
+        13
+      ],
+      "extra_eval_strides": [
+        1,
+        6
+      ]
+    },
+    "splits": {
+      "val_es": {
+        "docs": 6144,
+        "eos_tokens": 6144,
+        "tokens": 5036186,
+        "bytes_on_disk": 10072372,
+        "max_token_id": 16381,
+        "sha256": "a0d0045129046dfea8320d6e280b22a76114b00b527f0ba0be9ff6bc80600c3e"
+      },
+      "test_es": {
+        "docs": 6272,
+        "eos_tokens": 6272,
+        "tokens": 5055674,
+        "bytes_on_disk": 10111348,
+        "max_token_id": 16381,
+        "sha256": "34110bb9f711dd4be5739d423747c0941f029fdde604cb038ba933a4e339295e"
+      },
+      "val_en": {
+        "docs": 4224,
+        "eos_tokens": 4224,
+        "tokens": 5062520,
+        "bytes_on_disk": 10125040,
+        "max_token_id": 16383,
+        "sha256": "f17742670ca101f2c8b7d67d2b6d50e68235117231744cdeaff960c89a18a85c"
+      },
+      "test_en": {
+        "docs": 4352,
+        "eos_tokens": 4352,
+        "tokens": 5174565,
+        "bytes_on_disk": 10349130,
+        "max_token_id": 16383,
+        "sha256": "d5bad4bbbe3a8a41d2393735218a681cfcaa30aee89105e98c62d12147732ff0"
+      },
+      "train": {
+        "docs": 992981,
+        "docs_es": 581550,
+        "docs_en": 411431,
+        "tokens_es": 537441118,
+        "tokens_en": 447130248,
+        "es_token_share_pct": 54.59,
+        "en_token_share_pct": 45.41,
+        "eos_tokens": 992981,
+        "tokens": 984571366,
+        "bytes_on_disk": 1969142732,
+        "max_token_id": 16383,
+        "sha256": "a4786bbd32ff1d7fad42c47aa56930e064c995cba99f08aa3a5181ea0e127c8c"
+      }
+    }
+  },
+  "lang_balance_check": {
+    "target_es_pct": 55.0,
+    "tolerance_pct": 3.0,
+    "es_token_share_pct": 54.59,
+    "deviation_pct": 0.41,
+    "within_tolerance": true
+  },
+  "extra_eval": {
+    "files": [
+      "test_es.bin",
+      "test_en.bin",
+      "eval_v1_extension.yaml",
+      "CIRYN-Eval-Blind-v1.yaml"
+    ],
+    "texts": 8884,
+    "ngram_size": 8,
+    "bin_stride": 6
+  },
+  "missing_decontam": [],
+  "raw_purge": null,
+  "hardware_snapshot": {
+    "python_version": "3.11.18",
+    "os_platform": "macOS-27.3-arm64-arm-64bit",
+    "architecture": "arm64",
+    "torch_version": "2.9.1",
+    "cuda_available": false,
+    "gpus": [],
+    "cpu_physical_cores": 10,
+    "cpu_logical_cores": 10,
+    "torch_num_threads": 4,
+    "ram_total_gb": 16.0,
+    "ram_available_gb": 5.65,
+    "process_rss_mb": 1946.5
+  }
+}

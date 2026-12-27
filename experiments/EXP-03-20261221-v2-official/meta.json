@@ -1,0 +1,85 @@
+{
+  "version": "v2",
+  "created_at": "2026-12-21T23:44:43.302112+00:00",
+  "seed": 42,
+  "dtype": "uint16",
+  "tokenizer": {
+    "name": "CIRYN-Tok-v1",
+    "version": "1.0.0",
+    "vocab_size": 16384,
+    "eos_id": 2,
+    "tokenizer_dir": "artifacts/tokenizer/ciryn_tok_v1"
+  },
+  "anti_contamination": {
+    "decontam_ngram_size": 13,
+    "decontam_index_stride": 6,
+    "indexed_eval_ngrams": 3219488,
+    "dropped_train_exact_overlap": 4608,
+    "dropped_train_ngram_overlap": 56670,
+    "verified_remaining_overlap": 0,
+    "extra_eval_texts_count": 8884,
+    "extra_eval_indexed_ngrams": 1102330,
+    "extra_eval_ngram_size": [
+      8,
+      13
+    ],
+    "extra_eval_strides": [
+      1,
+      6
+    ]
+  },
+  "total_tokens_all_splits": 1004900311,
+  "splits": {
+    "val_es": {
+      "docs": 6144,
+      "eos_tokens": 6144,
+      "tokens": 5036186,
+      "bytes_on_disk": 10072372,
+      "max_token_id": 16381,
+      "sha256": "a0d0045129046dfea8320d6e280b22a76114b00b527f0ba0be9ff6bc80600c3e",
+      "decode_preview": "Hechos 15\n1 Bajaron algunos de Judea que enseñaban a los hermanos: «Si no os circuncidáis conforme a la costumbre mosaica, no podéis salvaros.»\n2 Se produjo con"
+    },
+    "test_es": {
+      "docs": 6272,
+      "eos_tokens": 6272,
+      "tokens": 5055674,
+      "bytes_on_disk": 10111348,
+      "max_token_id": 16381,
+      "sha256": "34110bb9f711dd4be5739d423747c0941f029fdde604cb038ba933a4e339295e",
+      "decode_preview": "Drogadicción: Abuso y adicción\nEl uso persistente de drogas ilícitas – tales como anfetaminas, narcóticos, drogas para mejorar el desempeño y drogas por receta "
+    },
+    "val_en": {
+      "docs": 4224,
+      "eos_tokens": 4224,
+      "tokens": 5062520,
+      "bytes_on_disk": 10125040,
+      "max_token_id": 16383,
+      "sha256": "f17742670ca101f2c8b7d67d2b6d50e68235117231744cdeaff960c89a18a85c",
+      "decode_preview": "New to Typophile? Accounts are free, and easy to set up.\nIn current practice, usage of the term case most likely refers to the use of uppercase (capital) or low"
+    },
+    "test_en": {
+      "docs": 4352,
+      "eos_tokens": 4352,
+      "tokens": 5174565,
+      "bytes_on_disk": 10349130,
+      "max_token_id": 16383,
+      "sha256": "d5bad4bbbe3a8a41d2393735218a681cfcaa30aee89105e98c62d12147732ff0",
+      "decode_preview": "(Phys.org)—Controlling \"mixing\" between acceptor and donor layers, or domains, in polymer-based solar cells could increase their efficiency, according to a team"
+    },
+    "train": {
+      "docs": 992981,
+      "docs_es": 581550,
+      "docs_en": 411431,
+      "tokens_es": 537441118,
+      "tokens_en": 447130248,
+      "es_token_share_pct": 54.59,
+      "en_token_share_pct": 45.41,
+      "eos_tokens": 992981,
+      "tokens": 984571366,
+      "bytes_on_disk": 1969142732,
+      "max_token_id": 16383,
+      "sha256": "a4786bbd32ff1d7fad42c47aa56930e064c995cba99f08aa3a5181ea0e127c8c",
+      "decode_preview": "-\npublicado Jueves, 05 de julio 2012\nLa agencia de diseño de Barcelona signo en Bilbao dentro de la boutique de moda y muebles de lujo Idrisi.\nVestido con este "
+    }
+  }
+}

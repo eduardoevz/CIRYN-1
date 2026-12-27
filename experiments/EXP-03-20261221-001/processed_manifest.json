@@ -1,0 +1,176 @@
+{
+  "version": "v2",
+  "created_at": "2026-12-21T20:29:47.316081+00:00",
+  "scale_factor": 0.004884004884004884,
+  "storage_format": "parquet",
+  "summary": {
+    "total_kept_docs": 4599,
+    "es_mb": 11.16,
+    "en_mb": 8.89,
+    "total_mb": 20.05,
+    "es_share_pct": 55.66,
+    "en_share_pct": 44.34
+  },
+  "dedup_summary": {
+    "verify_similarity": "exact",
+    "es": {
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 0,
+      "lsh_false_positives_avoided": 0
+    },
+    "en": {
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 0,
+      "lsh_false_positives_avoided": 0
+    },
+    "total": {
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 0,
+      "lsh_false_positives_avoided": 0
+    }
+  },
+  "sources": [
+    {
+      "id": "fineweb2_hq_es",
+      "language": "es",
+      "license": "ODC-By 1.0",
+      "raw_docs_read": 1780,
+      "kept_docs": 1778,
+      "kept_bytes": 6491059,
+      "kept_mb": 6.19,
+      "rejected_quality": {},
+      "rejected_lang": 28,
+      "rejected_pii": 3,
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 0,
+      "pii_masked_counts": {
+        "email": 32,
+        "ip": 7,
+        "card": 0,
+        "phone": 41
+      },
+      "elapsed_seconds": 1.44
+    },
+    {
+      "id": "hplt2_es",
+      "language": "es",
+      "license": "CC0 1.0",
+      "raw_docs_read": 883,
+      "kept_docs": 865,
+      "kept_bytes": 3228194,
+      "kept_mb": 3.079,
+      "rejected_quality": {
+        "dup_lines": 7
+      },
+      "rejected_lang": 27,
+      "rejected_pii": 2,
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 0,
+      "pii_masked_counts": {
+        "email": 30,
+        "ip": 1,
+        "card": 0,
+        "phone": 18
+      },
+      "elapsed_seconds": 0.79
+    },
+    {
+      "id": "wikipedia_es",
+      "language": "es",
+      "license": "CC BY-SA 3.0 + GFDL",
+      "raw_docs_read": 147,
+      "kept_docs": 171,
+      "kept_bytes": 1983170,
+      "kept_mb": 1.891,
+      "rejected_quality": {
+        "too_short": 3
+      },
+      "rejected_lang": 11,
+      "rejected_pii": 0,
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 0,
+      "pii_masked_counts": {
+        "email": 0,
+        "ip": 0,
+        "card": 0,
+        "phone": 0
+      },
+      "elapsed_seconds": 0.31
+    },
+    {
+      "id": "fineweb_edu_en",
+      "language": "en",
+      "license": "ODC-By 1.0",
+      "raw_docs_read": 1123,
+      "kept_docs": 1093,
+      "kept_bytes": 5229194,
+      "kept_mb": 4.987,
+      "rejected_quality": {},
+      "rejected_lang": 61,
+      "rejected_pii": 4,
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 0,
+      "pii_masked_counts": {
+        "email": 42,
+        "ip": 2,
+        "card": 0,
+        "phone": 39
+      },
+      "elapsed_seconds": 1.06
+    },
+    {
+      "id": "wikipedia_en",
+      "language": "en",
+      "license": "CC BY-SA 3.0 + GFDL",
+      "raw_docs_read": 58,
+      "kept_docs": 110,
+      "kept_bytes": 1886868,
+      "kept_mb": 1.799,
+      "rejected_quality": {},
+      "rejected_lang": 3,
+      "rejected_pii": 0,
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 0,
+      "pii_masked_counts": {
+        "email": 0,
+        "ip": 0,
+        "card": 0,
+        "phone": 0
+      },
+      "elapsed_seconds": 0.26
+    },
+    {
+      "id": "cosmopedia_v2_en",
+      "language": "en",
+      "license": "ODC-By 1.0",
+      "raw_docs_read": 594,
+      "kept_docs": 582,
+      "kept_bytes": 2205622,
+      "kept_mb": 2.103,
+      "rejected_quality": {
+        "too_short": 1
+      },
+      "rejected_lang": 11,
+      "rejected_pii": 0,
+      "rejected_exact_dup": 0,
+      "rejected_near_dup": 0,
+      "pii_masked_counts": {
+        "email": 0,
+        "ip": 0,
+        "card": 0,
+        "phone": 0
+      },
+      "elapsed_seconds": 0.52
+    }
+  ],
+  "files": {
+    "processed_es.parquet": {
+      "compressed_bytes": 4791740,
+      "sha256": "e4eb910cbcdbb65d1733e3a85457220fa5b5a1168ab6db6e6e648a81ece7eda6"
+    },
+    "processed_en.parquet": {
+      "compressed_bytes": 3915016,
+      "sha256": "2a7c65223d735711b3db3c1646facb223e342f30acbcfed3a2a101700c078179"
+    }
+  }
+}

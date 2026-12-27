@@ -1,0 +1,10 @@
+{
+  "experiment_id": "EXP-18-BASELINE-BLIND-V1_1",
+  "git_commit": "0fff65c5695e81825a80c4520e166cc81924e1ea",
+  "git_dirty": true,
+  "git_dirty_files_total": 2,
+  "git_dirty_files": [
+    "?? experiments/EXP-03-20261221-001/",
+    "?? experiments/EXP-03-20261221-v2-official/"
+  ]
+}

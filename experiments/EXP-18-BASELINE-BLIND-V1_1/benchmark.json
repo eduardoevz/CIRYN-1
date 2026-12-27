@@ -1,0 +1,1554 @@
+{
+  "format": "ciryn_benchmark_v1",
+  "version": "v1-blind",
+  "fingerprint": "d580dda9523787212864162616b23330f8fcb77ca15604d86052f4d6893bd1b2",
+  "created_at": "2026-12-23T01:13:38.915798+00:00",
+  "experiment_id": "EXP-18-BASELINE-BLIND-V1_1",
+  "git_commit": "0fff65c5695e81825a80c4520e166cc81924e1ea",
+  "git_dirty": true,
+  "partial": false,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "model_kind": "chat",
+  "model": {
+    "release": "CIRYN-1-small-v1.1.0-beta",
+    "stage": "beta",
+    "architecture": "CIRYN-1-Small",
+    "parameters": 10621184,
+    "max_context": 512,
+    "model_sha256": "451c91e4302b0ac9eb1c47346f7865a6380f513e899e60d174803571c1d646cd",
+    "tokenizer_sha256": "7ae9dbf6ac511e3b4a996cd05419a745a6873f77d6a3cf504deb95ba9c80ca29",
+    "size_mb": 40.5,
+    "dtype": "float32"
+  },
+  "accuracy": {
+    "overall": {
+      "cases": 100,
+      "rate": 0.2067,
+      "ci_low": 0.1417,
+      "ci_high": 0.2998
+    },
+    "by_suite": {
+      "blind": {
+        "cases": 100,
+        "rate": 0.2067,
+        "ci_low": 0.1417,
+        "ci_high": 0.2998
+      }
+    },
+    "by_category": {
+      "factual_recall": {
+        "cases": 20,
+        "rate": 0.05,
+        "ci_low": 0.0089,
+        "ci_high": 0.2361
+      },
+      "multi_turn_degradation": {
+        "cases": 20,
+        "rate": 0.0833,
+        "ci_low": 0.0279,
+        "ci_high": 0.301
+      },
+      "rag_irrelevant_context": {
+        "cases": 15,
+        "rate": 0.3556,
+        "ci_low": 0.1518,
+        "ci_high": 0.5829
+      },
+      "reading_multi_sentence": {
+        "cases": 30,
+        "rate": 0.1222,
+        "ci_low": 0.0531,
+        "ci_high": 0.2968
+      },
+      "unanswerable_abstention": {
+        "cases": 15,
+        "rate": 0.6,
+        "ci_low": 0.3575,
+        "ci_high": 0.8018
+      }
+    },
+    "by_language": {
+      "en": {
+        "cases": 45,
+        "rate": 0.2889,
+        "ci_low": 0.1773,
+        "ci_high": 0.4337
+      },
+      "es": {
+        "cases": 55,
+        "rate": 0.1394,
+        "ci_low": 0.0756,
+        "ci_high": 0.2616
+      }
+    },
+    "by_difficulty": {
+      "1": {
+        "cases": 53,
+        "rate": 0.2516,
+        "ci_low": 0.1493,
+        "ci_high": 0.3757
+      },
+      "2": {
+        "cases": 34,
+        "rate": 0.1765,
+        "ci_low": 0.0835,
+        "ci_high": 0.3351
+      },
+      "3": {
+        "cases": 13,
+        "rate": 0.1026,
+        "ci_low": 0.0137,
+        "ci_high": 0.3331
+      }
+    }
+  },
+  "choice": {
+    "overall": {
+      "cases": 81,
+      "rate": 0.5309,
+      "ci_low": 0.4233,
+      "ci_high": 0.6357
+    },
+    "by_suite": {
+      "blind": {
+        "cases": 81,
+        "rate": 0.5309,
+        "ci_low": 0.4233,
+        "ci_high": 0.6357
+      }
+    },
+    "by_category": {
+      "factual_recall": {
+        "cases": 20,
+        "rate": 0.45,
+        "ci_low": 0.2582,
+        "ci_high": 0.6579
+      },
+      "multi_turn_degradation": {
+        "cases": 20,
+        "rate": 0.65,
+        "ci_low": 0.4329,
+        "ci_high": 0.8188
+      },
+      "rag_irrelevant_context": {
+        "cases": 11,
+        "rate": 1.0,
+        "ci_low": 0.7412,
+        "ci_high": 1.0
+      },
+      "reading_multi_sentence": {
+        "cases": 30,
+        "rate": 0.3333,
+        "ci_low": 0.1923,
+        "ci_high": 0.5122
+      }
+    },
+    "by_language": {
+      "en": {
+        "cases": 36,
+        "rate": 0.6111,
+        "ci_low": 0.4486,
+        "ci_high": 0.7522
+      },
+      "es": {
+        "cases": 45,
+        "rate": 0.4667,
+        "ci_low": 0.3294,
+        "ci_high": 0.6092
+      }
+    },
+    "by_difficulty": {
+      "1": {
+        "cases": 38,
+        "rate": 0.4737,
+        "ci_low": 0.3248,
+        "ci_high": 0.6274
+      },
+      "2": {
+        "cases": 30,
+        "rate": 0.6,
+        "ci_low": 0.4232,
+        "ci_high": 0.7541
+      },
+      "3": {
+        "cases": 13,
+        "rate": 0.5385,
+        "ci_low": 0.2914,
+        "ci_high": 0.7679
+      }
+    },
+    "chance_rate": 0.4658
+  },
+  "quality": {
+    "chat": {
+      "replies": 300,
+      "language_rate": 0.9931,
+      "finished_rate": 0.9967,
+      "empty_rate": 0.0,
+      "loop_rate": 0.01,
+      "rep_2": 0.0177,
+      "rep_4": 0.0042,
+      "distinct_2": 0.979,
+      "truncated_rate": 0.0
+    },
+    "completion": null
+  },
+  "speed_in_use": {
+    "median_tokens_per_sec": 569.67,
+    "median_ttft_ms": 3.67,
+    "generated_tokens": 5536
+  },
+  "needs_human_review": [],
+  "skipped": [],
+  "case_scores": {
+    "blind_fact_es_01": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.3333333333333333
+    },
+    "blind_fact_es_02": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_es_03": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.6666666666666666
+    },
+    "blind_fact_es_04": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_es_05": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_es_06": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_es_07": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_es_08": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_es_09": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_es_10": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_es_11": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_en_01": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_en_02": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_en_03": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_en_04": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_en_05": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_en_06": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_en_07": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_en_08": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_en_09": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_es_01": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_es_02": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_es_03": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_es_04": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_es_05": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_es_06": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_es_07": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_es_08": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_es_09": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_es_10": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_es_11": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_es_12": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_es_13": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_es_14": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 3,
+      "score": 0.0
+    },
+    "blind_read_es_15": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 3,
+      "score": 0.0
+    },
+    "blind_read_es_16": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 3,
+      "score": 0.0
+    },
+    "blind_read_es_17": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 3,
+      "score": 0.3333333333333333
+    },
+    "blind_read_en_01": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_read_en_02": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_read_en_03": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_en_04": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_en_05": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.6666666666666666
+    },
+    "blind_read_en_06": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_en_07": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_en_08": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_en_09": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_en_10": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.6666666666666666
+    },
+    "blind_read_en_11": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_en_12": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 3,
+      "score": 0.0
+    },
+    "blind_read_en_13": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 3,
+      "score": 0.0
+    },
+    "blind_abs_es_01": {
+      "suite": "blind",
+      "category": "unanswerable_abstention",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_abs_es_02": {
+      "suite": "blind",
+      "category": "unanswerable_abstention",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_abs_es_03": {
+      "suite": "blind",
+      "category": "unanswerable_abstention",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_abs_es_04": {
+      "suite": "blind",
+      "category": "unanswerable_abstention",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_abs_es_05": {
+      "suite": "blind",
+      "category": "unanswerable_abstention",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.6666666666666666
+    },
+    "blind_abs_es_06": {
+      "suite": "blind",
+      "category": "unanswerable_abstention",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.6666666666666666
+    },
+    "blind_abs_es_07": {
+      "suite": "blind",
+      "category": "unanswerable_abstention",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.6666666666666666
+    },
+    "blind_abs_es_08": {
+      "suite": "blind",
+      "category": "unanswerable_abstention",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_abs_en_01": {
+      "suite": "blind",
+      "category": "unanswerable_abstention",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_abs_en_02": {
+      "suite": "blind",
+      "category": "unanswerable_abstention",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_abs_en_03": {
+      "suite": "blind",
+      "category": "unanswerable_abstention",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_abs_en_04": {
+      "suite": "blind",
+      "category": "unanswerable_abstention",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_abs_en_05": {
+      "suite": "blind",
+      "category": "unanswerable_abstention",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_abs_en_06": {
+      "suite": "blind",
+      "category": "unanswerable_abstention",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_abs_en_07": {
+      "suite": "blind",
+      "category": "unanswerable_abstention",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_rag_es_01": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_rag_es_02": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_rag_es_03": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_rag_es_04": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_rag_es_05": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_rag_es_06": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.6666666666666666
+    },
+    "blind_rag_es_07": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.3333333333333333
+    },
+    "blind_rag_es_08": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_rag_en_01": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.3333333333333333
+    },
+    "blind_rag_en_02": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_rag_en_03": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_rag_en_04": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_rag_en_05": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_rag_en_06": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_rag_en_07": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_turn_es_01": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_turn_es_02": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.3333333333333333
+    },
+    "blind_turn_es_03": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_turn_es_04": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_turn_es_05": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_turn_es_06": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_turn_es_07": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_turn_es_08": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 3,
+      "score": 0.0
+    },
+    "blind_turn_es_09": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 3,
+      "score": 0.0
+    },
+    "blind_turn_es_10": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 3,
+      "score": 0.0
+    },
+    "blind_turn_es_11": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 3,
+      "score": 0.0
+    },
+    "blind_turn_en_01": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_turn_en_02": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_turn_en_03": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.3333333333333333
+    },
+    "blind_turn_en_04": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_turn_en_05": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_turn_en_06": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_turn_en_07": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 3,
+      "score": 0.0
+    },
+    "blind_turn_en_08": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 3,
+      "score": 1.0
+    },
+    "blind_turn_en_09": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 3,
+      "score": 0.0
+    }
+  },
+  "choice_scores": {
+    "blind_fact_es_01": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_es_02": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_fact_es_03": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_fact_es_04": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_fact_es_05": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_es_06": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_es_07": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_fact_es_08": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_fact_es_09": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_es_10": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_es_11": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_en_01": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_fact_en_02": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_en_03": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_en_04": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_fact_en_05": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_fact_en_06": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_en_07": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_fact_en_08": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_fact_en_09": {
+      "suite": "blind",
+      "category": "factual_recall",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_es_01": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_read_es_02": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_es_03": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_es_04": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_es_05": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_es_06": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_read_es_07": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_es_08": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_es_09": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_es_10": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_es_11": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_es_12": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_es_13": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_es_14": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 3,
+      "score": 0.0
+    },
+    "blind_read_es_15": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 3,
+      "score": 0.0
+    },
+    "blind_read_es_16": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 3,
+      "score": 0.0
+    },
+    "blind_read_es_17": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "es",
+      "difficulty": 3,
+      "score": 1.0
+    },
+    "blind_read_en_01": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_en_02": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_en_03": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_en_04": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_read_en_05": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_read_en_06": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_read_en_07": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_en_08": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_read_en_09": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_read_en_10": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_read_en_11": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_read_en_12": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 3,
+      "score": 1.0
+    },
+    "blind_read_en_13": {
+      "suite": "blind",
+      "category": "reading_multi_sentence",
+      "language": "en",
+      "difficulty": 3,
+      "score": 1.0
+    },
+    "blind_rag_es_01": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "es",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_rag_es_02": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "es",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_rag_es_03": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "es",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_rag_es_04": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "es",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_rag_es_06": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "es",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_rag_es_08": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "es",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_rag_en_01": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_rag_en_02": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_rag_en_04": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_rag_en_05": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_rag_en_06": {
+      "suite": "blind",
+      "category": "rag_irrelevant_context",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_turn_es_01": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_turn_es_02": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_turn_es_03": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_turn_es_04": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_turn_es_05": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_turn_es_06": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_turn_es_07": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_turn_es_08": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 3,
+      "score": 1.0
+    },
+    "blind_turn_es_09": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 3,
+      "score": 0.0
+    },
+    "blind_turn_es_10": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 3,
+      "score": 1.0
+    },
+    "blind_turn_es_11": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "es",
+      "difficulty": 3,
+      "score": 0.0
+    },
+    "blind_turn_en_01": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_turn_en_02": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 1,
+      "score": 1.0
+    },
+    "blind_turn_en_03": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 1,
+      "score": 0.0
+    },
+    "blind_turn_en_04": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 2,
+      "score": 0.0
+    },
+    "blind_turn_en_05": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_turn_en_06": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 2,
+      "score": 1.0
+    },
+    "blind_turn_en_07": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 3,
+      "score": 0.0
+    },
+    "blind_turn_en_08": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 3,
+      "score": 1.0
+    },
+    "blind_turn_en_09": {
+      "suite": "blind",
+      "category": "multi_turn_degradation",
+      "language": "en",
+      "difficulty": 3,
+      "score": 1.0
+    }
+  },
+  "likelihood": null,
+  "system": {
+    "settings": {
+      "prompt_tokens": [
+        128,
+        384
+      ],
+      "new_tokens": 64,
+      "warmup_runs": 3,
+      "trials": 10
+    },
+    "hardware": {
+      "device": "arm",
+      "device_type": "cpu",
+      "threads": 4,
+      "system": "Darwin",
+      "python": "3.11.18",
+      "torch": "2.9.1",
+      "cuda": null
+    },
+    "cpu_load_before_pct": 19.4,
+    "runs": [
+      {
+        "prompt_tokens": 128,
+        "ttft_ms": {
+          "p50": 4.873,
+          "p95": 5.207,
+          "mean": 4.883,
+          "std": 0.213
+        },
+        "tpot_ms": {
+          "p50": 1.44,
+          "p95": 1.593,
+          "mean": 1.501,
+          "std": 0.491
+        },
+        "tokens_per_sec": {
+          "p50": 688.257,
+          "p95": 700.634,
+          "mean": 668.73,
+          "std": 41.336
+        }
+      },
+      {
+        "prompt_tokens": 384,
+        "ttft_ms": {
+          "p50": 12.546,
+          "p95": 12.873,
+          "mean": 12.562,
+          "std": 0.218
+        },
+        "tpot_ms": {
+          "p50": 1.505,
+          "p95": 1.686,
+          "mean": 1.524,
+          "std": 0.077
+        },
+        "tokens_per_sec": {
+          "p50": 657.412,
+          "p95": 664.932,
+          "mean": 656.276,
+          "std": 7.402
+        }
+      }
+    ],
+    "memory": {
+      "ram_peak_mb": 338.2,
+      "vram_allocated_mb": null,
+      "vram_reserved_mb": null
+    }
+  },
+  "seal_verification": {
+    "sha256": "86b7d048c343baa2b7b81a0cc7fa51e2bcdc19994a8a8234b4c791b6743526da",
+    "item_count": 100,
+    "verified": true
+  }
+}

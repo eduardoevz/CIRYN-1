@@ -1,0 +1,81 @@
+{
+  "version": "v2",
+  "created_at": "2026-12-21T20:29:54.190356+00:00",
+  "seed": 42,
+  "dtype": "uint16",
+  "tokenizer": {
+    "name": "CIRYN-Tok-v1",
+    "version": "1.0.0",
+    "vocab_size": 16384,
+    "eos_id": 2,
+    "tokenizer_dir": "artifacts/tokenizer/ciryn_tok_v1"
+  },
+  "anti_contamination": {
+    "decontam_ngram_size": 13,
+    "decontam_index_stride": 6,
+    "indexed_eval_ngrams": 30047,
+    "dropped_train_exact_overlap": 0,
+    "dropped_train_ngram_overlap": 221,
+    "verified_remaining_overlap": 0,
+    "extra_eval_texts_count": 180,
+    "extra_eval_indexed_ngrams": 4598,
+    "extra_eval_ngram_size": 8,
+    "extra_eval_strides": [
+      1
+    ]
+  },
+  "total_tokens_all_splits": 5056863,
+  "splits": {
+    "val_es": {
+      "docs": 55,
+      "eos_tokens": 55,
+      "tokens": 54765,
+      "bytes_on_disk": 109530,
+      "max_token_id": 16381,
+      "sha256": "93e402abd75c6a2e36e1b9be23836ba491bc6651a6333542c120fbb3e2aa831b",
+      "decode_preview": "Muchos son los que han levantado sus voces para enfatizar lo \"disparatado\" de los reclamos bíblicos sobre la ocurrencia de una inundación universal equivalente "
+    },
+    "test_es": {
+      "docs": 65,
+      "eos_tokens": 65,
+      "tokens": 74742,
+      "bytes_on_disk": 149484,
+      "max_token_id": 16378,
+      "sha256": "7e5145001640c2a16c239d91861c92e165d4aa2211c6e3b9ad4b255576107838",
+      "decode_preview": "Sana -- Por lo menos 13 presuntos integrantes de la red terrorista Al Qaeda murieron en una explosión accidental ocurrida el sábado en la región de Baida, en el"
+    },
+    "val_en": {
+      "docs": 45,
+      "eos_tokens": 45,
+      "tokens": 60624,
+      "bytes_on_disk": 121248,
+      "max_token_id": 16382,
+      "sha256": "c9b9025fa6c699f602cff62d7f9422c7224c2d7ec0a7bf0f08d058f3be830987",
+      "decode_preview": "ASL Literature and Art\nThis section is a collection of ASL storytelling, poetry, works of art, and other creative works. It also consists of posts on literary a"
+    },
+    "test_en": {
+      "docs": 55,
+      "eos_tokens": 55,
+      "tokens": 56576,
+      "bytes_on_disk": 113152,
+      "max_token_id": 16382,
+      "sha256": "63301d22dbdf8c5463f85304f4c33ecb149e0e1c5bbb7619de7d34ea41eced58",
+      "decode_preview": "On January 9th, citizens living in southern Sudan will vote on a referendum to secede from the northern part of the country. A clock in the town of Juba, the po"
+    },
+    "train": {
+      "docs": 4158,
+      "docs_es": 2475,
+      "docs_en": 1683,
+      "tokens_es": 2637716,
+      "tokens_en": 2172440,
+      "es_token_share_pct": 54.84,
+      "en_token_share_pct": 45.16,
+      "eos_tokens": 4158,
+      "tokens": 4810156,
+      "bytes_on_disk": 9620312,
+      "max_token_id": 16383,
+      "sha256": "a3075bd76912d446e6676834479a2313ddb1bd364026d1ea1e37ba8b3887fe56",
+      "decode_preview": "Un caballo en una sala de estar la convierte en un no-lugar, en esos pasillos, túneles, hacia lo misterioso donde ése animal de tránsito conduce hasta Bob. Son "
+    }
+  }
+}
