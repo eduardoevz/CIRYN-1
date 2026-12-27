@@ -4,7 +4,7 @@
 #
 # Decision del equipo del 2026-12-20: una pasada por el train de dataset_v2, warmup del 5 % y
 # lr_max de 6e-4. El 2026-12-23 el equipo aprobo ajustar los pasos al train.bin real (acuerdo 6):
-# 984,571,366 tokens (meta.json de EXP-03-20261221-v2-official). Siguen pendientes (T19.1.1): los hitos.
+# 984,571,366 tokens (meta.json de EXP-03-20261221-v2-official).
 hardware:
   device: "cuda"
   dtype: "float16"
@@ -36,6 +36,6 @@ training:
   eval_batches: 24
   checkpoint_interval: 750  # confirmado el 2026-12-26; best/ se sigue guardando en cada evaluacion
   keep_last_k: 2
-  milestone_steps: []
+  milestone_steps: [3750, 7500, 11250, 15023]  # cada cuarto, aprox. (Owen y Hernan, 2026-12-27)
   max_session_steps: null
   max_session_minutes: 690.0  # margen de 30 minutos antes de las 12 h de Kaggle

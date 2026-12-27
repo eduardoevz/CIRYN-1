@@ -144,7 +144,7 @@ Perfil `configs/train/pretrain_base_50m_gpu.yaml` con `configs/model/base_50m.ya
 | Checkpoint de rotación | Cada `750` pasos, `keep_last_k = 2` | Propuesto por Owen el 2026-12-25 y confirmado por Hernán el 2026-12-26; antes cada `250`. Si se corta la sesión, se pierden como mucho unos `21` min. Límite de `20 GB` en `/kaggle/working` |
 | Sesión | `max_session_minutes = 690` | `30` min de margen antes de las `12 h` de Kaggle |
 
-Los pasos salen de dividir los tokens de entrenamiento de `meta.json` (`splits.train.tokens`) entre `65,536`, y el calentamiento es el `5 %` de ese valor. La configuración apunta a `data/tokenized/v2`; en Kaggle la carpeta se indica con `--tokenized-dir`. Los hitos de guardado (`milestone_steps`) siguen pendientes (`T19.1.1`).
+Los pasos salen de dividir los tokens de entrenamiento de `meta.json` (`splits.train.tokens`) entre `65,536`, y el calentamiento es el `5 %` de ese valor. La configuración apunta a `data/tokenized/v2`; en Kaggle la carpeta se indica con `--tokenized-dir`. Los hitos de guardado son `milestone_steps: [3750, 7500, 11250, 15023]`, aproximadamente cada cuarto del entrenamiento (Owen y Hernán, 2026-12-27).
 
 ### 7.3. Resultados medidos (`EXP-17-BENCH-50M-GPU`) **[HECHO MEDIDO]**
 Ensayo B3 de 75 minutos con esta receta sin cambios y textos del repositorio:

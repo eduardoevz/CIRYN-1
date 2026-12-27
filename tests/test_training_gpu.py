@@ -122,6 +122,7 @@ def test_base_50m_profile_and_gpu_config() -> None:
     # Evaluacion cada 250 pasos y rotacion cada 750 (confirmado el 2026-12-26).
     assert (cfg.training.eval_interval, cfg.training.checkpoint_interval) == (250, 750)
     assert cfg.training.keep_last_k == 2
+    assert cfg.training.milestone_steps == (3750, 7500, 11250, 15023)
     assert (cfg.training.lr_max, cfg.training.lr_min) == (6.0e-4, 6.0e-5)
     with pytest.raises(ValueError, match="múltiplo"):
         cfg.training.resolve_grad_accum_steps(world_size=3)

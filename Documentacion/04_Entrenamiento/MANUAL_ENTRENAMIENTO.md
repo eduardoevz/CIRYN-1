@@ -230,7 +230,7 @@ PYTHONPATH=src torchrun --standalone --nproc_per_node=2 scripts/train.py \
 
 Para continuar en otra sesión, añade `--resume /kaggle/input/<salida-previa>/checkpoints/<EXP-ID>`. Usa el último checkpoint de esa carpeta, solo lee de ella y escribe en `--checkpoint-root`.
 
-- **Configuración:** `pretrain_base_50m_gpu.yaml` tiene 15,023 pasos de 65,536 tokens: una pasada por los 984,571,366 tokens de entrenamiento de `dataset_v2`, sin contar validación y prueba. Tiene una rampa inicial de 751 pasos (5 %) y una tasa de aprendizaje máxima de `6e-4`, que baja hasta `6e-5`. Son decisiones del equipo del 2026-12-20 y del 2026-12-23 (acuerdo 6). Evalúa cada 250 pasos y guarda un checkpoint cada 750 (confirmado el 2026-12-26). Siguen pendientes, para `T19.1.1`, los hitos. Con la velocidad medida en el ensayo B3, la corrida tardaría unas 6.9 horas (estimado).
+- **Configuración:** `pretrain_base_50m_gpu.yaml` tiene 15,023 pasos de 65,536 tokens: una pasada por los 984,571,366 tokens de entrenamiento de `dataset_v2`, sin contar validación y prueba. Tiene una rampa inicial de 751 pasos (5 %) y una tasa de aprendizaje máxima de `6e-4`, que baja hasta `6e-5`. Son decisiones del equipo del 2026-12-20 y del 2026-12-23 (acuerdo 6). Evalúa cada 250 pasos y guarda un checkpoint cada 750 (confirmado el 2026-12-26). Los hitos son los pasos `3750`, `7500`, `11250` y `15023` (Owen y Hernán, 2026-12-27). Con la velocidad medida en el ensayo B3, la corrida tardaría unas 6.9 horas (estimado).
 - **Una sola pasada:** con `require_single_pass: true`, el entrenamiento no arranca si los 15,023 pasos no recorren exactamente una vez el `train.bin` cargado; por ejemplo, si se montó `dataset_v1`. Para repetir el ensayo B3, que usa datos sintéticos, hace falta una configuración con `require_single_pass: false`.
 - **Precisión:** FP16 con `GradScaler`. Si un gradiente no es finito, ese paso se salta y se cuenta en `skipped_steps`. Tras 20 saltos seguidos, el entrenamiento se detiene con un error.
 - **Datos:** `sampler_mode: sequential_epoch` recorre todas las ventanas barajadas, sin repetir ninguna dentro de la época ni entre las dos GPU.
@@ -265,7 +265,7 @@ Para continuar en otra sesión, añade `--resume /kaggle/input/<salida-previa>/c
    ```
 
    Si el dataset no es el correcto, el entrenamiento se detiene con el error «no es una pasada».
-6. **Hitos:** `milestone_steps` está vacío, así que solo se conservan los dos últimos checkpoints y `best/`. Un paso que se agregue ahí se guarda aunque no coincida con los 750 y no se borra; cada uno ocupa unos 580 MB. Qué hitos guardar lo decide el equipo (`T19.1.1`).
+6. **Hitos:** `milestone_steps: [3750, 7500, 11250, 15023]`, aproximadamente cada cuarto del entrenamiento (Owen y Hernán, 2026-12-27). Se guardan aunque no coincidan con los 750 y no se borran; cada uno ocupa unos 580 MB. Además se conservan los dos últimos checkpoints y `best/`.
 
 El tokenizador no hace falta comprobarlo: viene en el repositorio y el preentrenamiento no lo usa, porque los datos ya están tokenizados.
 
