@@ -152,5 +152,5 @@ Acordados por el equipo el 2026-12-23. Cierran la parte del punto 5 que correspo
 | Respuestas vacías | `0 %` | `0.0 %` |
 
 - **Uso:** son la meta para `CIRYN-1-Base-50M` en la evaluación final (Fase 21). La línea base de `v1.1.0-beta` (`EXP-18-BASELINE-BLIND-V1_1`) cumple tres de los siete.
-- **Pendiente de definir:** si cada umbral se compara con el resultado o con el límite inferior de su margen al 95 %. Con 100 casos, el margen del total es de unos ±9 puntos.
+- **Criterio de comparación (Owen, 2026-12-27):** cada umbral se compara con el resultado y el margen al 95 % se informa al lado. Con 100 casos, el margen del total es de unos ±9 puntos.
 

@@ -1,7 +1,7 @@
 # PLAN DE IMPLEMENTACIÓN — FASE 18: CORPUS LIMPIO `55 % ES / 45 % EN` (`dataset_v2`) Y EVALUACIÓN CIEGA SELLADA (`CIRYN-Eval-Blind-v1`)
 ## CIRYN-1 Hito 2 (`CIRYN-1-Base-50M` / `v0.2` en rama `features`) — `Fases de implementacion/18_Corpus_Limpio_50M_y_Evaluacion_Ciega/`
 
-- **Estado:** **Aprobado por el equipo el 2026-12-19 (acuerdos cerrados `#2 C`, `#3 C`, `#5 B`, `#6 C`, `#8 A+C`, `#9 A`, `#10 B+C`, `#11 A+B`, `#14 A`, `#15 A` — Reglas 3, 5, 11 y 20)**
+- **Estado:** **Aprobado por el equipo el 2026-12-19 (acuerdos cerrados `#2 C`, `#3 C`, `#5 B`, `#6 C`, `#8 A+C`, `#9 A`, `#10 B+C`, `#11 A+B`, `#14 A`, `#15 A` — Reglas 3, 5, 11 y 20)** · **Fase cerrada el 2026-12-27** (`INFORME_CIERRE_FASE_18.md`)
 - **Referencia arquitectónica:** [ANEXO_HITO_2_ESCALADO_50M_COLAB.md](../00_Plan_Maestro/ANEXO_HITO_2_ESCALADO_50M_COLAB.md), `ADR-013` y `ADR-014` ([ADRS_HITO_2_50M_COLAB.md](../../Documentacion/08_Decisiones_Tecnicas/ADRS_HITO_2_50M_COLAB.md))
 - **Responsable principal:** Owen José Aburto Sang *(en paralelo con Fase 17 de Hernán)*
 - **Hallazgos cubiertos:** `Lim 11`, `Lim 12`, `L-03`, `L-04`, `L-05`, `L-07` (datos), `L-10`, `L-16` (`revision` HF), `G-06`, `G-07`.
@@ -74,7 +74,7 @@ Construir y congelar `CIRYN-Eval-Blind-v1` **antes** de finalizar `dataset_v2` p
 3. Ejecución real `EXP-18-BASELINE-BLIND-V1_1` sobre `CIRYN-1-small-v1.1.0-beta` verificando reproducibilidad y trazabilidad.
 
 ## 14. Criterios de Aceptación
-1. Adenda de `ADR-013` cerrada con fuentes concretas y licencias verificadas respetando **`55 % ES / 45 % EN`, solo texto limpio (`#14 A`)** y **receta ajustada al tamaño real (`#6 C`)** (`[Pendiente de investigación — Owen y Hernán]` para el listado concreto de fuentes).
+1. Adenda de `ADR-013` cerrada con fuentes concretas y licencias verificadas respetando **`55 % ES / 45 % EN`, solo texto limpio (`#14 A`)** y **receta ajustada al tamaño real (`#6 C`)** (listado concreto de fuentes: el fijado en la adenda de `ADR-013`).
 2. `dataset_v2` generado mediante **ETL Python + PyArrow (`#9 A`)** con `CIRYN-Tok-v1` (`16,384`, `#15 A`), `revision` HF fijada por fuente, deduplicación **conservar primero + confirmar similitud (`#8 A+C`)**, **PII con validación + contexto y política por fuente (`#10 B+C`)**, `verified_remaining_overlap == 0` frente a `val`/`test`/`CIRYN-Eval-Blind-v1`, **Capa 1: textos originales crudos conservados con plazo de borrado (`#3 C`)**, manifiestos SHA-256 LF y respaldo triple en **Kaggle + Google Drive + Hugging Face privado (`#2 C`)**.
 3. `CIRYN-Eval-Blind-v1` congelada bajo **custodia de 1 persona y preguntas selladas con SHA-256 (`#11 A+B`)**, evaluador estricto sin `in` probado con casos adversarios y línea base honesta `EXP-18-BASELINE-BLIND-V1_1` de `v1.1.0-beta` documentada (con advertencia explícita de su diferencia respecto al `85.0 %` histórico).
 4. `100 %` pruebas `pytest`, `ruff`, `mypy` y CI verdes; `0` archivos `.bin` o datasets masivos en Git (Regla 12).

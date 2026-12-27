@@ -4,9 +4,9 @@
 - **Fase:** 18 — Corpus `55 % ES / 45 % EN` y suite `CIRYN-Eval-Blind-v1`
 - **Responsable:** Owen
 - **Plan:** [`PLAN_FASE_18_CORPUS_LIMPIO_50M_EVALUACION_CIEGA.md`](../../Fases%20de%20implementacion/18_Corpus_Limpio_50M_y_Evaluacion_Ciega/PLAN_FASE_18_CORPUS_LIMPIO_50M_EVALUACION_CIEGA.md)
-- **Fecha del informe:** 2026-12-21; actualizado el 2026-12-22 y el 2026-12-23
+- **Fecha del informe:** 2026-12-21; actualizado el 2026-12-22, el 2026-12-23 y el 2026-12-27
 - **Rama:** `features`
-- **Estado:** **PARCIAL: pendiente de subir las carpetas de los experimentos y de la aprobación del cierre** (ver punto 10).
+- **Estado:** **CERRADA el 2026-12-27.** Los 5 criterios de aceptación se cumplen. El equipo aprobó el cierre y el inicio de la Fase 19 (confirmado por Owen ese mismo día, Regla 5).
 - **Experimentos:** `EXP-03-20261221-001` (piloto), `EXP-03-20261221-v2-official`, `EXP-18-BENCH-V1-SMALL` y `EXP-18-BASELINE-BLIND-V1_1` ([`REGISTRO_EXPERIMENTOS.md`](../06_Registro_de_Experimentos/REGISTRO_EXPERIMENTOS.md)).
 - **Incidencias:** `INC-030` ([`REGISTRO_INCIDENCIAS_FASE_18.md`](../07_Registro_de_Incidencias/REGISTRO_INCIDENCIAS_FASE_18.md)).
 
@@ -16,6 +16,8 @@
 El 2026-12-22 se ejecutó la línea base sobre la suite ciega (`20.7 %` de aciertos en 100 casos) y el corpus quedó respaldado en Google Drive privado (tamaños verificados al byte) y en Kaggle privado.
 
 El 2026-12-23 el equipo acordó los umbrales de la suite ciega y aprobó la receta de `15,023` pasos y `751` de calentamiento; Hernán confirmó que las tres copias del acuerdo 2 están guardadas y se corrigió `INC-030`.
+
+El 2026-12-27 se registró la verificación SHA-256 de la copia de Kaggle, Owen y Hernán acordaron los hitos de guardado, Owen definió cómo se comparan los umbrales y el equipo aprobó el cierre. Las carpetas de los experimentos están en el commit `77f6860`.
 
 **Fuentes de las cifras:** tokens, splits y descontaminación salen de `data/tokenized/v2/meta.json`; tiempos, balance y fuentes, de `experiments/EXP-03-20261221-v2-official/`; retención y tolerancia, de `configs/data/dataset_v2.yaml` y `summary.json`.
 
@@ -63,6 +65,9 @@ Act. 18.1 (fuentes), Act. 18.2 (suite ciega y evaluador) y Act. 18.3 (ETL y `dat
 - Respaldo triple: Hernán confirmó el 2026-12-23 que las tres copias del acuerdo 2 (Kaggle, Google Drive y Hugging Face privado) están guardadas.
 - Umbrales de la suite ciega acordados por el equipo el 2026-12-23 (punto 14).
 - `INC-030` corregida: `build_dataset.py --help` vuelve a funcionar.
+- Carpetas `experiments/EXP-03-20261221-001`, `experiments/EXP-03-20261221-v2-official` y `experiments/EXP-18-BASELINE-BLIND-V1_1` subidas en `77f6860`, sin datos ni respuestas privadas.
+- Copia de Kaggle verificada (registrado el 2026-12-27): en `/kaggle/input/datasets/owensang/ciryn-dataset-v2-1b`, el SHA-256 y el tamaño de los cinco `.bin` coinciden con `meta.json` y con la tabla de splits.
+- Hitos de guardado (`milestone_steps: [3750, 7500, 11250, 15023]`) acordados por Owen y Hernán el 2026-12-27.
 
 | Archivo | Bytes en Drive |
 | :--- | ---: |
@@ -73,20 +78,26 @@ Act. 18.1 (fuentes), Act. 18.2 (suite ciega y evaluador) y Act. 18.3 (ETL y `dat
 | `test_en.bin` | `10,349,130` |
 | `meta.json` | `3,122` |
 
-La verificación compara tamaños; no se recalculó el SHA-256 sobre las copias. De Kaggle no hay registrada una verificación de integridad.
+En Drive la verificación compara solo tamaños. Kaggle tiene verificados SHA-256 y tamaño (arriba). Las copias de Drive y Hugging Face no tienen verificación SHA-256 registrada.
 
 ### 4. Actividades no realizadas
-- Subir a GitHub las carpetas `experiments/EXP-03-20261221-001`, `experiments/EXP-03-20261221-v2-official` y `experiments/EXP-18-BASELINE-BLIND-V1_1` (sin datos ni respuestas privadas). El informe y el registro las citan, pero no están en el repositorio.
-- Verificar el SHA-256 de las copias externas: solo se compararon los tamaños.
+- Verificar el SHA-256 de las copias de Drive y Hugging Face.
 
 ### 5. Funcionalidades implementadas
 ETL Python + PyArrow con Parquet, retención de crudos, deduplicación con confirmación de similitud, PII con contexto y política por fuente, descontaminación y evaluador ciego multi-semilla.
 
 ### 6. Cambios realizados (commits en `features`)
-`c58ef14`, `be02dc3`, `4d01a7e`, `6878416`, `a7e1b62`, `9606efa`, `b285884` y `1232cd8`; del benchmark `v1`, `a59e728` y `677cdb6`.
+`c58ef14`, `be02dc3`, `4d01a7e`, `6878416`, `a7e1b62`, `9606efa`, `b285884` y `1232cd8`; del benchmark `v1`, `965af42`, `a59e728` y `677cdb6`.
+
+Posteriores a `f4d49ec`:
+- `af562e1`: corrección de `INC-030`.
+- `4502c4f`, `9176a26` y `5868a85`: receta de `15,023` pasos.
+- `d6b073d`: comprobación de que la receta es una sola pasada.
+- `77f6860`: carpetas de los experimentos.
+- `milestone_steps: [3750, 7500, 11250, 15023]` (2026-12-27).
 
 ### 7. Problemas y errores encontrados
-`INC-029` (registrada en la Fase 17, resuelta) e `INC-030` (abierta).
+`INC-029` (registrada en la Fase 17, resuelta) e `INC-030` (resuelta el 2026-12-23).
 
 ### 8. Causas
 `INC-030`: un `%` sin escapar en un texto de ayuda de `argparse`.
@@ -95,22 +106,20 @@ ETL Python + PyArrow con Parquet, retención de crudos, deduplicación con confi
 `INC-030`: el texto de ayuda escribe `%%` y una prueba comprueba que `--help` termina sin error (2026-12-23).
 
 ### 10. Problemas sin resolver
-Lo que impide el cierre:
-1. Carpetas de los experimentos sin subir a GitHub (punto 4).
-2. Aprobación del cierre por el equipo (Regla 5).
-
-Resueltos el 2026-12-23: umbrales de la suite ciega, receta, respaldo triple e `INC-030`. No bloquea el cierre, pero conviene registrar el SHA-256 de las copias al descargarlas.
+Nada impide el cierre. Queda pendiente, sin bloquearlo, verificar el SHA-256 de las copias de Drive y Hugging Face al descargarlas.
 
 ### 11. Pruebas ejecutadas
 
 | Prueba | Resultado |
 | :--- | :--- |
-| `uv run pytest` (local, macOS, sobre `f4d49ec`) | `370 passed` |
+| `uv run pytest` (local, macOS, sobre `77f6860` con los cambios del cierre, 2026-12-27) | `372 passed` |
 | `ruff check src tests scripts` y `mypy src` | Sin errores |
-| CI de `f4d49ec` | En verde ([ejecución](https://github.com/eduardoevz/CIRYN-1/actions/runs/50913218239)) |
+| CI de `77f6860` | En verde ([ejecución](https://github.com/eduardoevz/CIRYN-1/actions/runs/52159835680)) |
+| `git ls-files '*.bin'` | Sin resultados: no hay `.bin` en Git |
 | SHA-256 de los 5 `.bin` | Coinciden con `meta.json` |
 | Sello de la suite ciega en `EXP-18-BASELINE-BLIND-V1_1` | Verificado (`100` casos) |
 | Tamaño de los 6 archivos en Drive | Coincide al byte |
+| SHA-256 y tamaño de los 5 `.bin` en Kaggle | Coinciden con `meta.json` y con la tabla de splits |
 | `build_dataset.py --help` (`INC-030`) | Termina sin error; prueba `test_build_dataset_help_does_not_crash` |
 
 ### 12. Resultados obtenidos
@@ -145,7 +154,9 @@ Adenda de `ADR-013`: 3 fuentes ES y 3 EN, `raw_retention_days = 30` y tolerancia
 | Respuestas con bucles | `≤ 3 %` | `1.0 %` |
 | Respuestas vacías | `0 %` | `0.0 %` |
 
-Con 100 casos el margen es de unos ±9 puntos en el total y algo mayor por idioma. **Pendiente de definir:** si cada umbral se compara con el resultado o con el límite inferior del margen. La propuesta es usar el resultado e informar el margen al lado.
+Con 100 casos el margen es de unos ±9 puntos en el total y algo mayor por idioma. Cada umbral se compara con el resultado y el margen al 95 % se informa al lado (definido por Owen, 2026-12-27).
+
+**Hitos de guardado de la Fase 19, acordados por Owen y Hernán el 2026-12-27:** `milestone_steps: [3750, 7500, 11250, 15023]`, aproximadamente cada cuarto del entrenamiento.
 
 ### 15. Desviaciones respecto al plan
 - La corrida se llama `EXP-03-20261221-v2-official`, no `EXP-18-DATA-V2-001`.
@@ -155,32 +166,32 @@ Con 100 casos el margen es de unos ±9 puntos en el total y algo mayor por idiom
 MacBook Air M5 (arm64, 10 núcleos, `16 GB` de RAM), macOS `27.3`, Python `3.11.18`, PyTorch `2.9.1`, sin GPU CUDA.
 
 ### 17. Conclusiones
-El corpus está construido y verificado en local, sin solapamiento detectado con la evaluación, y tiene sus tres copias. La línea base ciega está medida y los umbrales de la suite, acordados. Para cerrar la fase faltan subir las carpetas de los experimentos y la aprobación del equipo.
+El corpus está construido y verificado en local, sin solapamiento detectado con la evaluación, y tiene sus tres copias, con la de Kaggle verificada por SHA-256. La línea base ciega está medida y los umbrales de la suite, acordados. La fase queda cerrada el 2026-12-27.
 
 ### 18. Recomendaciones para la siguiente fase
-1. Antes de cerrar: subir las carpetas de los experimentos y comprobar el SHA-256 al descargar las copias.
-2. Definir los hitos de guardado (`milestone_steps`, `T19.1.1`) antes de la Fase 19; la receta ya está aprobada.
+1. Comprobar el SHA-256 de las copias de Drive y Hugging Face al descargarlas.
+2. Lanzar `EXP-19-PRETRAIN-50M-001` con la receta aprobada y los hitos acordados.
 3. Medir la perplejidad con los `test_*.bin` de `dataset_v1` si se quiere comparar con `v0.5.0-alpha`.
 4. Borrar los crudos al vencer el plazo (2027-01-20) con `build_dataset.py --purge-expired-raw`.
 
 ## Parte II — Los 10 puntos de la Regla 5
 
-1. **Qué se terminó:** fuentes, ETL, `dataset_v2`, sello de la suite ciega, evaluador estricto, línea base ciega, umbrales de la suite, respaldo triple y corrección de `INC-030`.
+1. **Qué se terminó:** fuentes, ETL, `dataset_v2`, sello de la suite ciega, evaluador estricto, línea base ciega, umbrales de la suite, respaldo triple, corrección de `INC-030`, carpetas de los experimentos en GitHub y verificación SHA-256 de la copia de Kaggle.
 2. **Qué quedó pendiente:** ver punto 10.
 3. **Pruebas superadas:** las del punto 11.
 4. **Errores encontrados:** `INC-029` e `INC-030`.
 5. **Cambios hechos:** ver punto 6.
-6. **Commits generados:** los del punto 6, más `0fff65c` y `630dee0` (documentación del cierre) y los del 2026-12-23 (corrección de `INC-030`, registro de umbrales y respaldos, y receta).
-7. **Estado de GitHub:** la documentación del cierre está en `origin/features` desde `630dee0`. Las carpetas `EXP-03-20261221-*` y `EXP-18-BASELINE-BLIND-V1_1` siguen sin subir.
-8. **Estado de la documentación:** adenda, informe, incidencias, ficha de datos y registro de experimentos, actualizados.
+6. **Commits generados:** `c58ef14`, `be02dc3`, `4d01a7e`, `6878416`, `a7e1b62`, `9606efa`, `b285884`, `1232cd8`, `965af42`, `a59e728`, `677cdb6`, `0fff65c`, `630dee0`, `4502c4f`, `9176a26`, `af562e1`, `81b5696`, `5868a85`, `d6b073d`, `77f6860` y los dos del 2026-12-27: `build(training): set Phase 19 milestones` y `docs(phase-18): close Phase 18`.
+7. **Estado de GitHub:** el código y los registros están en `origin/features` hasta `77f6860`, con el [CI en verde](https://github.com/eduardoevz/CIRYN-1/actions/runs/52159835680). Los hitos y este cierre van en dos commits del 2026-12-27: `build(training): set Phase 19 milestones` y `docs(phase-18): close Phase 18`.
+8. **Estado de la documentación:** adenda, informe, incidencias, ficha de datos, registro de experimentos, `AGENTS.md`, `ESPECIFICACION_ENTRENAMIENTO.md`, `MANUAL_ENTRENAMIENTO.md` y plan de la Fase 18, actualizados.
 9. **Criterios de aceptación:**
 
 | Criterio | Estado |
 | :--- | :--- |
 | 1. Adenda de `ADR-013` con fuentes, licencias y receta | **Cumplido:** receta aprobada el 2026-12-23 |
-| 2. `dataset_v2` y respaldo triple | **Cumplido:** construido; tres copias guardadas (confirmado el 2026-12-23), sin huella SHA-256 registrada de las copias |
+| 2. `dataset_v2` y respaldo triple | **Cumplido:** construido; tres copias guardadas (confirmado el 2026-12-23); Kaggle verificada por SHA-256, Drive y Hugging Face sin verificación SHA-256 |
 | 3. Suite sellada, evaluador estricto y línea base ciega | **Cumplido:** `EXP-18-BASELINE-BLIND-V1_1` |
-| 4. `pytest`, `ruff`, `mypy`, CI y sin `.bin` en Git | **Cumplido** en `f4d49ec` |
+| 4. `pytest`, `ruff`, `mypy`, CI y sin `.bin` en Git | **Cumplido:** `372 passed`, `ruff` y `mypy` sin errores (2026-12-27), CI de `77f6860` en verde y sin `.bin` en Git |
 | 5. Tamaños y umbrales de la suite ciega | **Cumplido:** 100 casos (55 ES / 45 EN) y umbrales acordados el 2026-12-23 (punto 14) |
 
-10. **Riesgos para la siguiente fase:** las copias externas no tienen verificación SHA-256 y Hernán no pudo descargar bien desde Kaggle, que es de donde lee el entrenamiento de la Fase 19. **La Fase 19 no se inicia sin la aprobación del equipo.**
+10. **Riesgos para la siguiente fase:** las copias de Drive y Hugging Face no tienen verificación SHA-256, y Hernán tuvo problemas para descargar desde Kaggle. **El equipo aprobó el inicio de la Fase 19** (confirmado por Owen el 2026-12-27).
