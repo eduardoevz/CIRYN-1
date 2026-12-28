@@ -1,0 +1,104 @@
+{
+  "experiment_id": "EXP-19-PRETRAIN-50M-001",
+  "completed_at_utc": "2026-12-28T03:27:01.880552+00:00",
+  "git_commit": "d39aaa1ba7c957d9032b12ee0010fb4486567fbb",
+  "model_name": "CIRYN-1-Base-50M",
+  "parameters": 50675200,
+  "optimizer_stats": {
+    "decay_tensors": 106,
+    "decay_params": 50659328,
+    "no_decay_tensors": 31,
+    "no_decay_params": 15872,
+    "total_unique_params": 50675200
+  },
+  "seed": 42,
+  "stop_reason": "completed",
+  "finished_target_steps": true,
+  "global_step": 15023,
+  "max_steps": 15023,
+  "tokens_seen": 984547328,
+  "tokens_per_step": 65536,
+  "device": "cuda",
+  "dtype": "float16",
+  "world_size": 2,
+  "grad_accum_steps": 2,
+  "sampler_mode": "sequential_epoch",
+  "epoch": 0,
+  "skipped_steps": 3,
+  "scaler_scale": 524288.0,
+  "session_steps": 15023,
+  "session_tokens": 984547328,
+  "session_wall_seconds": 22195.63,
+  "session_train_seconds": 21651.72,
+  "cumulative_train_seconds": 21651.72,
+  "session_avg_tokens_per_sec": 45472.02,
+  "avg_tokens_per_sec": 45472.02,
+  "first_session_train_loss": 9.798349,
+  "last_train_loss": 3.072118,
+  "initial_eval": {
+    "val_es_loss": 9.796798,
+    "val_es_ppl": 17976.0952,
+    "val_en_loss": 9.804112,
+    "val_en_ppl": 18108.0523,
+    "val_mean_loss": 9.800455,
+    "val_mean_ppl": 18041.9531,
+    "eval_seconds": 5.782
+  },
+  "last_eval": {
+    "val_es_loss": 3.079979,
+    "val_es_ppl": 21.758,
+    "val_en_loss": 3.157359,
+    "val_en_ppl": 23.5084,
+    "val_mean_loss": 3.118669,
+    "val_mean_ppl": 22.6163,
+    "eval_seconds": 5.373
+  },
+  "best_val_loss": 3.118669,
+  "peak_rss_mb": 3653.09,
+  "vram_per_rank": [
+    {
+      "vram_allocated_mb": 795.37,
+      "vram_max_allocated_mb": 10991.33,
+      "vram_reserved_mb": 12596.0,
+      "vram_max_reserved_mb": 12596.0
+    },
+    {
+      "vram_allocated_mb": 795.37,
+      "vram_max_allocated_mb": 10991.33,
+      "vram_reserved_mb": 12596.0,
+      "vram_max_reserved_mb": 12596.0
+    }
+  ],
+  "diagnostic_samples": [
+    {
+      "prompt": "La inteligencia artificial es una disciplina que",
+      "prompt_tokens": 7,
+      "generated_tokens": 48,
+      "continuation": " se ocupa de la comprensión de los fenómenos naturales y de la naturaleza. La inteligencia artificial es una disciplina que se ocupa de la comprensión de los fenómenos naturales y de la naturaleza. La inteligencia artificial es una disciplina que se ocupa de la comprensión de"
+    },
+    {
+      "prompt": "Artificial intelligence is a field of computer science that",
+      "prompt_tokens": 11,
+      "generated_tokens": 48,
+      "continuation": " deals with the design and functionality of artificial intelligence. It is a field of research that deals with the design and functionality of artificial intelligence. It is a field of research that deals with the design and functionality of artificial"
+    }
+  ],
+  "hardware_snapshot": {
+    "python_version": "3.13.16",
+    "os_platform": "Linux-6.18.67+-x86_64-with-glibc2.39",
+    "architecture": "x86_64",
+    "torch_version": "2.11.0+cu130",
+    "cuda_available": true,
+    "gpus": [
+      "Tesla T4",
+      "Tesla T4"
+    ],
+    "cpu_physical_cores": 2,
+    "cpu_logical_cores": 4,
+    "torch_num_threads": 2,
+    "ram_total_gb": 31.35,
+    "ram_available_gb": 28.35,
+    "process_rss_mb": 1012.88,
+    "recorded_at_utc": "2026-12-27T21:17:06.243364+00:00"
+  }
+}
