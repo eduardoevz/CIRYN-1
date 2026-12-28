@@ -192,15 +192,23 @@ def render_summary(results: dict[str, Any]) -> str:
         f"- distinct-2 medio: `{overall['mean_distinct_2']}`",
         "",
     ]
-    lines.append(f"- coherencia (revisión humana): {gate['human_coherence_review'].upper()}")
+    review = gate["human_coherence_review"]
+    if isinstance(review, str):  # recién evaluado: aún sin revisor
+        lines.append(f"- coherencia (revisión humana): {review.upper()}")
+    else:
+        lines += [
+            f"- coherencia (revisión humana): {review['status'].replace('_', ' ').upper()} "
+            f"({review['reviewer']}, {review['date']})",
+            f"- notas de la revisión: {review['notes']}",
+        ]
     lines += ["", "## Muestras (muestreo controlado)", ""]
     for i, s in enumerate(results["generation"]["samples"], 1):
         lines += [
             f"### {i}. [{s['expected_lang']}] {s['prompt']}",
             "",
-            "```text",
+            "````text",  # la continuación puede traer ``` propios
             s["continuation"],
-            "```",
+            "````",
             "",
         ]
     return "\n".join(lines)

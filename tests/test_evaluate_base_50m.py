@@ -153,3 +153,58 @@ def test_smoke_evaluate_synthetic_checkpoint(tmp_path: Path) -> None:
     assert "### 20. [en]" in summary
     assert "- Paso global: `7`" in summary
     assert "- idioma correcto: `" in summary
+
+
+def test_render_summary_keeps_nested_fence_and_shows_review() -> None:
+    continuation = "antes\n```python\nx = 1\n"
+    summary = ev.render_summary(
+        {
+            "experiment_id": "x",
+            "git_commit": "y",
+            "model_sha256": "z",
+            "global_step": 1,
+            "tokens_trained": 1,
+            "perplexity": {},
+            "criterion_4": {
+                "checks": {},
+                "human_coherence_review": {
+                    "status": "aprobada_con_observaciones",
+                    "reviewer": "R",
+                    "date": "2026-12-28",
+                    "notes": "nota",
+                },
+            },
+            "generation": {
+                "aggregates": {"overall": {"mean_rep_4": 0, "mean_distinct_2": 1}},
+                "language_matches": 1,
+                "empty_responses": 0,
+                "samples": [{"expected_lang": "es", "prompt": "p", "continuation": continuation}],
+            },
+        }
+    )
+
+    assert f"````text\n{continuation}\n````" in summary
+    assert "APROBADA CON OBSERVACIONES (R, 2026-12-28)" in summary
+    assert "- notas de la revisión: nota" in summary
+
+
+def test_render_summary_shows_pending_review() -> None:
+    summary = ev.render_summary(
+        {
+            "experiment_id": "x",
+            "git_commit": "y",
+            "model_sha256": "z",
+            "global_step": 1,
+            "tokens_trained": 1,
+            "perplexity": {},
+            "criterion_4": {"checks": {}, "human_coherence_review": "pendiente"},
+            "generation": {
+                "aggregates": {"overall": {"mean_rep_4": 0, "mean_distinct_2": 1}},
+                "language_matches": 0,
+                "empty_responses": 0,
+                "samples": [],
+            },
+        }
+    )
+
+    assert "- coherencia (revisión humana): PENDIENTE" in summary
