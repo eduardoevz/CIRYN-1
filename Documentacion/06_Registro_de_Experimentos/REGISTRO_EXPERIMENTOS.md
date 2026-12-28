@@ -33,6 +33,8 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-03-20261221-v2-official`** | 2026-12-21 | 18 | `1232cd8` | Pipeline Oficial `dataset_v2` (piloto previo: `EXP-03-20261221-001`) | `data/tokenized/v2/*.bin` (`uint16`) | 6 fuentes ES/EN (`4,095.027 MB` limpios) | `3,412 s` (~57 min) | **`1,004,900,311`** tokens (`train=984,571,366`, `54.59% ES / 45.41% EN`, `0` overlap) | **Exitoso**; respaldos: Kaggle privado (SHA-256 y tamaño de los 5 `.bin` verificados), Drive privado (tamaño al byte) y Hugging Face privado; Drive y Hugging Face sin verificación SHA-256 |
 | **`EXP-18-BENCH-V1-SMALL`** | 2026-12-21 | 18 | `a59e728` | Línea base en el benchmark `v1` (objetivo 3) | `CIRYN-1-small-v1.1.0-beta`, sin Mini-RAG | Benchmark `v1`: 200 casos (100 ES / 100 EN) y 20 frases | `~8 min` en CPU | **Aciertos `30.7 %`** en 150 casos (históricos `54.3 %`, nuevos `10.0 %`, instrucciones `3.3 %`); elección `68.3 %` (azar `50.4 %`); `126.9 tok/s`, `315 MB` | **Exitoso**; falta la revisión humana |
 | **`EXP-18-BASELINE-BLIND-V1_1`** | 2026-12-22 | 18 | `0fff65c` | Línea base sobre la suite ciega sellada | `CIRYN-1-small-v1.1.0-beta` | `v1-blind`: 100 casos (55 ES / 45 EN) | `~17 s` en CPU | **Aciertos `20.7 %`** (EN `28.9 %`, ES `13.9 %`); elección `53.1 %` (azar `46.6 %`) | **Exitoso**; umbrales acordados el 2026-12-23 (adenda de `ADR-014`) |
+| **`EXP-19-PRETRAIN-50M-001`** | 2026-12-27 / 12-28 | 19 | `d39aaa1` | Preentrenamiento Base 50M (1 sesión, 2× T4, FP16 + DDP) | **`CIRYN-1-Base-50M`** (`50,675,200`, `T=1024`) | `dataset_v2` (**`984,547,328` tokens**, `15,023` pasos) | `21,651.72 s` de entrenamiento (`22,195.63 s` de sesión) | `val_es` PPL **`21.758`**, `val_en` PPL **`23.5084`**; **`45,472.02 tok/s`**; `3` pasos saltados | **Completado** |
+| **`EXP-19-EVAL-ALPHA-50M`** | 2026-12-28 | 19 | `e3a860e` | Evaluación base y Criterio 4 (CPU FP32) | `CIRYN-1-Base-50M` (paso `15,023`, `236c7afc...`) | `test_es`/`test_en` de `v1` y `v2` + 20 prompts | 2,016.5 s de evaluación (~33.8 min reloj) | PPL `v1` **`25.0501` / `26.5877`**, `v2` `22.4564` / `24.3319`; idioma `20/20`, `rep-4 0.0008` | **`11/11` PASA**; revisión humana aprobada con observaciones |
 
 ---
 
@@ -488,3 +490,45 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 
 - **Límites:** el margen de la elección total incluye el azar, así que no se distingue de él. No se compara con el `30.7 %` de `EXP-18-BENCH-V1-SMALL`, que usa otros casos. Ningún caso depende de revisión humana ni se omitió por contexto. Los umbrales de la suite se acordaron después, el 2026-12-23 (adenda de `ADR-014`).
 - **Artefactos:** `experiments/EXP-18-BASELINE-BLIND-V1_1/` (`summary.md`, `benchmark.json` y metadatos). Las respuestas son privadas y se guardan fuera del repositorio.
+
+---
+
+## Ficha Detallada: `EXP-19-PRETRAIN-50M-001` (Preentrenamiento `CIRYN-1-Base-50M`, Fase 19)
+
+- **Entorno:** Kaggle, 2× Tesla T4, Python `3.13.16`, PyTorch `2.11.0+cu130`, `31.35 GB` de RAM. Commit `d39aaa1`, árbol limpio, semilla `42`.
+- **Método:** `configs/train/pretrain_base_50m_gpu.yaml` sobre `dataset_v2`: `T=1024`, lote `16` por GPU, acumulación `2` (`65,536` tokens por paso), LR `6e-4` → `6e-5`, calentamiento `751`, una pasada (`sequential_epoch`).
+
+| Medida | Resultado |
+| :--- | :--- |
+| Pasos / tokens | `15,023` / `984,547,328` (`stop_reason: completed`, una sesión) |
+| Tiempo | `21,651.72 s` de entrenamiento; `22,195.63 s` de sesión |
+| Velocidad media | `45,472.02 tok/s` |
+| Pérdida de entrenamiento, inicial / final | `9.798349` / `3.072118` |
+| `val_es`, pérdida (PPL) | `9.796798` (`17,976.10`) → `3.079979` (`21.758`) |
+| `val_en`, pérdida (PPL) | `9.804112` (`18,108.05`) → `3.157359` (`23.5084`) |
+| Pasos saltados / escala final | `3` / `524,288` |
+| VRAM máxima por GPU | `10,991.33 MB` asignados, `12,596 MB` reservados |
+| RAM máxima | `3,653.09 MB` |
+
+- **Límites:** las `2` muestras de diagnóstico de `summary.json` repiten frases en bucle.
+- **Artefactos:** `experiments/EXP-19-PRETRAIN-50M-001/`. Los pesos y los datos no se suben.
+
+---
+
+## Ficha Detallada: `EXP-19-EVAL-ALPHA-50M` (Evaluación base y Criterio 4, Fase 19)
+
+- **Entorno:** macOS `27.3` arm64, CPU con 4 hilos, `16 GB` de RAM, Python `3.11.18`, PyTorch `2.9.1`. Commit `e3a860e`, árbol limpio, semilla `42`. Terminó el `2026-12-28T21:14:38Z`.
+- **Modelo:** paso `15,023`, `model.safetensors` SHA-256 `236c7afcd6e27b3fb5bb3bc880f171b9554bb49c96b3b68d7a54ea81fbf1c10e`.
+- **Método:** `scripts/evaluate_base_50m.py`; `v1` con contexto `512` y `512` bloques por idioma, `v2` con contexto `1024` y todas las ventanas; 20 prompts (`T=0.8, top_k=40, top_p=0.9, repetition_penalty=1.15`, `64` tokens).
+
+| Split | Idioma | PPL | IC 95 % | Bloques |
+| :--- | :---: | ---: | :--- | ---: |
+| `v1` | ES | `25.0501` | `24.2492`–`25.8775` | `512` |
+| `v1` | EN | `26.5877` | `25.8087`–`27.3903` | `512` |
+| `v2` | ES | `22.4564` | `22.2589`–`22.6557` | `4,937` |
+| `v2` | EN | `24.3319` | `24.0968`–`24.5692` | `5,053` |
+
+- **Generación:** idioma correcto `20/20`, `0` respuestas vacías, `rep-4 0.0008`, `distinct-2 0.9825`.
+- **Duración:** 2,016.5 s de evaluación (~33.8 min reloj).
+- **Criterio 4:** los `11` chequeos automáticos pasan. Coherencia: aprobada con observaciones (Owen, 2026-12-28).
+- **Artefactos:** `experiments/EXP-19-EVAL-ALPHA-50M/`.
