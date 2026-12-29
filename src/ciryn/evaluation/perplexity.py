@@ -101,6 +101,7 @@ def evaluate_memmap_perplexity(
     starts = block_indices * dataset.seq_len
     total_blocks = int(starts.shape[0])
 
+    device = next(model.parameters()).device
     was_training = model.training
     model.eval()
     block_losses: list[float] = []
@@ -110,6 +111,7 @@ def evaluate_memmap_perplexity(
         for offset in range(0, total_blocks, batch_size):
             batch_starts = starts[offset : offset + batch_size]
             x, y = dataset.get_batch_at_starts(batch_starts)
+            x, y = x.to(device), y.to(device)
             out = model(x)
             # Pérdida por bloque (secuencia) para obtener media exacta y error estándar
             bsz, seq_len, vocab = out.logits.shape

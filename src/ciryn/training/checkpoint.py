@@ -83,6 +83,7 @@ class TrainingState:
     experiment_id: str
     elapsed_train_seconds: float
     skipped_steps: int = 0
+    extra_state: dict[str, Any] | None = None  # estado propio del SFT; el resto no lo usa
 
 
 @dataclass(frozen=True)
@@ -149,6 +150,7 @@ def save_training_checkpoint(
             "experiment_id": state.experiment_id,
             "elapsed_train_seconds": state.elapsed_train_seconds,
             "skipped_steps": state.skipped_steps,
+            "extra_state": state.extra_state,
             "optimizer_state_dict": optimizer.state_dict(),
             "scaler_state_dict": scaler.state_dict() if scaler is not None else {},
             "sampler_state": sampler.state_dict() if sampler is not None else None,
@@ -302,6 +304,7 @@ def load_training_checkpoint(
         experiment_id=str(payload["experiment_id"]),
         elapsed_train_seconds=float(payload.get("elapsed_train_seconds", 0.0)),
         skipped_steps=int(payload.get("skipped_steps", 0)),
+        extra_state=payload.get("extra_state"),
     )
 
 

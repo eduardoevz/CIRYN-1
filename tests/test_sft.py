@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
+import math
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
+import numpy as np
 import pytest
 import torch
 import yaml
@@ -12,13 +17,20 @@ import yaml
 from ciryn.config import HardwareConfig, ModelConfig, SFTConfig, load_project_config
 from ciryn.data.sft_dataset import (
     IGNORE_INDEX,
+    EncodedChatExample,
     SFTDataset,
     collate_sft_batch,
     encode_chat_example,
 )
 from ciryn.model import CIRYNTransformer
 from ciryn.tokenizer import CIRYNTokenizer
-from ciryn.training import CIRYNSFTTrainer, ExperimentTracker, compute_file_sha256
+from ciryn.training import (
+    CIRYNSFTTrainer,
+    ExperimentTracker,
+    MemmapDataset,
+    compute_file_sha256,
+    sft_trainer,
+)
 from ciryn.utils import set_global_seed
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -338,3 +350,266 @@ def test_sft_v2_idrep3_config_and_identity_curated_mentions_ciryn() -> None:
         for r in ident
     )
     assert ident and hits / len(ident) >= 0.9
+
+
+# --- Entrenador en GPU, reanudación, ponderación y freno de deriva (Fase 20, Act. 20.1) ---
+
+_TINY = ModelConfig(
+    name="CIRYN-SFT-F20",
+    vocab_size=256,
+    n_layers=2,
+    d_model=64,
+    n_heads=4,
+    n_kv_heads=2,
+    d_ff=128,
+    max_seq_len=32,
+)
+
+
+def _example(length: int, supervised: int) -> EncodedChatExample:
+    """Ejemplo sintético: solo los últimos `supervised` tokens llevan etiqueta."""
+    ids = tuple(20 + (7 * length + 3 * i) % 200 for i in range(length))
+    cut = length - supervised
+    return EncodedChatExample(
+        input_ids=ids,
+        labels=(IGNORE_INDEX,) * cut + ids[cut:],
+        language="es",
+        source="test",
+        num_supervised_tokens=supervised,
+        turns_kept=1,
+    )
+
+
+def _dataset(*shapes: tuple[int, int]) -> SFTDataset:
+    return SFTDataset([_example(*shape) for shape in shapes], max_seq_len=32)
+
+
+def _trainer(
+    root: Path,
+    train_ds: SFTDataset,
+    *,
+    memmap: MemmapDataset | None = None,
+    device: Any = "cpu",
+    **cfg: Any,
+) -> CIRYNSFTTrainer:
+    set_global_seed(5)
+    settings: dict[str, Any] = {
+        "seq_len": 32,
+        "micro_batch_size": 2,
+        "grad_accum_steps": 2,
+        "epochs": 3,
+        "lr_max": 1.0e-3,
+        "lr_min": 1.0e-4,
+        "log_interval": 1,
+        "evals_per_epoch": 1,
+        "pretrain_eval_blocks": 4,
+        "max_pretrain_loss_drift": 5.0,
+        **cfg,
+    }
+    val_ds = _dataset((12, 5), (20, 9))
+    return CIRYNSFTTrainer(
+        model=CIRYNTransformer(_TINY),
+        sft_cfg=SFTConfig(**settings),
+        hw_cfg=HardwareConfig(device=device, max_ram_gb=16.0),
+        train_ds=train_ds,
+        val_sft_es=val_ds,
+        val_sft_en=val_ds,
+        val_pretrain_es=memmap,
+        val_pretrain_en=memmap,
+        pretrain_replay_ds=memmap,
+        checkpoint_root=root / "ckpt",
+        tracker=ExperimentTracker(root / "exp", "SFT_F20"),
+        config_resolved={"test": True},
+        seed=5,
+    )
+
+
+@pytest.fixture
+def pretrain_bin(tmp_path: Path) -> Any:
+    path = tmp_path / "pretrain.bin"
+    np.random.default_rng(1).integers(20, 256, size=400, dtype=np.uint16).tofile(path)
+    with MemmapDataset(path, seq_len=32) as dataset:
+        yield dataset
+
+
+def _without_times(history: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{k: v for k, v in row.items() if k != "eval_seconds"} for row in history]
+
+
+def test_sft_session_limit_saves_and_resume_matches_uninterrupted_run(
+    tmp_path: Path, pretrain_bin: MemmapDataset, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    train_ds = _dataset(*[(8 + 2 * i, 2 + i) for i in range(8)])
+    options: dict[str, Any] = {"memmap": pretrain_bin, "pretrain_replay_ratio": 0.4}
+
+    full = _trainer(tmp_path / "full", train_ds, **options)
+    expected = full.train(install_signal_handlers=False)
+    assert expected["global_step"] == 6
+    assert expected["stop_reason"] == "completed"
+
+    # Reloj simulado de un minuto por paso: la sesión se corta tras el paso 3, sin evaluación
+    first = _trainer(tmp_path / "first", train_ds, max_session_minutes=3.0, **options)
+    with monkeypatch.context() as patch:
+        clock = SimpleNamespace(perf_counter=lambda: 60.0 * first.global_step)
+        patch.setattr(sft_trainer, "time", clock)
+        partial = first.train(install_signal_handlers=False)
+    assert partial["stop_reason"] == "max_session_minutes"
+    checkpoint = first.checkpoint_root / "step_00000003"
+    assert partial["global_step"] == 3 and checkpoint.is_dir()
+
+    # Otra carpeta, como en Kaggle, donde la salida anterior es de solo lectura
+    second = _trainer(tmp_path / "second", train_ds, **options)
+    second.resume_from(checkpoint)
+    assert second.baseline_pretrain_loss == full.baseline_pretrain_loss
+    assert second.best_step == first.best_step == 2
+    assert compute_file_sha256(
+        second.checkpoint_root / "best" / "model.safetensors"
+    ) == compute_file_sha256(first.checkpoint_root / "best" / "model.safetensors")
+    resumed = second.train(install_signal_handlers=False)
+
+    for name, tensor in full.model.state_dict().items():
+        assert torch.equal(tensor, second.model.state_dict()[name]), name
+    assert _without_times(resumed["eval_history"]) == _without_times(expected["eval_history"])
+    for key in ("best_step", "tokens_seen", "supervised_tokens_seen", "last_train_loss"):
+        assert resumed[key] == expected[key], key
+    assert second.best_val_sft_loss == full.best_val_sft_loss
+    assert (second._epoch_idx, second._cursor) == (full._epoch_idx, full._cursor)
+
+    # Otro total de pasos cambiaría el learning rate
+    other = _trainer(tmp_path / "other", train_ds, **options)
+    other.resume_from(checkpoint)
+    with pytest.raises(ValueError, match="learning rate"):
+        other.train(max_steps_override=9, install_signal_handlers=False)
+
+
+def test_accumulation_weights_fix_replay_share_and_split_rest_by_tokens() -> None:
+    weights = sft_trainer.accumulation_weights([2048, 10, 30, 0], [True, False, False, False])
+    assert weights == pytest.approx([0.25, 0.75 * 0.25, 0.75 * 0.75, 0.0])
+    assert sft_trainer.accumulation_weights([64, 64], [True, True]) == pytest.approx([0.5, 0.5])
+    assert sft_trainer.accumulation_weights([0, 0], [False, False]) == [0.0, 0.0]
+
+
+def test_uneven_micro_batches_match_a_single_batch(tmp_path: Path) -> None:
+    train_ds = _dataset((8, 2), (30, 25), (14, 5), (22, 11))
+    runs = []
+    for micro, accum in ((1, 4), (4, 1)):
+        trainer = _trainer(
+            tmp_path / f"m{micro}", train_ds, micro_batch_size=micro, grad_accum_steps=accum
+        )
+        summary = trainer.train(max_steps_override=1, install_signal_handlers=False)
+        runs.append((summary["last_train_loss"], trainer.optimizer.state_dict()["state"]))
+    (loss_a, state_a), (loss_b, state_b) = runs
+    assert loss_a == pytest.approx(loss_b, abs=1e-5)
+    for index, moments in state_a.items():  # exp_avg es proporcional al gradiente
+        torch.testing.assert_close(
+            moments["exp_avg"], state_b[index]["exp_avg"], rtol=1e-4, atol=1e-7
+        )
+
+
+def test_micro_batches_without_supervised_tokens_are_skipped(tmp_path: Path) -> None:
+    mixed = _trainer(tmp_path / "mixed", _dataset((10, 0), (16, 6)), micro_batch_size=1)
+    summary = mixed.train(max_steps_override=1, install_signal_handlers=False)
+    assert summary["supervised_tokens_seen"] == 6
+    assert math.isfinite(summary["last_train_loss"]) and summary["last_train_loss"] > 0.0
+    assert all(torch.isfinite(p).all() for p in mixed.model.parameters())
+
+    empty = _trainer(tmp_path / "empty", _dataset((10, 0), (16, 0)), micro_batch_size=1)
+    before = {name: tensor.clone() for name, tensor in empty.model.state_dict().items()}
+    empty.train(max_steps_override=1, install_signal_handlers=False)
+    for name, tensor in empty.model.state_dict().items():
+        assert torch.equal(tensor, before[name]), name
+
+
+@pytest.mark.parametrize("drift", [0.36, 0.35])  # el límite es 0.35
+def test_train_sft_cli_exports_only_with_a_valid_best(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    drift: float,
+) -> None:
+    tok = _load_tok()
+    model_cfg = _TINY.model_copy(update={"vocab_size": tok.vocab_size, "max_seq_len": 64})
+    set_global_seed(3)
+    init_dir = tmp_path / "init"
+    init_sha = CIRYNTransformer(model_cfg).save_safetensors(init_dir / "model.safetensors")
+    (init_dir / "checksums.json").write_text(json.dumps({"model.safetensors": init_sha}))
+    row = {
+        "messages": [
+            {"role": "user", "content": "¿Quién eres?"},
+            {"role": "assistant", "content": "Soy CIRYN-1."},
+        ]
+    }
+    data_dir = tmp_path / "sft"
+    data_dir.mkdir()
+    for name in ("train", "val_es", "val_en"):
+        (data_dir / f"{name}.jsonl").write_text((json.dumps(row) + "\n") * 8, encoding="utf-8")
+        tokens = np.random.default_rng(2).integers(16, tok.vocab_size, size=600, dtype=np.uint16)
+        tokens.tofile(data_dir / f"{name}.bin")
+    model_yaml, sft_yaml = tmp_path / "model.yaml", tmp_path / "sft.yaml"
+    model_yaml.write_text(yaml.safe_dump({"model": model_cfg.model_dump(mode="json")}))
+    sft_settings = {
+        "init_checkpoint_dir": str(init_dir),
+        "pretrain_tokenized_dir": str(data_dir),
+        "sft_data_dir": str(data_dir),
+        "seq_len": 64,
+        "grad_accum_steps": 2,
+        "epochs": 2,
+        "lr_max": 5.0e-3,
+        "pretrain_eval_blocks": 4,
+        "max_pretrain_loss_drift": 0.35,
+    }
+    sft_yaml.write_text(yaml.safe_dump({"sft": sft_settings}))
+    for key in ("CHECKPOINT_DIR", "EXPERIMENTS_DIR", "LOG_DIR"):
+        monkeypatch.setenv(f"CIRYN_{key}", str(tmp_path / key))
+    monkeypatch.setenv("CIRYN_MAX_RAM_GB", "16")
+    evaluate_all = CIRYNSFTTrainer.evaluate_all
+    monkeypatch.setattr(
+        CIRYNSFTTrainer,
+        "evaluate_all",
+        lambda self: {**evaluate_all(self), "pretrain_loss_drift": drift},
+    )
+
+    spec = importlib.util.spec_from_file_location("train_sft", REPO_ROOT / "scripts/train_sft.py")
+    assert spec is not None and spec.loader is not None
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    argv = ["train_sft.py", "--model-config", str(model_yaml), "--config", str(sft_yaml)]
+    argv += ["--experiment-id", "SFT_CLI", "--release-version", "CIRYN-1-Test-v0.0.0-sft"]
+    monkeypatch.setattr("sys.argv", argv)
+    assert script.main() == 0
+
+    summary = json.loads((tmp_path / "EXPERIMENTS_DIR/SFT_CLI/summary.json").read_text("utf-8"))
+    checkpoints = tmp_path / "CHECKPOINT_DIR"
+    release = checkpoints / "releases" / "CIRYN-1-Test-v0.0.0-sft"
+    assert summary["global_step"] == summary["total_planned_steps"] == 4
+    if drift > 0.35:
+        assert summary["stop_reason"] == "no_valid_checkpoint"
+        assert summary["best_step"] == 0 and summary["best_eval"] is None
+        assert not (checkpoints / "SFT_CLI" / "best").exists()
+        assert not release.exists()
+    else:
+        assert summary["stop_reason"] == "completed" and summary["best_step"] > 0
+        assert (release / "model.safetensors").is_file()
+        # Reanudar una corrida terminada no agrega pasos ni repite la evaluación inicial
+        monkeypatch.setattr("sys.argv", [*argv, "--resume", str(checkpoints / "SFT_CLI")])
+        assert script.main() == 0
+        path = tmp_path / "EXPERIMENTS_DIR/SFT_CLI/summary.json"
+        assert json.loads(path.read_text("utf-8"))["eval_history"] == summary["eval_history"]
+    capsys.readouterr()
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="Requiere una GPU CUDA")
+def test_sft_trains_and_resumes_on_cuda(tmp_path: Path, pretrain_bin: MemmapDataset) -> None:
+    train_ds = _dataset(*[(8 + 2 * i, 2 + i) for i in range(8)])
+    options: dict[str, Any] = {
+        "memmap": pretrain_bin,
+        "device": "cuda",
+        "pretrain_replay_ratio": 0.4,
+    }
+    trainer = _trainer(tmp_path / "a", train_ds, **options)
+    summary = trainer.train(install_signal_handlers=False)
+    assert summary["device"] == "cuda" and summary["vram_max_allocated_mb"] > 0.0
+    assert all(p.is_cuda and p.dtype == torch.float32 for p in trainer.model.parameters())
+    again = _trainer(tmp_path / "b", train_ds, **options)
+    again.resume_from(trainer.checkpoint_root / "step_00000006")
+    assert again.global_step == 6

@@ -21,6 +21,7 @@ from ciryn.training import (
     SessionLock,
     WindowsSleepInhibitor,
     compute_file_sha256,
+    resolve_checkpoint_path,
     verify_checkpoint_integrity,
 )
 from ciryn.utils import configure_cpu_threads, configure_logging, set_global_seed
@@ -117,6 +118,16 @@ def main() -> int:
     parser.add_argument("--replay-ratio", type=float, default=None)
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--max-steps", type=int, default=None)
+    parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    parser.add_argument(
+        "--resume",
+        type=str,
+        default=None,
+        help=(
+            "Reanuda desde 'latest', 'best', un checkpoint o una carpeta de checkpoints propios. "
+            "La ruta puede ser de solo lectura, como /kaggle/input/."
+        ),
+    )
     args = parser.parse_args()
 
     repo = Path(__file__).resolve().parent.parent
@@ -125,6 +136,9 @@ def main() -> int:
         override_paths=(repo / args.model_config, repo / args.config),
         env_file=repo / ".env",
         resolve_root=repo,
+    )
+    cfg = cfg.model_copy(
+        update={"hardware": cfg.hardware.model_copy(update={"device": args.device})}
     )
     assert cfg.model is not None and cfg.sft is not None
     sft_cfg = cfg.sft
@@ -197,6 +211,8 @@ def main() -> int:
             "init_model_sha256": init_model_sha,
             "active_threads": active_threads,
             "seed": args.seed,
+            "device": args.device,
+            "resume_arg": args.resume,
         },
     }
 
@@ -240,10 +256,23 @@ def main() -> int:
             stop_file=checkpoint_root / DEFAULT_STOP_FILENAME,
             logger=logger,
         )
+        if args.resume is not None:
+            trainer.resume_from(resolve_checkpoint_path(checkpoint_root, args.resume))
         summary = trainer.train(max_steps_override=args.max_steps)
 
     # Confirmar inmutabilidad absoluta de los pesos Alpha originales (Regla 17)
     assert compute_file_sha256(init_dir / "model.safetensors") == init_model_sha
+
+    if summary["best_step"] == 0 or summary["global_step"] < summary["total_planned_steps"]:
+        logger.warning(
+            "No se exporta release: estado=%s, paso %d/%d, best_step=%d",
+            summary["stop_reason"],
+            summary["global_step"],
+            summary["total_planned_steps"],
+            summary["best_step"],
+        )
+        print(json.dumps(summary, indent=2, ensure_ascii=False))
+        return 0
 
     release_dir = cfg.paths.checkpoint_dir / "releases" / args.release_version
     release_manifest = _export_sft_release(

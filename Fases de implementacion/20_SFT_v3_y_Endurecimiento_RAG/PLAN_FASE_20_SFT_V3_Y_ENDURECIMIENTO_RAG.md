@@ -94,6 +94,7 @@ Separar estrictamente la validación de desarrollo (`val_sft_dev` y casos de des
      - Revisión humana: ≥ 1.2 de 2.0, con igual cantidad de casos ES y EN (0 = incoherente o no responde, 1 = responde a medias, 2 = responde bien).
    - **Se registran y no bloquean:** lectura de 2 a 6 oraciones, conversación de 4 turnos, colapso a identidad y fidelidad del nombre `"CIRYN"`.
    - **Precisión del entrenamiento SFT:** FP32 en una T4 en vez de FP16 + `GradScaler`, porque es más simple y el SFT es corto. Difiere de los acuerdos `#4` y `#17` y de `ADR-012`; lo cubre la adenda de Fase 20 de `ADR-012`, aprobada por Owen y Hernán el 2026-12-29.
+   - **Peso del replay en la pérdida:** cada micro-lote de replay conserva su peso de `1/16` y el resto se reparte entre los micro-lotes SFT según su `sup_n`. Se aparta del objetivo específico 1 (sección 3) y de `T20.1.1`, que piden ponderar toda la acumulación por `sup_n`: así el replay pesaría cerca del `87 %` del gradiente en vez del `20 %` (simulación con `sft_v3`, `530` pasos y semilla `42`). Aprobado por Hernán el 2026-12-29.
    - **Pendiente:** umbral de inyección irrelevante del RAG: **`[Pendiente de investigación — Owen y Hernán]`**.
 6. `100 %` pruebas `pytest`, `ruff`, `mypy` y CI verdes.
 
