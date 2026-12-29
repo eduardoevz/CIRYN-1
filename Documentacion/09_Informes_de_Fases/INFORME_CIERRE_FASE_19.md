@@ -6,12 +6,12 @@
 - **Plan:** [`PLAN_FASE_19_PRETRAINING_50M_COLAB_ALPHA.md`](../../Fases%20de%20implementacion/19_Pretraining_50M_Colab_Alpha/PLAN_FASE_19_PRETRAINING_50M_COLAB_ALPHA.md)
 - **Fecha del informe:** 2026-12-28
 - **Rama:** `features`
-- **Estado:** **En cierre — pendiente release v0.2, respaldo triple y aprobación humana.**
+- **Estado:** **En cierre — pendiente confirmar la copia en Kaggle y la aprobación humana del release (revisión con Eduardo, 2026-12-30).**
 - **Experimentos:** `EXP-19-PRETRAIN-50M-001` y `EXP-19-EVAL-ALPHA-50M` ([`REGISTRO_EXPERIMENTOS.md`](../06_Registro_de_Experimentos/REGISTRO_EXPERIMENTOS.md)).
 - **Incidencias:** ninguna registrada en esta fase.
 
 ## Resumen ejecutivo
-El preentrenamiento completó `15,023` pasos (`984,547,328` tokens) en una sesión. La evaluación base pasa los `11` chequeos automáticos del Criterio 4 y la revisión humana aprobó la coherencia con observaciones. Faltan el export del release, el respaldo triple y la aprobación de `v0.2`.
+El preentrenamiento completó `15,023` pasos (`984,547,328` tokens) en una sesión. La evaluación base pasa los `11` chequeos automáticos del Criterio 4 y la revisión humana aprobó la coherencia con observaciones. El release `CIRYN-1-Base-50M-v0.2.0-pretrain` está exportado, verificado y copiado en Hugging Face y Google Drive. Faltan confirmar la copia en Kaggle y la aprobación humana.
 
 **Fuentes de las cifras:** `experiments/EXP-19-PRETRAIN-50M-001/` y `experiments/EXP-19-EVAL-ALPHA-50M/`, salvo donde se indica otra fuente.
 
@@ -28,17 +28,20 @@ Act. 19.1 (configuración y dataset en Kaggle), Act. 19.2 (entrenamiento) y Act.
 - `EXP-19-PRETRAIN-50M-001` completado.
 - `EXP-19-EVAL-ALPHA-50M` ejecutado.
 - Revisión humana de coherencia (Owen, 2026-12-28).
+- Export de `CIRYN-1-Base-50M-v0.2.0-pretrain` desde el checkpoint `step_00015023` con `scripts/export_release.py` (`ec2f0e6`): `model.safetensors`, `config_resolved.json`, `manifest.json` y `checksums.json`, sin `trainer_state.pt`. `model.safetensors`: `202,714,328` bytes, SHA-256 `236c7afcd6e27b3fb5bb3bc880f171b9554bb49c96b3b68d7a54ea81fbf1c10e`, el mismo evaluado en `EXP-19-EVAL-ALPHA-50M`.
+- Copias: Hugging Face privado `Gabo79/ciryn-respaldos` (release en el commit `ced60db`; hitos en `570dbb0`) y Google Drive `CIRYN-2-Backups/Releases_Safetensors` (difiere de la planeada `CIRYN-1-Backups/05_Releases_Safetensors`).
 
 ### 4. Actividades no realizadas
-- **[Pendiente — Hernán]:** export de `checkpoints/releases/CIRYN-1-Base-50M-v0.2/` (`model.safetensors`, manifiesto SHA-256 y prueba de carga en CPU FP32 y GPU).
-- **[Pendiente — Hernán]:** respaldo triple en Kaggle, Google Drive y Hugging Face privado.
-- **[Pendiente — equipo]:** aprobación humana de `v0.2`.
+- **[Pendiente de confirmación — Hernán]:** copia en Kaggle.
+- **[Pendiente — equipo]:** aprobación humana de `CIRYN-1-Base-50M-v0.2.0-pretrain` (revisión con Eduardo, 2026-12-30).
 
 ### 5. Funcionalidades implementadas
 `scripts/evaluate_base_50m.py`: perplejidad en `v1` y `v2`, 20 muestras, chequeos del Criterio 4 y resumen para la revisión humana.
 
+`scripts/export_release.py` y `src/ciryn/training/release.py`: export y verificación de releases.
+
 ### 6. Cambios realizados (commits en `features`)
-`6975768` (Criterio 4), `c6dbdb8` (métricas del entrenamiento) y `e3a860e` (evaluación y pruebas). `58f5891` (hitos) pertenece al cierre de la Fase 18. Sin commit todavía: la revisión humana, el bloque de 4 comillas en las muestras y esta documentación.
+`6975768` (Criterio 4), `c6dbdb8` (métricas del entrenamiento) y `e3a860e` (evaluación y pruebas). `58f5891` (hitos) pertenece al cierre de la Fase 18. `5412d43` (revisión humana y bloque de 4 comillas en las muestras), `6c5e1d4` (documentación) y `ec2f0e6` (release).
 
 ### 7. Problemas y errores encontrados
 - `3` pasos saltados por gradiente no finito (`skipped_steps: 3`): pasos `9432`, `12737` y `15018`. En cada uno la escala del `GradScaler` bajó de `1,048,576` a `524,288`, y el entrenamiento continuó.
@@ -63,7 +66,7 @@ Los pendientes del punto 4.
 | `uv run ruff check .` | `40` errores, todos en `experiments/` (archivos no tocados); `ruff check src tests scripts` sin errores |
 | `uv run mypy` sobre el script y su prueba | Sin errores |
 | SHA-256 de `v1.1.0-beta` local | `451c91e4...`, sin cambios |
-| Carga del release `v0.2` en CPU FP32 y GPU | [Pendiente — Hernán] |
+| Carga de `CIRYN-1-Base-50M-v0.2.0-pretrain` (`export_release.py --verify-only`) | PASA en CPU FP32 y GPU (tabla en el punto 12) |
 
 ### 12. Resultados obtenidos
 
@@ -103,8 +106,22 @@ Idioma correcto `20/20`, `0` respuestas vacías, `rep-4 0.0008` y `distinct-2 0.
 
 Las `2` muestras de diagnóstico de `summary.json` (fuera del protocolo del Criterio 4) repiten frases en bucle.
 
+**Release `CIRYN-1-Base-50M-v0.2.0-pretrain`**
+
+Prueba de carga con `export_release.py --verify-only` y prompts de fotosíntesis ES/EN:
+
+| Dispositivo | torch | Carga | Forward | `all_finite` | Pérdida ES / EN |
+| :--- | :--- | ---: | ---: | :---: | :--- |
+| CPU FP32, 4 hilos (PC de Hernán) | `2.9.1+cpu` | `2.13 s` | `1.13 s` | `true` | `2.621254` / `3.672777` |
+| GPU Tesla T4 (Kaggle) | `2.11.0+cu130` | `2.35 s` | `0.80 s` | `true` | `2.621258` / `3.672779` |
+| CPU FP32, Mac M5 (Owen) | `2.9.1` | `0.72 s` | `0.258 s` | `true` | `2.621251` / `3.672776` |
+
+Continuación greedy idéntica en los tres: «se transforman en energía...» / «produce energy. This process is called photosynthesis...».
+
+Integración local verificada: CIRYN-1 Studio + `ciryn-api --release` con este release en la Mac M5 (`161.8 tok/s`). Es un modelo base sin SFT: en formato chat responde de forma incoherente; es lo esperado y se trata en la Fase 20.
+
 ### 13. Resultados esperados no alcanzados
-Ninguno en las métricas del Criterio 4. El release y su respaldo siguen pendientes.
+Ninguno en las métricas del Criterio 4. Falta confirmar la copia del release en Kaggle.
 
 ### 14. Decisiones técnicas tomadas
 Umbrales del Criterio 4, acordados por Owen y Hernán el 2026-12-28 antes de la evaluación (plan, sección 14).
@@ -112,7 +129,8 @@ Umbrales del Criterio 4, acordados por Owen y Hernán el 2026-12-28 antes de la 
 ### 15. Desviaciones respecto al plan
 - La corrida terminó en una sola sesión (`~6.2 h`) sin necesitar `--resume` (T19.2.2).
 - No hubo telemetría directa del disco de `/kaggle/working`.
-- **[Pendiente]:** solo lo del release (punto 4).
+- La copia en Google Drive quedó en `CIRYN-2-Backups/Releases_Safetensors`, no en la planeada `CIRYN-1-Backups/05_Releases_Safetensors`.
+- **[Pendiente]:** copia en Kaggle y aprobación (punto 4).
 
 ### 16. Recursos utilizados
 Entrenamiento: Kaggle, 2× Tesla T4. Evaluación: CPU en macOS arm64, `16 GB` de RAM.
@@ -121,7 +139,7 @@ Entrenamiento: Kaggle, 2× Tesla T4. Evaluación: CPU en macOS arm64, `16 GB` de
 El modelo base mejora con claridad la perplejidad de `v0.5.0-alpha` y pasa el Criterio 4. Es un modelo base sin SFT, con errores factuales y desvíos de tema. La fase no está cerrada.
 
 ### 18. Recomendaciones para la siguiente fase
-1. Exportar y respaldar `v0.2` antes de iniciar la Fase 20.
+1. Confirmar la copia en Kaggle y aprobar `CIRYN-1-Base-50M-v0.2.0-pretrain` antes de iniciar la Fase 20.
 2. Tratar en la Fase 20 los errores factuales y desvíos de tema observados.
 
 ## Parte II — Los 10 puntos de la Regla 5
@@ -131,17 +149,17 @@ El modelo base mejora con claridad la perplejidad de `v0.5.0-alpha` y pasa el Cr
 3. **Pruebas superadas:** las del punto 11.
 4. **Errores encontrados:** los del punto 7.
 5. **Cambios hechos:** punto 6.
-6. **Commits generados:** `6975768`, `c6dbdb8` y `e3a860e` (`58f5891` pertenece al cierre de la Fase 18).
-7. **Estado de GitHub:** `origin/features` sincronizado hasta `e3a860e`; pendiente el commit y push de estos cambios y del cierre definitivo.
-8. **Estado de la documentación:** informe, registro de experimentos, `AGENTS.md` y anexo del Hito 2 actualizados, sin commit.
+6. **Commits generados:** `6975768`, `c6dbdb8`, `e3a860e`, `5412d43`, `6c5e1d4` y `ec2f0e6` (`58f5891` pertenece al cierre de la Fase 18).
+7. **Estado de GitHub:** `origin/features` sincronizado hasta `ec2f0e6`; pendiente el commit y push de estos cambios y del cierre definitivo.
+8. **Estado de la documentación:** informe, registro de experimentos, `AGENTS.md` y anexo del Hito 2 actualizados; pendiente de commit la actualización del release.
 9. **Criterios de aceptación:**
 
 | Criterio | Estado |
 | :--- | :--- |
 | 1. Campaña completa, árbol limpio, sin divergencias y `/kaggle/working < 20 GB` | **Cumplido salvo medición de disco:** `15,023` pasos, `git_dirty: false`, `3` pasos saltados recuperados. **No hay medición directa del disco.** Evidencia indirecta: `keep_last_k = 2` + `best/` + hitos `3750`/`7500`/`11250` → `6` checkpoints, `~3.65 GB` en total, muy por debajo de `20 GB` |
-| 2. Release `v0.2` exportado, cargado y respaldado | **[Pendiente — Hernán]** |
+| 2. Release `CIRYN-1-Base-50M-v0.2.0-pretrain` exportado, cargado y respaldado | **Parcial:** exportado, cargado y copiado en Hugging Face y Google Drive; Kaggle **[Pendiente de confirmación — Hernán]** |
 | 3. Mejora de PPL sobre `v0.5.0-alpha` | **Cumplido:** `25.0501 < 47.43` y `26.5877 < 53.58` |
 | 4. Presupuesto y umbrales finales | **Cumplido:** `11/11` y revisión humana |
 | 5. Releases históricos intactos y sin pesos en Git | **Parcial:** `v1.1.0-beta` verificado por SHA-256; los demás no están en este equipo. Sin `.bin`, `.safetensors` ni `.pt` en Git |
 
-10. **Riesgos para la siguiente fase:** el release `v0.2` aún no tiene las tres copias. La Fase 20 necesita la aprobación humana de `v0.2`.
+10. **Riesgos para la siguiente fase:** la copia de `CIRYN-1-Base-50M-v0.2.0-pretrain` en Kaggle está sin confirmar. La Fase 20 necesita la aprobación humana de `CIRYN-1-Base-50M-v0.2.0-pretrain`.
