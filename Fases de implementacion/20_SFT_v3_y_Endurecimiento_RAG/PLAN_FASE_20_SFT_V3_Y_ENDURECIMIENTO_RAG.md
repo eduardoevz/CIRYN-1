@@ -93,7 +93,7 @@ Separar estrictamente la validación de desarrollo (`val_sft_dev` y casos de des
      - Cambio de idioma: ≥ 55 %, y la revisión humana comprueba que conteste la pregunta.
      - Revisión humana: ≥ 1.2 de 2.0, con igual cantidad de casos ES y EN (0 = incoherente o no responde, 1 = responde a medias, 2 = responde bien).
    - **Se registran y no bloquean:** lectura de 2 a 6 oraciones, conversación de 4 turnos, colapso a identidad y fidelidad del nombre `"CIRYN"`.
-   - **Precisión del entrenamiento SFT:** FP32 en una T4 en vez de FP16 + `GradScaler`, porque es más simple y el SFT es corto. Difiere de los acuerdos `#4` y `#17` y de `ADR-012`; la adenda está pendiente de acordar entre Owen y Hernán.
+   - **Precisión del entrenamiento SFT:** FP32 en una T4 en vez de FP16 + `GradScaler`, porque es más simple y el SFT es corto. Difiere de los acuerdos `#4` y `#17` y de `ADR-012`; lo cubre la adenda de Fase 20 de `ADR-012`, aprobada por Owen y Hernán el 2026-12-29.
    - **Pendiente:** umbral de inyección irrelevante del RAG: **`[Pendiente de investigación — Owen y Hernán]`**.
 6. `100 %` pruebas `pytest`, `ruff`, `mypy` y CI verdes.
 

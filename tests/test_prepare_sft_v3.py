@@ -18,6 +18,8 @@ from ciryn.evaluation.factual_eval import normalize_eval_text
 from ciryn.inference.chat_manager import format_rag_context_prompt
 from ciryn.tokenizer import CIRYNTokenizer
 
+pytest.importorskip("datasets")  # solo está en el extra `data`
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))  # el script importa `prepare_sft_v2`
 _spec = importlib.util.spec_from_file_location(

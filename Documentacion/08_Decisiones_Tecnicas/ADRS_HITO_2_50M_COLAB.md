@@ -84,6 +84,15 @@ Este documento registra las decisiones técnicas y arquitectónicas aprobadas pa
      - Registrar en cada log/eval telemetría real de VRAM (`torch.cuda.memory_allocated`, `torch.cuda.max_memory_allocated`, `torch.cuda.memory_reserved`, `torch.cuda.max_memory_reserved`) junto al RSS del proceso.
 - **Consecuencias:** Permite entrenar `CIRYN-1-Base-50M` en **solo `2× T4` en Kaggle (`#17 A`)** con validación previa (`#1 A`, `#12 B`), respaldo triple (`#2 C`) y control de almacenamiento (`#3 C`), manteniendo `100 %` operativa la ruta CPU FP32 en portátiles locales.
 
+### Adenda de Fase 20 (2026-12-29): SFT en FP32 con una T4
+
+Aprobada por Owen y Hernán el 2026-12-29.
+
+- **Alcance:** solo `EXP-20-SFT-V3-*`. Los acuerdos `#4` y `#17` siguen vigentes para el preentrenamiento.
+- **Decisión:** FP32 en una sola T4, sin `GradScaler` ni DDP.
+- **Motivo:** es más simple y el SFT es corto (`8,510` ejemplos, `2` épocas).
+- **Riesgo:** usa más memoria y va más lento que FP16; no se ha medido. Se hace una prueba corta antes de la corrida completa. Si no cabe o no termina en `690` minutos, se vuelve a FP16 + `GradScaler`.
+
 ---
 
 ## ADR-013: Estrategia de Corpus Limpio `55 % ES / 45 % EN` (`dataset_v2`), ETL Python+PyArrow y Ajuste de Receta al Tamaño Real (Fase 18)
