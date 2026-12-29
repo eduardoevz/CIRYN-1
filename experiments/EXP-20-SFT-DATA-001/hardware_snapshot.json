@@ -1,0 +1,15 @@
+{
+  "python_version": "3.11.18",
+  "os_platform": "macOS-27.3-arm64-arm-64bit",
+  "architecture": "arm64",
+  "torch_version": "2.9.1",
+  "cuda_available": false,
+  "gpus": [],
+  "cpu_physical_cores": 10,
+  "cpu_logical_cores": 10,
+  "torch_num_threads": 4,
+  "ram_total_gb": 16.0,
+  "ram_available_gb": 4.45,
+  "process_rss_mb": 794.45,
+  "recorded_at_utc": "2026-12-29T17:50:02.421798+00:00"
+}

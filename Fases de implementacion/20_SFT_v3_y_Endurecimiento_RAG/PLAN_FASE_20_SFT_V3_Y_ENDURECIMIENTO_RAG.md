@@ -22,7 +22,7 @@ Corregir los defectos estructurales del entrenador y datos de SFT para convertir
    - **Freno estricto de deriva (`max_pretrain_loss_drift`):** nunca promocionar silenciosamente el último paso a `best/` si todos los checkpoints evaluados violaron el límite de deriva.
 2. Construir el corpus **`sft_v3`** (`scripts/prepare_sft_v3.py`, descontaminado `0` overlap frente a `val`/`test` y **`CIRYN-Eval-Blind-v1`**):
    - Leer y respetar `identity_repeat_factor` desde la configuración YAML (corrigiendo el hardcode `identity: 12` de `prepare_sft_v2.py`), reducir la sobre-repetición que causa colapso a identidad (`Lim 4`) y verificar fidelidad exacta del nombre `"CIRYN"` (`Lim 5`, `L-15`).
-   - Incorporar ejemplos de **lectura comprensiva multi-oración (2 a 6 oraciones en orden aleatorio y varias preguntas por pasaje)** + preguntas no respondibles desde el pasaje para erradicar la copia posicional (`L-03`, `Lim 8`).
+   - Incorporar ejemplos de **lectura comprensiva multi-oración (2 a 6 oraciones seguidas, respuesta en posición variada y varias preguntas por pasaje)** + preguntas no respondibles desde el pasaje para erradicar la copia posicional (`L-03`, `Lim 8`).
    - Ampliar ejemplos de abstención honesta ES/EN (`L-11`) y **conversaciones multi-turno reales** (`L-21`) aprovechando la nueva ventana `T = 1024`.
    - Reservar un **split de validación separado (`val_sft_dev`)** para seleccionar checkpoints y, en caso de usar Model Soup, elegir `α` exclusivamente en validación (nunca sobre la suite ciega `CIRYN-Eval-Blind-v1`, resolviendo `Lim 11`).
 3. Endurecer el Mini-RAG local en `src/ciryn/rag/` respetando estrictamente **`ADR-009`** (sin embeddings ni pesos externos):
@@ -42,7 +42,7 @@ Corregir los defectos estructurales del entrenador y datos de SFT para convertir
   - **T20.1.2:** Implementar `resume_from()` completo en `CIRYNSFTTrainer` y eliminar el fallback inseguro de `best/` (`sft_trainer.py:475-477`): si ningún checkpoint cumple `max_pretrain_loss_drift`, finalizar con estado explícito `no_valid_checkpoint` sin marcar `best/`.
   - **T20.1.3:** Escribir pruebas unitarias de paridad tras `resume_from()`, ponderación exacta con longitudes desiguales, lote con `sup_n == 0` y rechazo estricto por deriva.
 - **Act. 20.2 — Corpus `sft_v3` y Entrenamiento SFT sobre `CIRYN-1-Base-50M-v0.2` (Separado del Preentrenamiento `#13 B`) (Obligatoria)**
-  - **T20.2.1:** Implementar `scripts/prepare_sft_v3.py` respetando `identity_repeat_factor` desde YAML, balanceando identidad/abstención/lectura multi-oración (2–6 oraciones, posición aleatoria)/multi-turno y fijando `revision` HF en las fuentes SFT externas (`[Pendiente de investigación — Owen y Hernán]` para composición exacta y proporciones).
+  - **T20.2.1:** Implementar `scripts/prepare_sft_v3.py` respetando `identity_repeat_factor` desde YAML, balanceando identidad/abstención/lectura multi-oración (2–6 oraciones seguidas, respuesta en posición variada)/multi-turno y fijando `revision` HF en las fuentes SFT externas (composición exacta y proporciones definidas en el Criterio 5).
   - **T20.2.2:** Descontaminar `sft_v3` con `0` fuga frente a `val_sft_dev`, `val`/`test` de pretraining y `CIRYN-Eval-Blind-v1` (respetando custodia de 1 persona y sellado SHA-256 `#11 A+B`).
   - **T20.2.3:** Ejecutar `EXP-20-SFT-V3-001` (con replay controlado de `dataset_v2` y freno `max_pretrain_loss_drift`), evaluar exclusivamente sobre `val_sft_dev` y respaldar el candidato SFT v3 en el **respaldo triple Kaggle + Google Drive (`04_Checkpoints_SFT/`) + Hugging Face privado (`#2 C`)**.
 - **Act. 20.3 — Endurecimiento de Compuerta RAG e Ingesta `user_docs` (`ADR-009`) (Obligatoria)**
@@ -78,7 +78,23 @@ Separar estrictamente la validación de desarrollo (`val_sft_dev` y casos de des
 2. `sft_v3` construido con `0` solapamiento verificado frente a `val`/`test`/`val_sft_dev`/`CIRYN-Eval-Blind-v1` y `identity_repeat_factor` leído desde configuración.
 3. Candidato SFT v3 entrenado y seleccionado exclusivamente sobre `val_sft_dev` (sin haber tocado `CIRYN-Eval-Blind-v1`), cumpliendo `max_pretrain_loss_drift`, respaldado con SHA-256 en Kaggle + Google Drive + Hugging Face privado (`#2 C`).
 4. `src/ciryn/rag/` supera pruebas de ingesta `user_docs` (`L-06`), eliminación de bypass `< 20` y compuerta anti-ruido sin dependencias de embeddings ni pesos externos (`ADR-009`).
-5. Composición exacta de `sft_v3` y umbrales cuantitativos en `val_sft_dev` (lectura multi-oración, abstención, colapso a identidad, fidelidad `"CIRYN"`, tasa máxima de inyección irrelevante RAG): **`[Pendiente de investigación — Owen y Hernán]`**.
+5. Composición de `sft_v3` y umbrales en `val_sft_dev` (decisiones aprobadas el 2026-12-29):
+   - **Conversación general:** 2,500 ejemplos únicos de OASST2, Aya y Dolly (1,375 ES y 1,125 EN), tomados de `data/sft/v1/train.jsonl`; primero las conversaciones OASST2 de 2 o más turnos (≤ 128 tokens por respuesta) y se completa con turno único (≤ 96 tokens).
+   - **Lectura:** base del perfil `polish` de `v2_c3` más 800 ejemplos nuevos de SQuAD, MLQA y XQuAD: 440 ES (330 con respuesta y 110 sin respuesta, de `squad-es-v2`) y 360 EN (270 y 90, de `squad_v2`). Pasajes de 2 a 6 oraciones seguidas, respuesta en posición variada, formato "Según el contexto:" / "Based on the context:", sin repetir pares pasaje-pregunta de la base.
+   - **Limitación conocida:** la base `v2_c3` tiene algunos ejemplos de lectura mal etiquetados; la cantidad no se ha medido.
+   - **Limitación conocida:** `squad-es-v2` es una traducción automática: tiene ruido y algunos "no sé" dudosos.
+   - **Pendiente:** reducir la duplicación entre `prepare_sft_v3.py` y `prepare_sft_v2.py`.
+   - **Fichas:** `identity_repeat_factor: 3` leído del YAML; `multi_turn` y `context_memory`, máximo 4 repeticiones. Prohibido usar `data_curated/ciryn_world_reference_es_en.jsonl`.
+   - **`val_sft_dev`:** 200 ES y 200 EN (80 de conversación, 80 de lectura y 40 de abstención por idioma). Ningún pasaje está a la vez en `train` y en `val_sft_dev`, tampoco en el otro idioma.
+   - **Umbrales, aceptados antes de entrenar:**
+     - Lectura con contexto: ≥ 70 % global y ≥ 60 % en cada idioma.
+     - Abstención: ≥ 60 %. Con 50 % o más y menos de 60 % queda como candidato documentado si lo demás pasa; con menos de 50 % se ajusta y se reentrena.
+     - Falsos rechazos: < 10 %. Cierre: ≥ 90 %. Deriva: ≤ +0.35.
+     - Cambio de idioma: ≥ 55 %, y la revisión humana comprueba que conteste la pregunta.
+     - Revisión humana: ≥ 1.2 de 2.0, con igual cantidad de casos ES y EN (0 = incoherente o no responde, 1 = responde a medias, 2 = responde bien).
+   - **Se registran y no bloquean:** lectura de 2 a 6 oraciones, conversación de 4 turnos, colapso a identidad y fidelidad del nombre `"CIRYN"`.
+   - **Precisión del entrenamiento SFT:** FP32 en una T4 en vez de FP16 + `GradScaler`, porque es más simple y el SFT es corto. Difiere de los acuerdos `#4` y `#17` y de `ADR-012`; la adenda está pendiente de acordar entre Owen y Hernán.
+   - **Pendiente:** umbral de inyección irrelevante del RAG: **`[Pendiente de investigación — Owen y Hernán]`**.
 6. `100 %` pruebas `pytest`, `ruff`, `mypy` y CI verdes.
 
 ## 15. Riesgos

@@ -1,0 +1,13 @@
+{
+  "experiment_id": "EXP-20-SFT-DATA-001",
+  "git_commit": "1da97d276303b00d3f2eb0c2be8a153946c04659",
+  "git_dirty": true,
+  "git_dirty_files_total": 5,
+  "git_dirty_files": [
+    " M Documentacion/06_Registro_de_Experimentos/REGISTRO_EXPERIMENTOS.md",
+    " M \"Fases de implementacion/20_SFT_v3_y_Endurecimiento_RAG/PLAN_FASE_20_SFT_V3_Y_ENDURECIMIENTO_RAG.md\"",
+    "?? configs/sft/sft_base_50m_v3.yaml",
+    "?? scripts/prepare_sft_v3.py",
+    "?? tests/test_prepare_sft_v3.py"
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "experiment_id": "EXP-20-SFT-DATA-001",
+  "generated_at_utc": "2026-12-29T17:50:01.334202+00:00",
+  "elapsed_seconds": 50.63,
+  "git_commit": "1da97d276303b00d3f2eb0c2be8a153946c04659",
+  "git_dirty": true,
+  "seed": 2003,
+  "base_seed": 1444,
+  "identity_repeat_factor": 3,
+  "dataset_revisions": {
+    "CarPeAs/squad-es-v2-1-filtrado": "d9c397283fc12133504f37b036c11809e4ac8a04",
+    "rajpurkar/squad_v2": "3ffb306f725f7d2ce8394bc1873b24868140c412",
+    "AdaMLLab/mlqa_repaired": "7016aba22adc23684ea93556f5e5554aa0ab963f",
+    "google/xquad": "51adfef1c1287aab1d2d91b5bead9bcfb9c68583"
+  },
+  "input_sha256": {
+    "scripts/prepare_sft_v3.py": "9d25838d75751a6e10e457cf6d83f9638ebcb95c00932ee4652c141a6508018b",
+    "scripts/prepare_sft_v2.py": "da733b23afbcd9c3a8bf69a10527053f6183992f177c5292645557a5647b3c0e",
+    "configs/sft/sft_base_50m_v3.yaml": "e347770dbe396d116a4fea387bfd256d6be93249847313b7ac7d89807ea43616",
+    "artifacts/tokenizer/ciryn_tok_v1/tokenizer.json": "7ae9dbf6ac511e3b4a996cd05419a745a6873f77d6a3cf504deb95ba9c80ca29",
+    "data/sft/v1/train.jsonl": "09874cfcdab3e6614d968f6a87b6b1fbe5c4ff716d5ce5866652e4f166827d41",
+    "configs/eval/chat_eval_v1.yaml": "03627278c5b0b72563ae8fe4a8e42965e85c279b555cfcfb56bfcb547b26011e",
+    "configs/eval/factual_rag_eval_v1.yaml": "5d10676815a89db50dddca5daaa23fa6301553c691d5c0cef43c0eef72df4739",
+    "data_curated/ciryn_abstention_es_en.jsonl": "661286a8e842be0e6ccbbaa33a3cdcd3d4a8698916b56f3406e48517d4faa2b8",
+    "data_curated/ciryn_basics_and_switch_es_en.jsonl": "3fea80fdf5bcff2c43ea5007d6946f5cb795282c93cade5c64d9541375052151",
+    "data/sft/v1/test.jsonl": "9eb6a6e9dae9fef1cf4cc4b65b6cbc6ae7cef61c0d71ef9e1659d499b4ad78f6",
+    "data/sft/v1/val_en.jsonl": "f9952382399c331e303d57cceb3fee8414aac0bd1dc6983d458e412ad43378d9",
+    "data/sft/v1/val_es.jsonl": "4be0fd3e1da54fe52e5a401f34b8af6969fea27e9aae367e407c70008ef32193",
+    "data/sft/v1_stage2/test.jsonl": "9eb6a6e9dae9fef1cf4cc4b65b6cbc6ae7cef61c0d71ef9e1659d499b4ad78f6",
+    "data/sft/v1_stage2/val_en.jsonl": "f9952382399c331e303d57cceb3fee8414aac0bd1dc6983d458e412ad43378d9",
+    "data/sft/v1_stage2/val_es.jsonl": "4be0fd3e1da54fe52e5a401f34b8af6969fea27e9aae367e407c70008ef32193",
+    "configs/eval/blind_eval_v1.yaml": "8a736e6916a243f8efe909d930f2dafa35f28faa7734d3793bf34f43196effb9"
+  },
+  "splits": {
+    "train": {
+      "examples": 8510,
+      "by_language": {
+        "en": 3976,
+        "es": 4534
+      },
+      "total_tokens": 1357999
+    },
+    "val_es": {
+      "examples": 200,
+      "by_language": {
+        "es": 200
+      },
+      "by_source_lang": {
+        "aya_dataset|es": 60,
+        "mlqa_es|es": 27,
+        "oasst2|es": 20,
+        "squad_es_v2|es": 67,
+        "xquad_es|es": 26
+      },
+      "by_category_lang": {
+        "abstention_multi|es": 40,
+        "conv_general|es": 74,
+        "conv_multi_turn|es": 6,
+        "extractive_multi|es": 80
+      }
+    },
+    "val_en": {
+      "examples": 200,
+      "by_language": {
+        "en": 200
+      },
+      "by_source_lang": {
+        "aya_dataset|en": 14,
+        "dolly_15k|en": 54,
+        "oasst2|en": 12,
+        "squad_v2_en|en": 80,
+        "xquad_en|en": 40
+      },
+      "by_category_lang": {
+        "abstention_multi|en": 40,
+        "conv_general|en": 75,
+        "conv_multi_turn|en": 5,
+        "extractive_multi|en": 80
+      }
+    }
+  },
+  "new_reading_train_and_val": {},
+  "curated_skipped_by_overlap": 12,
+  "removed_user_message_in_val": 0,
+  "removed_pretrain_overlap": 6,
+  "removed_question_in_sft_v1_heldout": 12,
+  "leaks_verified": {
+    "train_vs_reservados": 0,
+    "train_vs_val_conversacion": 0,
+    "train_vs_val_pasajes": 0,
+    "train_vs_val_pasajes_por_id_es_en": 0,
+    "train_vs_val_mensajes_usuario": 0,
+    "train_vs_val_preguntas": 0,
+    "train_vs_preentrenamiento": 0,
+    "train_vs_preguntas_heldout_v1": 0
+  },
+  "blind_eval_overlap": {
+    "retirados": 10,
+    "coincidencias_restantes": 0
+  },
+  "checksums_sha256": {
+    "train.jsonl": "7cbc02aea1895f2ccb8ae3085204442d8f156bc5513e0e023990f84f90c9fa8d",
+    "val_es.jsonl": "68616d2d8658a6cd810094c93b5a441d6dd622e712e1240ea9082a8ccdeadcc9",
+    "val_en.jsonl": "801547f5addc03cec0b39cfff2fab75dd4930f4a0d343c17e43b9de723760f4c"
+  }
+}
