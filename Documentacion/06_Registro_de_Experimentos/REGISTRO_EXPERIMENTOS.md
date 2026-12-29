@@ -36,6 +36,8 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-19-PRETRAIN-50M-001`** | 2026-12-27 / 12-28 | 19 | `d39aaa1` | Preentrenamiento Base 50M (1 sesión, 2× T4, FP16 + DDP) | **`CIRYN-1-Base-50M`** (`50,675,200`, `T=1024`) | `dataset_v2` (**`984,547,328` tokens**, `15,023` pasos) | `21,651.72 s` de entrenamiento (`22,195.63 s` de sesión) | `val_es` PPL **`21.758`**, `val_en` PPL **`23.5084`**; **`45,472.02 tok/s`**; `3` pasos saltados | **Completado** |
 | **`EXP-19-EVAL-ALPHA-50M`** | 2026-12-28 | 19 | `e3a860e` | Evaluación base y Criterio 4 (CPU FP32) | `CIRYN-1-Base-50M` (paso `15,023`, `236c7afc...`) | `test_es`/`test_en` de `v1` y `v2` + 20 prompts | 2,016.5 s de evaluación (~33.8 min reloj) | PPL `v1` **`25.0501` / `26.5877`**, `v2` `22.4564` / `24.3319`; idioma `20/20`, `rep-4 0.0008` | **`11/11` PASA**; revisión humana aprobada con observaciones |
 | **`EXP-20-SFT-DATA-001`** | 2026-12-29 | 20 | `1da97d2` (árbol con cambios sin confirmar) | Curaduría `sft_v3` (Act. 20.2) | `data/sft/v3` (sin Git) | Base `polish` de `v2_c3` + conversación de `sft_v1` + lectura SQuAD/MLQA/XQuAD; seed `2003`, seed base `1444`, revisiones en `summary.json` | `50.63 s` (fuentes en caché) | `train` **`8,510`** (`4,534` ES / `3,976` EN), `val_sft_dev` `200`+`200`; SHA-256 `train` `7cbc02ae...`, `val_es` `68616d2d...`, `val_en` `801547f5...`; `0` solapamiento; retirados: `6` por preentrenamiento y `12` por preguntas repetidas en `val`/`test` de SFT v1 | **Construido**; cruce con la suite ciega: `10` retirados, `0` coincidencias restantes |
+| **`EXP-20-SFT-V3-PRUEBA`** | 2026-12-29 | 20 | `0278f01` | Prueba corta del SFT en GPU (adenda de Fase 20 de `ADR-012`) | `CIRYN-1-Base-50M-v0.2.0-pretrain` (`236c7afc...`), pesos resultantes desechables | `sft_v3` + replay de `dataset_v2` (`244,240` tokens, `20` pasos) | `33.73 s` de entrenamiento (`70.23 s` en total) | 1× T4, FP32: **`2,950 MB`** de VRAM reservada, `7,240.14 tok/s`; corrida de `530` pasos estimada en **`16.5 min`** | **Exitoso**; FP32 cabe en una T4 |
+| **`EXP-20-SFT-V3-001`** | 2026-12-29 | 20 | `0278f01` | SFT v3 en GPU (`T20.2.3`, 1× T4, FP32) | **`CIRYN-1-Base-50M-v0.2.0-sft`** (candidato, `ab14f49a...`) desde `v0.2.0-pretrain` | `sft_v3` (`8,510` ejemplos) + replay de `dataset_v2` (`6,158,512` tokens, `530` pasos) | `882.02 s` de entrenamiento (`1,004.33 s` de sesión) | Pérdida media en `val_sft_dev` `2.6539` → **`1.2373`**; deriva **`+0.0439`** (límite `0.35`); `6,982.25 tok/s`; `2,960 MB` de VRAM | **Completado**; candidato pendiente de evaluar con los umbrales del criterio 5 |
 
 ---
 
@@ -533,3 +535,58 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 - **Duración:** 2,016.5 s de evaluación (~33.8 min reloj).
 - **Criterio 4:** los `11` chequeos automáticos pasan. Coherencia: aprobada con observaciones (Owen, 2026-12-28).
 - **Artefactos:** `experiments/EXP-19-EVAL-ALPHA-50M/`.
+
+---
+
+## Ficha Detallada: `EXP-20-SFT-V3-PRUEBA` (Prueba corta del SFT en GPU, Fase 20)
+
+- **Objetivo:** comprobar la memoria y la velocidad del SFT en FP32 antes de la corrida completa, como pide la adenda de Fase 20 de `ADR-012`. No mide la calidad del modelo.
+- **Entorno:** Kaggle, 1× Tesla T4, Python `3.13.16`, PyTorch `2.11.0+cu130`, `31.35 GB` de RAM. Commit `0278f01`, árbol limpio, semilla `42`.
+- **Método:** `scripts/train_sft.py --device cuda --max-steps 20` con `configs/sft/sft_base_50m_v3.yaml`, desde `CIRYN-1-Base-50M-v0.2.0-pretrain`. Los SHA-256 del modelo base, de `sft_v3` y de los `.bin` de `dataset_v2` coincidieron antes de entrenar.
+
+| Medida | Resultado |
+| :--- | :--- |
+| Pasos / tokens | `20` / `244,240` (`stop_reason: completed`) |
+| Tiempo | `33.73 s` de entrenamiento; `70.23 s` en total |
+| Velocidad media | `7,240.14 tok/s` |
+| VRAM máxima | `2,622.64 MB` asignados, `2,950 MB` reservados |
+| RAM máxima | `1,279.36 MB` |
+| Pérdida en `val_sft_dev`, ES / EN | `2.589886` / `2.717897` → `1.799327` / `1.737731` |
+| Pérdida de preentrenamiento (media ES/EN) | `3.155030` → `3.179826` (deriva `+0.024796`, límite `0.35`) |
+
+- **Estimado, no medido:** `16.5 min` para `530` pasos y `6` evaluaciones, frente al límite de `690 min`. No hace falta volver a FP16 + `GradScaler`.
+- **Comprobación en CPU:** la evaluación del paso `0`, recalculada en CPU con los mismos pesos y datos, da `2.589882` (ES), `2.717894` (EN) y `3.155027` (preentrenamiento).
+- **Límites:** con `--max-steps 20`, el LR bajó de `4e-5` a `4e-6` en esos `20` pasos, así que la pérdida y la deriva no predicen las de la corrida completa. No se probó `--resume` en GPU.
+- **Desviaciones:** `ciryn-dataset-v2-1b` no se pudo agregar en Kaggle (permiso denegado) y los `.bin` se descargaron de la copia privada en Hugging Face. `tokenizers` se instaló aparte.
+- **Artefactos:** `experiments/EXP-20-SFT-V3-PRUEBA/` (`prueba_sft_kaggle.ipynb` y `summary.json`, extraído de la salida del notebook). No se guardaron `metrics.jsonl`, `metadata.json` ni los checkpoints. El release de prueba `v0.0.0-prueba` no se publica ni se respalda.
+
+---
+
+## Ficha Detallada: `EXP-20-SFT-V3-001` (SFT v3 de `CIRYN-1-Base-50M`, Fase 20)
+
+- **Entorno:** Kaggle, 1× Tesla T4, FP32, Python `3.13.16`, PyTorch `2.11.0+cu130`, `31.35 GB` de RAM. Commit `0278f01`, árbol limpio, semilla `42`.
+- **Método:** `scripts/train_sft.py --device cuda` con `configs/sft/sft_base_50m_v3.yaml`, desde `CIRYN-1-Base-50M-v0.2.0-pretrain` (`236c7afc...`): lote `2`, acumulación `16`, LR `4e-5` → `4e-6`, replay de `0.20` con el peso fijo que registra el criterio 5 del plan. Los SHA-256 de las entradas coincidieron antes de entrenar.
+
+| Medida | Resultado |
+| :--- | :--- |
+| Pasos / tokens | `530` / `6,158,512` (`stop_reason: completed`, una sesión) |
+| Tiempo | `882.02 s` de entrenamiento; `1,004.33 s` de sesión |
+| Velocidad media | `6,982.25 tok/s` |
+| VRAM máxima | `2,635.05 MB` asignados, `2,960 MB` reservados |
+| RAM máxima | `1,481.1 MB` |
+
+| Paso | `val_sft_dev` ES | `val_sft_dev` EN | Media | Deriva |
+| ---: | ---: | ---: | ---: | ---: |
+| `0` | `2.589886` | `2.717897` | `2.653892` | `+0.000000` |
+| `132` | `1.353987` | `1.266050` | `1.310018` | `+0.035050` |
+| `264` | `1.300343` | `1.206403` | `1.253373` | `+0.041234` |
+| `396` | `1.293858` | `1.187191` | `1.240524` | `+0.043605` |
+| `528` | `1.290102` | `1.184721` | `1.237412` | `+0.043946` |
+| `530` | `1.289865` | `1.184731` | `1.237298` | `+0.043922` |
+
+- **Selección:** `best` es el paso `530`, el último. Desde el paso `396` la pérdida media solo baja `0.003`.
+- **Release candidato:** `model.safetensors` de `202,714,472` bytes, SHA-256 `ab14f49a4c5a9753c1bcc027af1b83c689345af9aad5aa5783a191834aa60b09`, con los mismos tensores que `best`. Cargado en CPU FP32 da `1.289859` (ES) y `1.184725` (EN) en `val_sft_dev`.
+- **Límites:** la pérdida no mide si el modelo responde bien. Faltan los umbrales del criterio 5 (lectura con contexto, abstención, falsos rechazos, cierre, idioma y revisión humana) y el respaldo triple. No se usó `CIRYN-Eval-Blind-v1`.
+- **Datos de `dataset_v2`:** los `.bin` se leyeron del dataset de Kaggle `ciryn-dataset-v2-1b`, con acceso dado por Owen. A diferencia de `EXP-20-SFT-V3-PRUEBA`, no se usó la copia de Hugging Face.
+- **Desviación:** `tokenizers` se instaló aparte, igual que en la prueba.
+- **Artefactos:** `experiments/EXP-20-SFT-V3-001/`. Los pesos y los checkpoints no se suben.
