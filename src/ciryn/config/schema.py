@@ -498,6 +498,11 @@ class SFTConfig(BaseModel):
     eps: float = Field(default=1.0e-8, gt=0.0, lt=1.0e-2)
     grad_clip: float = Field(default=1.0, ge=0.0, le=100.0)
     pretrain_replay_ratio: float = Field(default=0.0, ge=0.0, le=0.5)
+    # "token": cada token supervisado pesa igual; "example": cada ejemplo SFT pesa igual
+    loss_reduction: Literal["token", "example"] = "token"
+    # Multiplica el peso de los primeros `decision_tokens` tokens de cada respuesta
+    decision_tokens: int = Field(default=0, ge=0, le=64)
+    decision_token_weight: float = Field(default=1.0, gt=0.0, le=100.0)
 
     # Evaluación, control de olvido catastrófico y checkpoints
     log_interval: int = Field(default=20, ge=1)
@@ -518,6 +523,8 @@ class SFTConfig(BaseModel):
                 f"sft.beta1 ({self.beta1}) debe ser estrictamente menor que "
                 f"sft.beta2 ({self.beta2})."
             )
+        if self.decision_token_weight != 1.0 and self.decision_tokens == 0:
+            raise ValueError("sft.decision_token_weight no tiene efecto con decision_tokens=0.")
         return self
 
 

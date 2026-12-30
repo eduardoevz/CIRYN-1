@@ -17,9 +17,10 @@ import numpy as np
 import psutil
 import torch
 from torch import Tensor
+from torch.nn import functional as F
 
 from ciryn.config.schema import HardwareConfig, SFTConfig, TrainConfig
-from ciryn.data.sft_dataset import SFTDataset, collate_sft_batch
+from ciryn.data.sft_dataset import IGNORE_INDEX, SFTDataset, collate_sft_batch
 from ciryn.model.transformer import CIRYNTransformer
 from ciryn.training.checkpoint import (
     TrainingState,
@@ -45,12 +46,31 @@ def _safe_ppl(loss: float) -> float:
     return math.exp(min(loss, 20.0))
 
 
-def accumulation_weights(sup_counts: Sequence[int], is_replay: Sequence[bool]) -> list[float]:
+def sft_token_weights(y: Tensor, cfg: SFTConfig) -> Tensor | None:
+    """Peso de cada etiqueta de un micro-lote SFT; `None` si todas pesan igual (por defecto)."""
+    by_example = cfg.loss_reduction == "example"
+    if not by_example and (cfg.decision_tokens == 0 or cfg.decision_token_weight == 1.0):
+        return None
+    supervised = y != IGNORE_INDEX
+    weights = supervised.to(torch.float32)
+    if cfg.decision_tokens > 0:
+        # Posición (desde 1) dentro de cada respuesta: resta lo contado antes de que empiece
+        seen = supervised.cumsum(dim=1)
+        position = seen - seen.masked_fill(supervised, 0).cummax(dim=1).values
+        weights[supervised & (position <= cfg.decision_tokens)] *= cfg.decision_token_weight
+    if by_example:
+        totals = weights.sum(dim=1, keepdim=True)
+        weights = weights / totals.masked_fill(totals == 0, 1.0)
+    return weights
+
+
+def accumulation_weights(sup_counts: Sequence[float], is_replay: Sequence[bool]) -> list[float]:
     """Peso de cada micro-lote en la pérdida de una ventana de acumulación.
 
     Cada micro-lote de replay pesa `1/n`. El resto se reparte entre los micro-lotes SFT según
-    sus tokens supervisados. Es una desviación aprobada del objetivo 1 del plan de la Fase 20:
-    ponderar también el replay por tokens le daría cerca del 87 % del gradiente.
+    sus tokens supervisados o la suma de sus pesos (`sft_token_weights`). Es una desviación
+    aprobada del objetivo 1 del plan de la Fase 20: ponderar también el replay por tokens le
+    daría cerca del 87 % del gradiente.
     """
     n = len(sup_counts)
     sft_total = sum(c for c, replay in zip(sup_counts, is_replay, strict=True) if not replay)
@@ -361,6 +381,24 @@ class CIRYNSFTTrainer:
         )
         return x, y, int((y != -100).sum().item()), False
 
+    def _micro_batch_loss(self, x: Tensor, y: Tensor, token_weights: Tensor | None) -> Tensor:
+        """Pérdida media del micro-lote, ponderada por `token_weights` si los hay."""
+        device = self.runtime.device
+        if token_weights is None:
+            out = self.model(x.to(device), targets=y.to(device), ignore_index=IGNORE_INDEX)
+            loss: Tensor | None = out.loss
+            assert loss is not None
+            return loss
+        logits = self.model(x.to(device)).logits
+        token_losses = F.cross_entropy(
+            logits.flatten(0, 1),
+            y.to(device).flatten(),
+            ignore_index=IGNORE_INDEX,
+            reduction="none",
+        )
+        flat_weights = token_weights.to(device).flatten()
+        return (token_losses * flat_weights).sum() / flat_weights.sum()
+
     def train(
         self,
         *,
@@ -449,21 +487,29 @@ class CIRYNSFTTrainer:
                 step_sup_tokens = 0
 
                 micro_batches = [self._next_micro_batch() for _ in range(cfg.grad_accum_steps)]
+                token_weights = [
+                    None if is_replay else sft_token_weights(y, cfg)
+                    for _, y, _, is_replay in micro_batches
+                ]
                 weights = accumulation_weights(
-                    [sup_n for _, _, sup_n, _ in micro_batches],
+                    [
+                        sup_n if tw is None else float(tw.sum().item())
+                        for (_, _, sup_n, _), tw in zip(micro_batches, token_weights, strict=True)
+                    ],
                     [is_replay for _, _, _, is_replay in micro_batches],
                 )
-                for (x, y, sup_n, _), weight in zip(micro_batches, weights, strict=True):
+                for (x, y, sup_n, _), tw, weight in zip(
+                    micro_batches, token_weights, weights, strict=True
+                ):
                     if sup_n == 0:
                         continue  # sin tokens supervisados, cross_entropy daría NaN
-                    out = self.model(x.to(device), targets=y.to(device), ignore_index=-100)
-                    assert out.loss is not None
-                    micro_loss = float(out.loss.item())
+                    loss = self._micro_batch_loss(x, y, tw)
+                    micro_loss = float(loss.item())
                     if not math.isfinite(micro_loss):
                         raise RuntimeError(
                             f"Pérdida SFT no finita en paso {self.global_step + 1}: {micro_loss}"
                         )
-                    (out.loss * weight).backward()
+                    (loss * weight).backward()
                     step_loss += micro_loss * weight
                     step_tokens += int(x.numel())
                     step_sup_tokens += sup_n

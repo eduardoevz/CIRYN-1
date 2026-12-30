@@ -520,6 +520,156 @@ def test_micro_batches_without_supervised_tokens_are_skipped(tmp_path: Path) -> 
         assert torch.equal(tensor, before[name]), name
 
 
+def _first_step(trainer: CIRYNSFTTrainer) -> tuple[float, list[torch.Tensor]]:
+    """Pérdida y gradientes que recibe el optimizador en el primer paso."""
+    grads: list[torch.Tensor] = []
+
+    def capture() -> None:
+        grads.extend(p.grad.clone() for p in trainer._unique_params if p.grad is not None)
+
+    trainer.optimizer.step = capture  # type: ignore[method-assign, assignment]
+    summary = trainer.train(max_steps_override=1, install_signal_handlers=False)
+    return summary["last_train_loss"], grads
+
+
+def _first_window(trainer: CIRYNSFTTrainer) -> list[tuple[torch.Tensor, torch.Tensor, int, bool]]:
+    """Los micro-lotes que `train` usaría en el primer paso."""
+    trainer._perm = trainer.rng.permutation(len(trainer.train_ds))
+    return [trainer._next_micro_batch() for _ in range(trainer.sft_cfg.grad_accum_steps)]
+
+
+_UNEVEN = ((8, 2), (30, 25), (14, 5), (22, 11), (9, 1), (18, 7), (26, 3), (12, 0))
+
+
+@pytest.mark.parametrize("inert", [{}, {"decision_tokens": 3}])
+def test_default_loss_options_keep_loss_and_gradients_identical(
+    tmp_path: Path, pretrain_bin: MemmapDataset, inert: dict[str, Any]
+) -> None:
+    options: dict[str, Any] = {
+        "memmap": pretrain_bin,
+        "pretrain_replay_ratio": 0.4,
+        "grad_accum_steps": 4,
+        "grad_clip": 0.0,
+    }
+    loss, grads = _first_step(_trainer(tmp_path / "new", _dataset(*_UNEVEN), **options, **inert))
+
+    # La fórmula de EXP-20-SFT-V3-001 a 003, escrita aparte
+    ref = _trainer(tmp_path / "ref", _dataset(*_UNEVEN), **options)
+    window = _first_window(ref)
+    assert {replay for *_, replay in window} == {True, False}
+    sft_total = sum(n for *_, n, replay in window if not replay)
+    share = 1.0 - sum(replay for *_, replay in window) / len(window)
+    expected = 0.0
+    for x, y, n, replay in window:
+        if n == 0:
+            continue
+        weight = 1.0 / len(window) if replay else share * n / sft_total
+        out = ref.model(x, targets=y, ignore_index=IGNORE_INDEX)
+        (out.loss * weight).backward()
+        expected += float(out.loss.item()) * weight
+    assert loss == round(expected, 6)
+    for got, param in zip(grads, ref._unique_params, strict=True):
+        assert param.grad is not None and torch.equal(got, param.grad)
+
+
+@pytest.mark.parametrize("micro", [1, 2])
+@pytest.mark.parametrize(
+    ("reduction", "tokens", "weight"),
+    [("example", 0, 1.0), ("token", 3, 5.0), ("example", 3, 5.0)],
+)
+def test_loss_options_match_a_token_by_token_reference(
+    tmp_path: Path,
+    pretrain_bin: MemmapDataset,
+    micro: int,
+    reduction: str,
+    tokens: int,
+    weight: float,
+) -> None:
+    options: dict[str, Any] = {
+        "memmap": pretrain_bin,
+        "pretrain_replay_ratio": 0.4,
+        "micro_batch_size": micro,
+        "grad_accum_steps": 6,
+        "grad_clip": 0.0,
+        "loss_reduction": reduction,
+        "decision_tokens": tokens,
+        "decision_token_weight": weight,
+    }
+    loss, grads = _first_step(_trainer(tmp_path / "new", _dataset(*_UNEVEN), **options))
+
+    ref = _trainer(tmp_path / "ref", _dataset(*_UNEVEN), **options)
+    window = _first_window(ref)
+    replays = [(x, y) for x, y, _, replay in window if replay]
+    assert 0 < len(replays) < len(window)
+    pretrain = [ref.model(x, targets=y).loss / len(window) for x, y in replays]
+    # Una fila por ejemplo SFT: (suma ponderada de pérdidas, suma de pesos)
+    rows = []
+    for x, y, _, replay in window:
+        for row in range(0 if replay else len(x)):
+            log_probs = ref.model(x[row : row + 1]).logits[0].log_softmax(dim=-1)
+            positions = [i for i, label in enumerate(y[row].tolist()) if label != IGNORE_INDEX]
+            row_weights = [weight if k < tokens else 1.0 for k in range(len(positions))]
+            if positions:
+                losses = [
+                    -log_probs[i, y[row, i]] * w
+                    for i, w in zip(positions, row_weights, strict=True)
+                ]
+                rows.append((torch.stack(losses).sum(), sum(row_weights)))
+    if reduction == "example":
+        sft = torch.stack([total / mass for total, mass in rows]).mean()
+    else:
+        sft = torch.stack([total for total, _ in rows]).sum() / sum(mass for _, mass in rows)
+    expected = torch.stack(pretrain).sum() + sft * (1.0 - len(replays) / len(window))
+    expected.backward()
+    assert loss == pytest.approx(expected.item(), abs=1e-5)
+    for got, param in zip(grads, ref._unique_params, strict=True):
+        assert param.grad is not None
+        torch.testing.assert_close(got, param.grad, rtol=1e-4, atol=1e-6)
+
+
+def test_decision_tokens_restart_on_each_assistant_reply() -> None:
+    tok = _load_tok()
+    messages = [
+        {"role": "user", "content": "Hola"},
+        {"role": "assistant", "content": "Soy CIRYN-1, un modelo de lenguaje."},
+        {"role": "user", "content": "¿Y qué más?"},
+        {"role": "assistant", "content": "Respondo en español e inglés."},
+    ]
+    enc = encode_chat_example(messages, tok)
+    assert enc is not None
+    x, y = collate_sft_batch([enc, _example(8, 1), _example(6, 0)])
+    options: dict[str, Any] = {"decision_tokens": 2, "decision_token_weight": 4.0}
+    weights = sft_trainer.sft_token_weights(y, SFTConfig(**options))
+    assert weights is not None and weights.shape == y.shape
+    starts = [i for i in range(x.shape[1]) if y[0, i] != -100 and (i == 0 or y[0, i - 1] == -100)]
+    assert len(starts) == 2
+    heavy = {i + k for i in starts for k in range(2)}
+    assert {i for i, w in enumerate(weights[0].tolist()) if w == 4.0} == heavy
+    assert (weights[0] == 1.0).sum() == enc.num_supervised_tokens - 4
+    assert weights[1].sum() == 4.0  # respuesta más corta que `decision_tokens`
+    assert not weights[y == IGNORE_INDEX].any()
+
+    by_example = sft_trainer.sft_token_weights(y, SFTConfig(loss_reduction="example", **options))
+    assert by_example is not None
+    assert by_example.sum(dim=1).tolist() == pytest.approx([1.0, 1.0, 0.0])
+    torch.testing.assert_close(by_example[0], weights[0] / weights[0].sum())
+
+
+def test_loss_options_default_to_current_loss_in_existing_configs() -> None:
+    configs = sorted((REPO_ROOT / "configs" / "sft").glob("*.yaml"))
+    assert configs
+    for path in configs:
+        cfg = SFTConfig(**yaml.safe_load(path.read_text(encoding="utf-8"))["sft"])
+        assert (cfg.loss_reduction, cfg.decision_tokens, cfg.decision_token_weight) == (
+            "token",
+            0,
+            1.0,
+        )
+        assert sft_trainer.sft_token_weights(torch.zeros(1, 4, dtype=torch.long), cfg) is None
+    with pytest.raises(ValueError, match="decision_tokens"):
+        SFTConfig(decision_token_weight=2.0)
+
+
 @pytest.mark.parametrize("drift", [0.36, 0.35])  # el límite es 0.35
 def test_train_sft_cli_exports_only_with_a_valid_best(
     tmp_path: Path,

@@ -99,6 +99,10 @@ Cada conversación se serializa con los tokens especiales congelados de `CIRYN-T
 - **Enmascaramiento estricto:** Las etiquetas objetivo `y` reciben `ignore_index = -100` en todos los tokens de `<|system|>`, `<|user|>`, cabeceras de rol (`<|im_start|><|assistant|>\n`) y relleno `<|pad|>`. El gradiente fluye **exclusivamente** sobre los tokens de contenido de cada turno de `<|assistant|>` y su delimitador de cierre **`<|im_end|>`** (`ID = 5`), validado unitariamente en `tests/test_sft.py`.
 - **Padding dinámico por micro-lote:** `collate_sft_batch` rellena cada micro-batch únicamente hasta el múltiplo de 8 más cercano de su secuencia máxima (`<= 512`), reduciendo FLOPs desperdiciados en CPU.
 - **Truncamiento seguro:** Si una conversación multi-turno excede `512` tokens, se conservan únicamente los pares `(user, assistant)` íntegros desde el inicio; nunca se trunca a mitad de una respuesta del asistente.
+- **Peso de cada token en la pérdida (Fase 20, opcional):** solo cambia el entrenamiento; la evaluación en `val` sigue siendo por token y cada micro-lote de replay sigue pesando `1/n`.
+  - `sft.loss_reduction`: `"token"` (por defecto) da el mismo peso a cada token supervisado del paso; `"example"` promedia dentro de cada conversación y después entre las conversaciones del paso.
+  - `sft.decision_tokens` (`0`) y `sft.decision_token_weight` (`1.0`): multiplican el peso de los primeros tokens de cada respuesta del asistente. El promedio se divide entre la suma de los pesos, así que con `"example"` cada conversación sigue pesando igual.
+  - Con otros valores, `train_loss` no se puede comparar con el de corridas anteriores; las pérdidas de `val` sí.
 
 ### 6.2. Hiperparámetros Oficiales SFT y Control Anti-Olvido (`EXP-08-SFT-SMALL-001` y `002`)
 
