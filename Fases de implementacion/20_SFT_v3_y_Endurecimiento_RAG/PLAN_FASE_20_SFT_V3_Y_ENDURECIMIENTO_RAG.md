@@ -95,6 +95,17 @@ Separar estrictamente la validación de desarrollo (`val_sft_dev` y casos de des
    - **Se registran y no bloquean:** lectura de 2 a 6 oraciones, conversación de 4 turnos, colapso a identidad y fidelidad del nombre `"CIRYN"`.
    - **Precisión del entrenamiento SFT:** FP32 en una T4 en vez de FP16 + `GradScaler`, porque es más simple y el SFT es corto. Difiere de los acuerdos `#4` y `#17` y de `ADR-012`; lo cubre la adenda de Fase 20 de `ADR-012`, aprobada por Owen y Hernán el 2026-12-29.
    - **Peso del replay en la pérdida:** cada micro-lote de replay conserva su peso de `1/16` y el resto se reparte entre los micro-lotes SFT según su `sup_n`. Se aparta del objetivo específico 1 (sección 3) y de `T20.1.1`, que piden ponderar toda la acumulación por `sup_n`: así el replay pesaría cerca del `87 %` del gradiente en vez del `20 %` (simulación con `sft_v3`, `530` pasos y semilla `42`). Aprobado por Hernán el 2026-12-29.
+   - **Ajuste `sft_v3_1` (`EXP-20-SFT-DATA-002`):** aprobado por Owen Sang el 2026-12-29 y **pendiente de ratificar por Hernán**. Parte de `sft_v3` y no cambia `val_sft_dev` ni los umbrales. Lo motiva una medición preliminar, no oficial y sin artefacto en el repo: abstención `0/80` con `EXP-20-SFT-V3-001`.
+     - Retira `25` conversaciones de OASST2 donde el asistente menciona a Open Assistant.
+     - Deja una sola respuesta por idioma en `abstention_contextual` y `abstention_multi`.
+     - Agrega `700` `abstention_contrast` (385 ES y 315 EN; 350 al azar y 350 difíciles).
+     - Reemplaza `1,200` `extractive_qa` (650 ES y 550 EN) por `extractive_joined`, con dos contextos unidos.
+     - Sube `identity_repeat_factor` de `3` a `8`.
+     - `configs/sft/sft_base_50m_v3_1.yaml` es provisional hasta ver `EXP-20-SFT-V3-002`: `3` épocas, LR `8e-5` → `8e-6` y calentamiento `0.06`.
+     - Excluye `26` pares difíciles que el contexto respondía o eran dudosos (`configs/sft/sft_v3_1_excluded_pairs.txt`, solo ids).
+     - Al final quita sin reemplazo `18` filas tras una auditoría independiente (`configs/sft/sft_v3_1_excluded_rows.txt`, solo ids): `1` `abstention_contrast`, `3` `extractive_joined` y `14` heredadas. `train` queda en `9,392` ejemplos (`5,008` ES / `4,384` EN), SHA-256 `11776a2e...`.
+     - **Aceptado:** `23` filas comparten 13 palabras seguidas con `val_sft_dev`, solo por la plantilla de la instrucción.
+     - **Limitación conocida:** hereda de `sft_v3` ejemplos de lectura cuya respuesta no contesta la pregunta; no se corrigen y el total no se ha medido. En la muestra auditada, `2` de `20` `extractive_joined` estaban mal etiquetados.
    - **Pendiente:** umbral de inyección irrelevante del RAG: **`[Pendiente de investigación — Owen y Hernán]`**.
 6. `100 %` pruebas `pytest`, `ruff`, `mypy` y CI verdes.
 

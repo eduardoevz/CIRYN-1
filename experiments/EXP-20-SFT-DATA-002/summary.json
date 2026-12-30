@@ -1,0 +1,68 @@
+{
+  "experiment_id": "EXP-20-SFT-DATA-002",
+  "generated_at_utc": "2026-12-30T02:54:13.376073+00:00",
+  "elapsed_seconds": 17.76,
+  "git_commit": "fc977a1ceb74fd09ac95e43bc3c63e5cc59a8b1c",
+  "git_dirty": true,
+  "seed": 2004,
+  "identity_repeat_factor": 8,
+  "input_sha256": {
+    "scripts/prepare_sft_v3_1.py": "77f76f3f220d09890e83fd2f1988620e09731a518581df88a7c147fdf608c713",
+    "scripts/prepare_sft_v3.py": "9d25838d75751a6e10e457cf6d83f9638ebcb95c00932ee4652c141a6508018b",
+    "configs/sft/sft_base_50m_v3_1.yaml": "fa4ad503920d263593048d1f7a62f42d1967ba620fb61ae7a3a470ead8124492",
+    "configs/sft/sft_v3_1_excluded_pairs.txt": "2a5a623a8ba7d704fdb354987203ae6cefb683f5018c110322780cfd54d1c996",
+    "configs/sft/sft_v3_1_excluded_rows.txt": "17a23f88241c37c31dd5e4c63776ef5f00d28971aaba34a00c953790814be5db",
+    "artifacts/tokenizer/ciryn_tok_v1/tokenizer.json": "7ae9dbf6ac511e3b4a996cd05419a745a6873f77d6a3cf504deb95ba9c80ca29",
+    "data/sft/v3/train.jsonl": "7cbc02aea1895f2ccb8ae3085204442d8f156bc5513e0e023990f84f90c9fa8d",
+    "data/sft/v3/val_es.jsonl": "68616d2d8658a6cd810094c93b5a441d6dd622e712e1240ea9082a8ccdeadcc9",
+    "data/sft/v3/val_en.jsonl": "801547f5addc03cec0b39cfff2fab75dd4930f4a0d343c17e43b9de723760f4c"
+  },
+  "train_before": {
+    "examples": 8510,
+    "by_language": {
+      "en": 3976,
+      "es": 4534
+    },
+    "total_tokens": 1357999
+  },
+  "train_after": {
+    "examples": 9392,
+    "by_language": {
+      "en": 4384,
+      "es": 5008
+    },
+    "total_tokens": 1557251
+  },
+  "val_examples": 400,
+  "removed_open_assistant": {
+    "en": 10,
+    "es": 15
+  },
+  "removed_rows": 18,
+  "abstention_contrast": {
+    "by_type_lang": {
+      "hard|en": 157,
+      "hard|es": 193,
+      "random|en": 158,
+      "random|es": 191
+    },
+    "excluded_pairs": 26,
+    "mean_shared_words": {
+      "hard": 2.17,
+      "random": 0.07
+    }
+  },
+  "leaks_verified": {
+    "pasajes": 0,
+    "preguntas": 0,
+    "mensajes_usuario": 0
+  },
+  "train_rows_sharing_13_words_with_val": 23,
+  "truncated": 0,
+  "not_rechecked": "cruce con la suite ciega y con val/test del preentrenamiento",
+  "checksums_sha256": {
+    "train.jsonl": "11776a2e45ac02adc514e34a01b323a33d9dee2ff57f3f3dac40a3959ffc3a42",
+    "val_es.jsonl": "68616d2d8658a6cd810094c93b5a441d6dd622e712e1240ea9082a8ccdeadcc9",
+    "val_en.jsonl": "801547f5addc03cec0b39cfff2fab75dd4930f4a0d343c17e43b9de723760f4c"
+  }
+}

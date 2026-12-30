@@ -38,6 +38,7 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-20-SFT-DATA-001`** | 2026-12-29 | 20 | `1da97d2` (árbol con cambios sin confirmar) | Curaduría `sft_v3` (Act. 20.2) | `data/sft/v3` (sin Git) | Base `polish` de `v2_c3` + conversación de `sft_v1` + lectura SQuAD/MLQA/XQuAD; seed `2003`, seed base `1444`, revisiones en `summary.json` | `50.63 s` (fuentes en caché) | `train` **`8,510`** (`4,534` ES / `3,976` EN), `val_sft_dev` `200`+`200`; SHA-256 `train` `7cbc02ae...`, `val_es` `68616d2d...`, `val_en` `801547f5...`; `0` solapamiento; retirados: `6` por preentrenamiento y `12` por preguntas repetidas en `val`/`test` de SFT v1 | **Construido**; cruce con la suite ciega: `10` retirados, `0` coincidencias restantes |
 | **`EXP-20-SFT-V3-PRUEBA`** | 2026-12-29 | 20 | `0278f01` | Prueba corta del SFT en GPU (adenda de Fase 20 de `ADR-012`) | `CIRYN-1-Base-50M-v0.2.0-pretrain` (`236c7afc...`), pesos resultantes desechables | `sft_v3` + replay de `dataset_v2` (`244,240` tokens, `20` pasos) | `33.73 s` de entrenamiento (`70.23 s` en total) | 1× T4, FP32: **`2,950 MB`** de VRAM reservada, `7,240.14 tok/s`; corrida de `530` pasos estimada en **`16.5 min`** | **Exitoso**; FP32 cabe en una T4 |
 | **`EXP-20-SFT-V3-001`** | 2026-12-29 | 20 | `0278f01` | SFT v3 en GPU (`T20.2.3`, 1× T4, FP32) | **`CIRYN-1-Base-50M-v0.2.0-sft`** (candidato, `ab14f49a...`) desde `v0.2.0-pretrain` | `sft_v3` (`8,510` ejemplos) + replay de `dataset_v2` (`6,158,512` tokens, `530` pasos) | `882.02 s` de entrenamiento (`1,004.33 s` de sesión) | Pérdida media en `val_sft_dev` `2.6539` → **`1.2373`**; deriva **`+0.0439`** (límite `0.35`); `6,982.25 tok/s`; `2,960 MB` de VRAM | **Completado**; candidato pendiente de evaluar con los umbrales del criterio 5 |
+| **`EXP-20-SFT-DATA-002`** | 2026-12-29 | 20 | `fc977a1` (árbol con cambios sin confirmar) | Curaduría `sft_v3_1` (Act. 20.2) | `data/sft/v3_1` (sin Git) | `data/sft/v3` (`train` `7cbc02ae...`), sin descargas; seed `2004` | `17.76 s` | `train` **`9,392`** (`5,008` ES / `4,384` EN, `1,557,251` tokens); `val_sft_dev` idéntico al de `sft_v3`; SHA-256 `train` `11776a2e...`; `26` pares difíciles y `18` filas excluidos; `23` filas comparten con `val_sft_dev` solo una plantilla de instrucción, aceptadas; `0` truncados | **Construido**; sin entrenar. Composición aprobada por Owen Sang, pendiente de ratificar por Hernán |
 
 ---
 
@@ -590,3 +591,36 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 - **Datos de `dataset_v2`:** los `.bin` se leyeron del dataset de Kaggle `ciryn-dataset-v2-1b`, con acceso dado por Owen. A diferencia de `EXP-20-SFT-V3-PRUEBA`, no se usó la copia de Hugging Face.
 - **Desviación:** `tokenizers` se instaló aparte, igual que en la prueba.
 - **Artefactos:** `experiments/EXP-20-SFT-V3-001/`. Los pesos y los checkpoints no se suben.
+
+---
+
+## Ficha Detallada: `EXP-20-SFT-DATA-002` (Corpus `sft_v3_1`, Fase 20)
+
+- **Motivo:** en `EXP-20-SFT-V3-001`, cuando hay contexto, el modelo copia una oración sin usar la pregunta. Abstención `0/80` en `val_sft_dev`: es una medición **preliminar, no oficial y sin artefacto en el repo**. La evaluación con los umbrales del criterio 5 sigue pendiente.
+- **Aprobación de la composición:** Owen Sang, 2026-12-29. **Pendiente de ratificar por Hernán.**
+- **Método:** `scripts/prepare_sft_v3_1.py` con `configs/sft/sft_base_50m_v3_1.yaml`, semilla `2004`. Parte de `data/sft/v3`, cuyo SHA-256 verifica, y no descarga nada. Dos corridas seguidas dieron el mismo SHA-256 en `train`.
+
+| Cambio en `train` | Antes | Después |
+| :--- | ---: | ---: |
+| Total (ES / EN) | `8,510` (`4,534` / `3,976`) | `9,392` (`5,008` / `4,384`) |
+| Tokens | `1,357,999` | `1,557,251` |
+| `abstention_contrast` (`384` ES / `315` EN) | `0` | `699` |
+| `extractive_joined` (`649` ES / `548` EN), reemplaza a `extractive_qa` | `0` | `1,197` |
+| Repeticiones de cada ficha `identity` | `3` | `8` |
+
+- **Otros cambios:** se retiraron `32` conversaciones que mencionan a Open Assistant (`25` con el filtro del script y `7` con la lista de filas) y se dejó una sola respuesta por idioma en `abstention_contextual` y `abstention_multi`.
+- **Sin desgloses:** aquí y en `summary.json` no se publican los totales de `train` por fuente ni por categoría heredada, para proteger la suite ciega, como en `EXP-20-SFT-DATA-001`.
+- **`abstention_contrast`:** `349` al azar (`191` ES / `158` EN) y `350` difíciles (`193` ES / `157` EN), cuya pregunta es la que más palabras de contenido comparte con el contexto: `2.17` de media, frente a `0.07` al azar. En los `699`, los pasajes no comparten oraciones y la respuesta original no está en el contexto, sin contar mayúsculas ni tildes.
+- **Pares excluidos:** `26`, en `configs/sft/sft_v3_1_excluded_pairs.txt` (solo ids). El contexto respondía la pregunta con otra redacción, algo que el filtro no detecta. Se leyeron los `350` difíciles y salieron `23` (`12` claros y `11` dudosos); de sus reemplazos se descartaron otros `3` al leerlos. Cada contexto se quedó y solo cambió su pregunta: `23` ejemplos distintos y el resto de `train` igual.
+- **Filas excluidas:** `18`, en `configs/sft/sft_v3_1_excluded_rows.txt` (solo ids), tras una auditoría independiente. Son `8` que compartían texto con `val_sft_dev`, `7` que mencionan a Open Assistant y el filtro no detectó, y `3` de lectura mal etiquetadas. Se quitan al final, sin reemplazo; las demás quedan idénticas y en el mismo orden.
+- **Construcciones anteriores:** `train` `c6d76a1d...`, sin ninguna de las dos listas, `b06d2298...` (`9,410` ejemplos), sin la de filas, y `2b164b01...` (`9,394`), con `16` de las `18` filas. Se reemplazaron antes de entrenar y de confirmar cambios en Git.
+- **Fugas hacia `val_sft_dev`:** `0` oraciones de pasajes con `[Contexto local]`, `0` preguntas y `0` mensajes de usuario completos en común. Esa comprobación no veía los pasajes escritos sin la marca, así que el "`0` pasajes" anterior era incorrecto: había `8` filas con texto compartido, ya retiradas. Ahora también se comparan secuencias de 13 palabras entre todos los mensajes de usuario. Quedan `23` filas con coincidencias, **aceptadas** el 2026-12-29 porque solo comparten la plantilla de la instrucción.
+- **Verificado:** `0` truncados y `val_es`/`val_en` idénticos byte por byte a los de `sft_v3`.
+- **SHA-256:** `train` `11776a2e45ac02adc514e34a01b323a33d9dee2ff57f3f3dac40a3959ffc3a42`; `val_es` `68616d2d...`; `val_en` `801547f5...`.
+- **Límites:**
+  - La lectura de los pares difíciles la hizo Claude Code, no el equipo, así que puede quedar alguno mal etiquetado. Los `350` al azar no se leyeron.
+  - `sft_v3_1` hereda de `sft_v3` ejemplos de lectura cuya respuesta no contesta la pregunta y no los corrige: la oración copiada habla del mismo tema, pero no da el dato que se pide. En la muestra auditada, `2` de `20` `extractive_joined` estaban mal etiquetados. Solo se retiraron los `3` casos identificados; el total no se ha medido.
+  - `extractive_qa` no guarda el id del pasaje: "otro pasaje" se comprueba por oraciones compartidas.
+  - No se repitieron los cruces con la suite ciega ni con `val`/`test` del preentrenamiento. Los textos vienen de `sft_v3`, ya verificado; solo son nuevas las uniones entre contextos y las respuestas unificadas.
+  - `val_sft_dev` conserva `3` conversaciones que mencionan a Open Assistant.
+- **Artefactos:** `experiments/EXP-20-SFT-DATA-002/` y `data/sft/v3_1/manifest.json` (sin Git).

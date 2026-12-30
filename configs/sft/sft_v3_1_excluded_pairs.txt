@@ -1,0 +1,31 @@
+# Pares difíciles de `abstention_contrast` que `scripts/prepare_sft_v3_1.py` no usa: el contexto
+# responde la pregunta o es dudoso. Una línea por par: id_del_contexto id_de_la_pregunta.
+# Respuesta clara en el contexto
+squad_en_ans_00323 squad_en_ans_00174
+squad_en_ans_00920 squad_en_ans_00922
+squad_en_ans_00710 squad_en_ans_00701
+squad_en_ans_00156 squad_en_ans_00244
+mlqa_es_00325 xquad_es_5725f8f5ec44d21400f3d7b5
+xquad_es_00117 xquad_es_00124
+squad_es_ans_00701 squad_es_ans_00703
+squad_en_ans_00704 squad_en_ans_00700
+squad_en_ans_00985 squad_en_ans_00984
+xquad_en_00254 xquad_en_00253
+squad_en_ans_00199 squad_en_ans_00366
+squad_en_ans_00812 squad_en_ans_00806
+# Dudosos
+xquad_en_00120 xquad_en_00117
+squad_es_ans_01272 squad_es_ans_01275
+xquad_es_00124 xquad_es_00117
+xquad_en_57378b141c4567190057449f xquad_en_57378b141c456719005744a0
+xquad_en_00269 xquad_en_00266
+squad_es_ans_00526 squad_es_ans_00546
+xquad_es_00207 xquad_es_00205
+squad_es_ans_00442 squad_es_ans_00444
+squad_es_ans_00034 squad_es_ans_00025
+squad_es_ans_00731 squad_es_ans_00747
+xquad_en_00283 xquad_en_00279
+# Reemplazos descartados al leerlos
+xquad_en_00120 xquad_en_00110
+squad_es_ans_01272 squad_es_ans_01348
+xquad_en_00120 xquad_en_00119

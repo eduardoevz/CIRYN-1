@@ -1,0 +1,22 @@
+# Filas que `scripts/prepare_sft_v3_1.py` quita al final de `train`, sin reemplazo. Un id por línea.
+# Comparten texto con `val_sft_dev`
+v1_c3d04ffea19f3bdd
+v1_23425b7978745666
+xquad_es_57309ef18ab72b1400f9c603
+abstention_contrast_xquad_es_57309ef18ab72b1400f9c602__mlqa_es_00191
+xquad_es_57309ef18ab72b1400f9c601
+xquad_es_57309ef18ab72b1400f9c602
+v1_7f9f77f604bab431
+v1_4ce4053f891828d4
+# Mencionan a Open Assistant y el filtro del script no las detecta
+v1_1bd02d71e109d338
+v1_af0ccc02b318415d
+v1_0dc1b8d383dd94e2
+v1_aeb215056cd1e559
+v1_c3fd7e1f1bda1295
+v1_3ba9a1e1d5b0d59e
+v1_4179635d38d51fa3
+# La respuesta no contesta la pregunta
+extractive_joined_squad_es_ans_00834__squad_es_ans_01066
+extractive_joined_squad_en_ans_00292__squad_en_ans_00655
+extractive_joined_squad_en_ans_00139__squad_en_ans_00285
