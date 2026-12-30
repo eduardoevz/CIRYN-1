@@ -621,6 +621,7 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
   - La lectura de los pares difíciles la hizo Claude Code, no el equipo, así que puede quedar alguno mal etiquetado. Los `350` al azar no se leyeron.
   - `sft_v3_1` hereda de `sft_v3` ejemplos de lectura cuya respuesta no contesta la pregunta y no los corrige: la oración copiada habla del mismo tema, pero no da el dato que se pide. En la muestra auditada, `2` de `20` `extractive_joined` estaban mal etiquetados. Solo se retiraron los `3` casos identificados; el total no se ha medido.
   - `extractive_qa` no guarda el id del pasaje: "otro pasaje" se comprueba por oraciones compartidas.
-  - No se repitieron los cruces con la suite ciega ni con `val`/`test` del preentrenamiento. Los textos vienen de `sft_v3`, ya verificado; solo son nuevas las uniones entre contextos y las respuestas unificadas.
+  - La construcción no repitió los cruces con la suite ciega ni con `val`/`test` del preentrenamiento; se hicieron después, el 2026-12-29, y dieron `0`. El `manifest.json` no se modificó y todavía los lista en `not_rechecked`.
   - `val_sft_dev` conserva `3` conversaciones que mencionan a Open Assistant.
+- **Cruce posterior (2026-12-29):** `train`, `val_es` y `val_en` de `v3_1` dieron `0` coincidencias con la suite ciega y `0` con `val`/`test` del preentrenamiento.
 - **Artefactos:** `experiments/EXP-20-SFT-DATA-002/` y `data/sft/v3_1/manifest.json` (sin Git).
