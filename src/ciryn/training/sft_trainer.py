@@ -413,7 +413,7 @@ class CIRYNSFTTrainer:
             max_steps_override if max_steps_override is not None else steps_per_epoch * cfg.epochs
         )
         warmup_steps = int(round(total_steps * cfg.warmup_ratio))
-        eval_interval = max(1, steps_per_epoch // cfg.evals_per_epoch)
+        eval_interval = cfg.eval_interval or max(1, steps_per_epoch // cfg.evals_per_epoch)
         max_ram_mb = self.hw_cfg.max_ram_gb * 1024.0
         device = self.runtime.device
         if self._total_steps is not None and self._total_steps != total_steps:

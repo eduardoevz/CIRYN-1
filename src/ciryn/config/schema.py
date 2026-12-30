@@ -507,6 +507,8 @@ class SFTConfig(BaseModel):
     # Evaluación, control de olvido catastrófico y checkpoints
     log_interval: int = Field(default=20, ge=1)
     evals_per_epoch: int = Field(default=2, ge=1, le=10)
+    # Evalúa y guarda cada tantos pasos, en lugar de `evals_per_epoch`
+    eval_interval: int | None = Field(default=None, ge=1)
     pretrain_eval_blocks: int = Field(default=128, ge=4, le=1024)
     max_pretrain_loss_drift: float = Field(default=0.35, gt=0.0, le=5.0)
     keep_last_k: int = Field(default=3, ge=1, le=20)

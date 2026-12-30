@@ -103,6 +103,7 @@ Cada conversación se serializa con los tokens especiales congelados de `CIRYN-T
   - `sft.loss_reduction`: `"token"` (por defecto) da el mismo peso a cada token supervisado del paso; `"example"` promedia dentro de cada conversación y después entre las conversaciones del paso.
   - `sft.decision_tokens` (`0`) y `sft.decision_token_weight` (`1.0`): multiplican el peso de los primeros tokens de cada respuesta del asistente. El promedio se divide entre la suma de los pesos, así que con `"example"` cada conversación sigue pesando igual.
   - Con otros valores, `train_loss` no se puede comparar con el de corridas anteriores; las pérdidas de `val` sí.
+- **Cada cuánto se evalúa y se guarda:** `evals_per_epoch` veces por época o, si se indica `sft.eval_interval`, cada ese número de pasos.
 
 ### 6.2. Hiperparámetros Oficiales SFT y Control Anti-Olvido (`EXP-08-SFT-SMALL-001` y `002`)
 

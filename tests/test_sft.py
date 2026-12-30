@@ -657,6 +657,7 @@ def test_decision_tokens_restart_on_each_assistant_reply() -> None:
 
 def test_loss_options_default_to_current_loss_in_existing_configs() -> None:
     configs = sorted((REPO_ROOT / "configs" / "sft").glob("*.yaml"))
+    configs = [path for path in configs if "_probe_loss_" not in path.name]
     assert configs
     for path in configs:
         cfg = SFTConfig(**yaml.safe_load(path.read_text(encoding="utf-8"))["sft"])
@@ -668,6 +669,30 @@ def test_loss_options_default_to_current_loss_in_existing_configs() -> None:
         assert sft_trainer.sft_token_weights(torch.zeros(1, 4, dtype=torch.long), cfg) is None
     with pytest.raises(ValueError, match="decision_tokens"):
         SFTConfig(decision_token_weight=2.0)
+
+
+def test_probe_loss_arms_only_change_the_loss() -> None:
+    def load(name: str) -> dict[str, Any]:
+        path = REPO_ROOT / "configs" / "sft" / f"sft_base_50m_{name}.yaml"
+        return SFTConfig(**yaml.safe_load(path.read_text(encoding="utf-8"))["sft"]).model_dump()
+
+    base = load("v3_1")
+    for arm, loss in {
+        "a": {},
+        "b": {"loss_reduction": "example"},
+        "c": {"decision_tokens": 18, "decision_token_weight": 4.0},
+    }.items():
+        cfg = load(f"probe_loss_{arm}")
+        assert {k: v for k, v in cfg.items() if v != base[k]} == {"eval_interval": 250, **loss}
+        assert cfg["keep_last_k"] >= 3  # pasos 250, 500 y 750
+
+
+def test_eval_interval_sets_the_checkpoint_steps(tmp_path: Path) -> None:
+    trainer = _trainer(tmp_path, _dataset(*_UNEVEN), eval_interval=2, keep_last_k=3)
+    summary = trainer.train(max_steps_override=6, install_signal_handlers=False)
+    assert [row["step"] for row in summary["eval_history"]] == [0, 2, 4, 6]
+    steps = sorted(path.name for path in trainer.checkpoint_root.glob("step_*"))
+    assert steps == ["step_00000002", "step_00000004", "step_00000006"]
 
 
 @pytest.mark.parametrize("drift", [0.36, 0.35])  # el límite es 0.35
