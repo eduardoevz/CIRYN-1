@@ -42,6 +42,7 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-20-SFT-V3-003`** | 2026-12-30 | 20 | `6d987b5` | SFT `sft_v3_1` en GPU (1× T4, FP32) | **`CIRYN-1-Base-50M-v0.2.2-sft`** (`c87fbfdf...`, paso `292`) y paso final `879` (`b2b25d6d...`) | `sft_v3_1` (`9,392` ej.) + replay `dataset_v2` (`10,366,800` tokens, `879` pasos, `3` épocas) | `1,569.77 s` de entrenamiento (`1,732.13 s` de sesión) | `val_sft_dev` pérdida `2.6539` → `1.4588` (paso `292`) / `1.5133` (paso `879`); deriva `+0.0885` / `+0.0993`; medición final: paso `879` abst. `25/80`, lectura `40/160`, rechazos `29/160`; release `292` `4/80`, `41/160`, `3/160` | **Completado; no candidata** (`INC-031`) |
 | **`EXP-20-SFT-V3-002`** | 2026-12-30 | 20 | `6d987b5` | SFT control `sft_v3` con receta nueva (1× T4, FP32) | **`CIRYN-1-Base-50M-v0.2.1-sft`** (`d5d91784...`, paso `660`) y paso final `795` (`113bb295...`) | `sft_v3` (`8,510` ej.) + replay `dataset_v2` (`9,232,032` tokens, `795` pasos, `3` épocas) | `1,379.76 s` de entrenamiento (`1,545.70 s` de sesión) | `val_sft_dev` pérdida `2.6539` → `1.2348` (paso `660`) / `1.2609` (paso `795`); deriva `+0.0936` / `+0.0975`; medición final: paso `795` abst. `2/80`, lectura `42/160`, rechazos `1/160`; release `660` `1/80`, `47/160`, `0/160` | **Completado; solo control, no candidata** (`7` filas comparten texto con `val`, `INC-031`) |
 | **`EXP-20-SFT-PROBE-ORDEN`** (`A` y `B`) | 2026-12-30 | 20 | `6d987b5` | Probe A/B de orden del prompt (1× T4, FP32) | `CIRYN-1-Base-50M` desde `v0.2.0-pretrain` (`250` pasos/variante, pesos desechables) | `owensang/ciryn-probe-orden` (`4,000` ej. estratificados de `sft_v3_1`, `2` épocas) | `413.57 s` (`A`) / `430.87 s` (`B`) de entrenamiento | Paso `250` en `val_sft_dev`: `A` abst. `16/80` (ES `0`/EN `16`), lectura `31/160`, rechazos `32/160`; `B` abst. `9/80` (ES `0`/EN `9`), lectura `36/160`, rechazos `9/160`; deriva `+0.068` / `+0.066` | **Completado; sin diferencia clara** (orden descartado para la `004`) |
+| **`EXP-20-SFT-PROBE-PARES`** (`A` y `B`) | 2026-12-30 | 20 | `6d987b5` | Probe A/B de pares del mismo pasaje (1× T4, FP32) | `CIRYN-1-Base-50M` desde `v0.2.0-pretrain` (`250` pasos/variante, pesos desechables) | `owensang/ciryn-probe-pares` (`3,000` ej. de `sft_v3_1` + `1,000` nuevos de SQuAD v2, `2` épocas) | `449.24 s` (`A`) / `450.75 s` (`B`) de entrenamiento | Paso `250` en `val_sft_dev`: `A` abst. `11/80` (ES `1`/EN `10`), lectura `49/160`, rechazos `6/160`; `B` abst. `8/80` (ES `0`/EN `8`), lectura `42/160`, rechazos `13/160`; deriva `+0.0683` / `+0.0681` | **Completado; sin diferencia clara, no concluyente** (pares del mismo pasaje ni confirmados ni descartados) |
 
 ---
 
@@ -743,3 +744,38 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 
 - **Veredicto:** **sin diferencia clara.** En inglés, A rechaza `~40 %` tanto con respuesta (`32/80`) como sin respuesta (`16/40`), es decir, no discrimina. Ninguna variante se abstiene en español (`0/40`). La copia sigue dominando en ambas (`64` y `71` copias de `80`). **El orden del prompt no es la causa principal; se descarta como cambio para la `004`.**
 - **Artefactos en repo:** `scripts/make_probe_orden.py`, `experiments/EXP-20-SFT-PROBE-ORDEN-A/` y `experiments/EXP-20-SFT-PROBE-ORDEN-B/` (`summary.json`, `metadata.json`, `metrics.jsonl`, `config_resolved.json`, `hardware_snapshot.json`, `git_commit.txt`). Sin pesos, `release_manifest_*` ni `medicion_EXP-20-SFT-PROBE-ORDEN.json`.
+
+---
+
+## Ficha Detallada: `EXP-20-SFT-PROBE-PARES` (Probe A/B de pares del mismo pasaje, Fase 20)
+
+- **Objetivo:** comprobar con un experimento corto A/B si `CIRYN-1-Base-50M` copia en vez de abstenerse porque los datos le premian el parecido de palabras entre la pregunta y el contexto, comparando abstenciones con contexto no relacionado frente a pares del mismo pasaje.
+- **Entorno:** Kaggle (`owensang/exp-20-sft-probe-pares`), 1× Tesla T4, FP32, Python `3.13.16`, PyTorch `2.11.0+cu130`, `31.35 GB` de RAM. Commit `6d987b5`, árbol limpio, semilla `42`. Terminó el `2026-12-30T17:24:02Z`.
+- **Entradas y código:**
+  - Base: `CIRYN-1-Base-50M-v0.2.0-pretrain` (`236c7afcd6e27b3fb5bb3bc880f171b9554bb49c96b3b68d7a54ea81fbf1c10e`), dataset Kaggle `owensang/ciryn-1-base-50m-v0-2-0-pretrain`; replay de `owensang/ciryn-dataset-v2-1b`.
+  - Datos A/B: `owensang/ciryn-probe-pares`, generados localmente por `scripts/make_probe_pares.py` (semilla `2005`; SQuAD v2 con las revisiones fijas de `scripts/prepare_sft_v3.py`). Parte de la misma muestra de `4,000` ejemplos de `sft_v3_1` de `EXP-20-SFT-PROBE-ORDEN` y reemplaza `1,000`: por idioma, `250` lecturas (`extractive_multi`) y `250` abstenciones (`abstention_multi`) nuevas de `squad_es_v2` y `squad_v2_en`. Mismas preguntas, respuestas y orden en ambas variantes (`2,132` ES / `1,868` EN). `val_sft_dev` es el original de `sft_v3_1` en las dos.
+    - **Variante A (`EXP-20-SFT-PROBE-PARES-A`):** las `500` abstenciones nuevas usan otro pasaje, sin palabras de contenido en común con la pregunta (media `0`). SHA-256 de `train_A.jsonl`: `501c8656b6070d056f6b870fb00227149b92846c1f22cc5d51b9f299c0f845b6`.
+    - **Variante B (`EXP-20-SFT-PROBE-PARES-B`):** las mismas `500` abstenciones usan su pasaje original, del que también sale una pregunta con respuesta (media de palabras de contenido compartidas: `3.228` ES / `3.44` EN). SHA-256 de `train_B.jsonl`: `d5adc64c73715fc70d93de9fdd6c749c0773d539fc9e93242d036740471e8a6d`.
+    - Controles previos: `0` cruces de los ejemplos nuevos con `val_sft_dev` y con validación y test de SFT; `0` ejemplos truncados. El cruce con `CIRYN-Eval-Blind-v1` queda pendiente del custodio.
+  - Receta: igual que `EXP-20-SFT-PROBE-ORDEN`, `250` pasos por variante (`2` épocas, `125` pasos/época, `B=2`, acumulación `16`, LR `8e-5` → `8e-6`, calentamiento `0.06`, replay `0.20`).
+  - Cambio en la celda de medición: en `EXP-20-SFT-PROBE-ORDEN`, al extraer el contexto de la variante B se quitaba la pregunta antepuesta. Aquí se eliminó ese recorte, porque A y B usan la validación original, en el mismo formato; el resto de la medición y el criterio no cambiaron.
+
+| Variante | Pasos / tokens (`sup`) | Tiempo tren / sesión | Velocidad | VRAM reservada | `val_sft_dev` (`0 → best@186 → 250`) | Deriva (`250`) |
+| :--- | :--- | :--- | :---: | :---: | :--- | :---: |
+| **A** (contexto no relacionado) | `250` / `3,222,336` (`1,902,994`) | `449.24 s` / `565.41 s` | `7,172.8 tok/s` | `2,956 MB` | `2.6539 → 1.4840 → 1.4861` | `+0.0683` |
+| **B** (mismo pasaje) | `250` / `3,222,368` (`1,902,994`) | `450.75 s` / `565.21 s` | `7,149.0 tok/s` | `3,084 MB` | `2.6539 → 1.4807 → 1.4819` | `+0.0681` |
+
+- **Pérdida de entrenamiento (inicial → final):** A `2.6476 → 1.1932`; B `2.6458 → 1.1982`. La deriva de las dos quedó dentro del límite de `0.35`.
+
+- **Medición en `val_sft_dev` (paso `250`, greedy `temperature=0.0`, `max_new_tokens=128`, no oficial, sin `CIRYN-Eval-Blind-v1`):**
+
+| Variante (SHA-256 paso `250`) | Abstención (`/80`, ES / EN) | Copias (`/80`) | Lectura (`/160`, ES / EN) | Rechazos con respuesta (`/160`, ES / EN) |
+| :--- | :---: | :---: | :---: | :---: |
+| **A** (`4130a2cb...`) | `11/80` (`1/40`, `10/40`) | `69` | `49/160` (`23/80`, `26/80`) | `6/160` (`0/80`, `6/80`) |
+| **B** (`d4a82a87...`) | `8/80` (`0/40`, `8/40`) | `71` | `42/160` (`22/80`, `20/80`) | `13/160` (`0/80`, `13/80`) |
+
+- **SHA-256 completos del paso `250`:** A `4130a2cbdfa424da512ee5a9dc7c18e4feba64bbe288ffaace1258dd5bcbf492`; B `d4a82a874b12e6219e576571522b266df4824bb106f45aaeedfeffc0596aab28` (registrados por la medición, que verificó el experimento y el paso de cada checkpoint).
+- **Veredicto:** **sin diferencia clara** (B − A: lectura `−7/160`, abstención `−3/80`, rechazos `+7/160`). El criterio amplio dio las mismas cifras. Resultado **no concluyente**, no una refutación: ninguna variante se abstiene de forma significativa en `250` pasos (en español, A `1/40` y B `0/40`), y `EXP-20-SFT-V3-003` necesitó `879` pasos para llegar a `25/80`. **La hipótesis de los pares del mismo pasaje no queda confirmada ni descartada con esta duración.**
+- **Pista (confundida):** la lectura subió respecto a `EXP-20-SFT-PROBE-ORDEN` (A: `49/160` frente a `31/160`; B: `42/160` frente a `36/160`), posiblemente porque esta muestra agrega `500` ejemplos de `extractive_multi`; como cambiaron `1,000` ejemplos (`500` de lectura y `500` de abstención), el efecto no está aislado.
+- **Siguientes pruebas posibles (por decidir con Hernán y Eduardo):** repetir el mismo probe con entrenamiento completo (`~800` pasos); un probe de peso de la pérdida; y una prueba que aísle el efecto de `extractive_multi`.
+- **Artefactos en repo:** `scripts/make_probe_pares.py`, `experiments/EXP-20-SFT-PROBE-PARES-A/` y `experiments/EXP-20-SFT-PROBE-PARES-B/` (`summary.json`, `metadata.json`, `metrics.jsonl`, `config_resolved.json`, `hardware_snapshot.json`, `git_commit.txt`). Sin pesos, `release_manifest_*` ni `medicion_EXP-20-SFT-PROBE-PARES.json`.
