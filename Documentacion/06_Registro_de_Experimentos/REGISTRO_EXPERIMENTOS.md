@@ -37,8 +37,8 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-19-EVAL-ALPHA-50M`** | 2026-12-28 | 19 | `e3a860e` | Evaluación base y Criterio 4 (CPU FP32) | `CIRYN-1-Base-50M` (paso `15,023`, `236c7afc...`) | `test_es`/`test_en` de `v1` y `v2` + 20 prompts | 2,016.5 s de evaluación (~33.8 min reloj) | PPL `v1` **`25.0501` / `26.5877`**, `v2` `22.4564` / `24.3319`; idioma `20/20`, `rep-4 0.0008` | **`11/11` PASA**; revisión humana aprobada con observaciones |
 | **`EXP-20-SFT-DATA-001`** | 2026-12-29 | 20 | `1da97d2` (árbol con cambios sin confirmar) | Curaduría `sft_v3` (Act. 20.2) | `data/sft/v3` (sin Git) | Base `polish` de `v2_c3` + conversación de `sft_v1` + lectura SQuAD/MLQA/XQuAD; seed `2003`, seed base `1444`, revisiones en `summary.json` | `50.63 s` (fuentes en caché) | `train` **`8,510`** (`4,534` ES / `3,976` EN), `val_sft_dev` `200`+`200`; SHA-256 `train` `7cbc02ae...`, `val_es` `68616d2d...`, `val_en` `801547f5...`; `0` solapamiento; retirados: `6` por preentrenamiento y `12` por preguntas repetidas en `val`/`test` de SFT v1 | **Construido**; cruce con la suite ciega: `10` retirados, `0` coincidencias restantes |
 | **`EXP-20-SFT-V3-PRUEBA`** | 2026-12-29 | 20 | `0278f01` | Prueba corta del SFT en GPU (adenda de Fase 20 de `ADR-012`) | `CIRYN-1-Base-50M-v0.2.0-pretrain` (`236c7afc...`), pesos resultantes desechables | `sft_v3` + replay de `dataset_v2` (`244,240` tokens, `20` pasos) | `33.73 s` de entrenamiento (`70.23 s` en total) | 1× T4, FP32: **`2,950 MB`** de VRAM reservada, `7,240.14 tok/s`; corrida de `530` pasos estimada en **`16.5 min`** | **Exitoso**; FP32 cabe en una T4 |
-| **`EXP-20-SFT-V3-001`** | 2026-12-29 | 20 | `0278f01` | SFT v3 en GPU (`T20.2.3`, 1× T4, FP32) | **`CIRYN-1-Base-50M-v0.2.0-sft`** (candidato, `ab14f49a...`) desde `v0.2.0-pretrain` | `sft_v3` (`8,510` ejemplos) + replay de `dataset_v2` (`6,158,512` tokens, `530` pasos) | `882.02 s` de entrenamiento (`1,004.33 s` de sesión) | Pérdida media en `val_sft_dev` `2.6539` → **`1.2373`**; deriva **`+0.0439`** (límite `0.35`); `6,982.25 tok/s`; `2,960 MB` de VRAM | **Completado**; candidato pendiente de evaluar con los umbrales del criterio 5 |
-| **`EXP-20-SFT-DATA-002`** | 2026-12-29 | 20 | `fc977a1` (árbol con cambios sin confirmar) | Curaduría `sft_v3_1` (Act. 20.2) | `data/sft/v3_1` (sin Git) | `data/sft/v3` (`train` `7cbc02ae...`), sin descargas; seed `2004` | `17.76 s` | `train` **`9,392`** (`5,008` ES / `4,384` EN, `1,557,251` tokens); `val_sft_dev` idéntico al de `sft_v3`; SHA-256 `train` `11776a2e...`; `26` pares difíciles y `18` filas excluidos; `23` filas comparten con `val_sft_dev` solo una plantilla de instrucción, aceptadas; `0` truncados | **Construido**; sin entrenar. Composición aprobada por Owen Sang, pendiente de ratificar por Hernán |
+| **`EXP-20-SFT-V3-001`** | 2026-12-29 | 20 | `0278f01` | SFT v3 en GPU (`T20.2.3`, 1× T4, FP32) | **`CIRYN-1-Base-50M-v0.2.0-sft`** (candidato, `ab14f49a...`) desde `v0.2.0-pretrain` | `sft_v3` (`8,510` ejemplos) + replay de `dataset_v2` (`6,158,512` tokens, `530` pasos) | `882.02 s` de entrenamiento (`1,004.33 s` de sesión) | Pérdida media en `val_sft_dev` `2.6539` → **`1.2373`**; deriva **`+0.0439`** (límite `0.35`); `6,982.25 tok/s`; `2,960 MB` de VRAM | **Completado; descartado:** abstención `0/80` en `val_sft_dev` (diagnóstico preliminar de Owen) |
+| **`EXP-20-SFT-DATA-002`** | 2026-12-29 | 20 | `fc977a1` (árbol con cambios sin confirmar) | Curaduría `sft_v3_1` (Act. 20.2) | `data/sft/v3_1` (sin Git) | `data/sft/v3` (`train` `7cbc02ae...`), sin descargas; seed `2004` | `17.76 s` | `train` **`9,392`** (`5,008` ES / `4,384` EN, `1,557,251` tokens); `val_sft_dev` idéntico al de `sft_v3`; SHA-256 `train` `11776a2e...`; `26` pares difíciles y `18` filas excluidos; `23` filas comparten con `val_sft_dev` solo una plantilla de instrucción, aceptadas; `0` truncados | **Construido**; sin entrenar. Composición aprobada por Owen Sang y ratificada por Hernán el 2026-12-29 |
 
 ---
 
@@ -591,13 +591,14 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 - **Datos de `dataset_v2`:** los `.bin` se leyeron del dataset de Kaggle `ciryn-dataset-v2-1b`, con acceso dado por Owen. A diferencia de `EXP-20-SFT-V3-PRUEBA`, no se usó la copia de Hugging Face.
 - **Desviación:** `tokenizers` se instaló aparte, igual que en la prueba.
 - **Artefactos:** `experiments/EXP-20-SFT-V3-001/`. Los pesos y los checkpoints no se suben.
+- **Nota (2026-12-29), descartado:** con contexto, el modelo copia una oración sin usar la pregunta (`INC-031`). El release `CIRYN-1-Base-50M-v0.2.0-sft` y sus copias en Google Drive, Hugging Face y Kaggle se conservan sin cambios para comparar, pero **no son aptos para usarse**.
 
 ---
 
 ## Ficha Detallada: `EXP-20-SFT-DATA-002` (Corpus `sft_v3_1`, Fase 20)
 
 - **Motivo:** en `EXP-20-SFT-V3-001`, cuando hay contexto, el modelo copia una oración sin usar la pregunta. Abstención `0/80` en `val_sft_dev`: es una medición **preliminar, no oficial y sin artefacto en el repo**. La evaluación con los umbrales del criterio 5 sigue pendiente.
-- **Aprobación de la composición:** Owen Sang, 2026-12-29. **Pendiente de ratificar por Hernán.**
+- **Aprobación de la composición:** Owen Sang, 2026-12-29. **Ratificada por Hernán el 2026-12-29.**
 - **Método:** `scripts/prepare_sft_v3_1.py` con `configs/sft/sft_base_50m_v3_1.yaml`, semilla `2004`. Parte de `data/sft/v3`, cuyo SHA-256 verifica, y no descarga nada. Dos corridas seguidas dieron el mismo SHA-256 en `train`.
 
 | Cambio en `train` | Antes | Después |
@@ -624,4 +625,8 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
   - La construcción no repitió los cruces con la suite ciega ni con `val`/`test` del preentrenamiento; se hicieron después, el 2026-12-29, y dieron `0`. El `manifest.json` no se modificó y todavía los lista en `not_rechecked`.
   - `val_sft_dev` conserva `3` conversaciones que mencionan a Open Assistant.
 - **Cruce posterior (2026-12-29):** `train`, `val_es` y `val_en` de `v3_1` dieron `0` coincidencias con la suite ciega y `0` con `val`/`test` del preentrenamiento.
+- **Corridas previstas** (decisión de Hernán, 2026-12-29), las dos con la configuración de `sft_base_50m_v3_1.yaml`:
+  1. `EXP-20-SFT-V3-003`, con `sft_v3_1`: release `CIRYN-1-Base-50M-v0.2.2-sft`. Va primero, como pidió Owen.
+  2. `EXP-20-SFT-V3-002`, con `sft_v3`: release `CIRYN-1-Base-50M-v0.2.1-sft`. Va después y es **solo un control, no una candidata**: `7` filas de `sft_v3` comparten texto con `val_sft_dev`.
+- **Comparación por respuestas:** al terminar cada corrida, el notebook mide la abstención y la lectura en `val_sft_dev` con el release exportado. La pérdida no sirve para compararlas, porque `66` de las `80` abstenciones de `val_sft_dev` usan frases distintas de la única que enseña `sft_v3_1`. **No es la evaluación oficial del criterio 5 y no usa `CIRYN-Eval-Blind-v1`.**
 - **Artefactos:** `experiments/EXP-20-SFT-DATA-002/` y `data/sft/v3_1/manifest.json` (sin Git).
