@@ -38,7 +38,10 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-20-SFT-DATA-001`** | 2026-12-29 | 20 | `1da97d2` (árbol con cambios sin confirmar) | Curaduría `sft_v3` (Act. 20.2) | `data/sft/v3` (sin Git) | Base `polish` de `v2_c3` + conversación de `sft_v1` + lectura SQuAD/MLQA/XQuAD; seed `2003`, seed base `1444`, revisiones en `summary.json` | `50.63 s` (fuentes en caché) | `train` **`8,510`** (`4,534` ES / `3,976` EN), `val_sft_dev` `200`+`200`; SHA-256 `train` `7cbc02ae...`, `val_es` `68616d2d...`, `val_en` `801547f5...`; `0` solapamiento; retirados: `6` por preentrenamiento y `12` por preguntas repetidas en `val`/`test` de SFT v1 | **Construido**; cruce con la suite ciega: `10` retirados, `0` coincidencias restantes |
 | **`EXP-20-SFT-V3-PRUEBA`** | 2026-12-29 | 20 | `0278f01` | Prueba corta del SFT en GPU (adenda de Fase 20 de `ADR-012`) | `CIRYN-1-Base-50M-v0.2.0-pretrain` (`236c7afc...`), pesos resultantes desechables | `sft_v3` + replay de `dataset_v2` (`244,240` tokens, `20` pasos) | `33.73 s` de entrenamiento (`70.23 s` en total) | 1× T4, FP32: **`2,950 MB`** de VRAM reservada, `7,240.14 tok/s`; corrida de `530` pasos estimada en **`16.5 min`** | **Exitoso**; FP32 cabe en una T4 |
 | **`EXP-20-SFT-V3-001`** | 2026-12-29 | 20 | `0278f01` | SFT v3 en GPU (`T20.2.3`, 1× T4, FP32) | **`CIRYN-1-Base-50M-v0.2.0-sft`** (candidato, `ab14f49a...`) desde `v0.2.0-pretrain` | `sft_v3` (`8,510` ejemplos) + replay de `dataset_v2` (`6,158,512` tokens, `530` pasos) | `882.02 s` de entrenamiento (`1,004.33 s` de sesión) | Pérdida media en `val_sft_dev` `2.6539` → **`1.2373`**; deriva **`+0.0439`** (límite `0.35`); `6,982.25 tok/s`; `2,960 MB` de VRAM | **Completado; descartado:** abstención `0/80` en `val_sft_dev` (diagnóstico preliminar de Owen) |
-| **`EXP-20-SFT-DATA-002`** | 2026-12-29 | 20 | `fc977a1` (árbol con cambios sin confirmar) | Curaduría `sft_v3_1` (Act. 20.2) | `data/sft/v3_1` (sin Git) | `data/sft/v3` (`train` `7cbc02ae...`), sin descargas; seed `2004` | `17.76 s` | `train` **`9,392`** (`5,008` ES / `4,384` EN, `1,557,251` tokens); `val_sft_dev` idéntico al de `sft_v3`; SHA-256 `train` `11776a2e...`; `26` pares difíciles y `18` filas excluidos; `23` filas comparten con `val_sft_dev` solo una plantilla de instrucción, aceptadas; `0` truncados | **Construido**; sin entrenar. Composición aprobada por Owen Sang y ratificada por Hernán el 2026-12-29 |
+| **`EXP-20-SFT-DATA-002`** | 2026-12-29 | 20 | `fc977a1` (árbol con cambios sin confirmar) | Curaduría `sft_v3_1` (Act. 20.2) | `data/sft/v3_1` (sin Git) | `data/sft/v3` (`train` `7cbc02ae...`), sin descargas; seed `2004` | `17.76 s` | `train` **`9,392`** (`5,008` ES / `4,384` EN, `1,557,251` tokens); `val_sft_dev` idéntico al de `sft_v3`; SHA-256 `train` `11776a2e...`; `26` pares difíciles y `18` filas excluidos; `23` filas comparten con `val_sft_dev` solo una plantilla de instrucción, aceptadas; `0` truncados | **Construido**; composición aprobada por Owen Sang y ratificada por Hernán el 2026-12-29 |
+| **`EXP-20-SFT-V3-003`** | 2026-12-30 | 20 | `6d987b5` | SFT `sft_v3_1` en GPU (1× T4, FP32) | **`CIRYN-1-Base-50M-v0.2.2-sft`** (`c87fbfdf...`, paso `292`) y paso final `879` (`b2b25d6d...`) | `sft_v3_1` (`9,392` ej.) + replay `dataset_v2` (`10,366,800` tokens, `879` pasos, `3` épocas) | `1,569.77 s` de entrenamiento (`1,732.13 s` de sesión) | `val_sft_dev` pérdida `2.6539` → `1.4588` (paso `292`) / `1.5133` (paso `879`); deriva `+0.0885` / `+0.0993`; medición final: paso `879` abst. `25/80`, lectura `40/160`, rechazos `29/160`; release `292` `4/80`, `41/160`, `3/160` | **Completado; no candidata** (`INC-031`) |
+| **`EXP-20-SFT-V3-002`** | 2026-12-30 | 20 | `6d987b5` | SFT control `sft_v3` con receta nueva (1× T4, FP32) | **`CIRYN-1-Base-50M-v0.2.1-sft`** (`d5d91784...`, paso `660`) y paso final `795` (`113bb295...`) | `sft_v3` (`8,510` ej.) + replay `dataset_v2` (`9,232,032` tokens, `795` pasos, `3` épocas) | `1,379.76 s` de entrenamiento (`1,545.70 s` de sesión) | `val_sft_dev` pérdida `2.6539` → `1.2348` (paso `660`) / `1.2609` (paso `795`); deriva `+0.0936` / `+0.0975`; medición final: paso `795` abst. `2/80`, lectura `42/160`, rechazos `1/160`; release `660` `1/80`, `47/160`, `0/160` | **Completado; solo control, no candidata** (`7` filas comparten texto con `val`, `INC-031`) |
+| **`EXP-20-SFT-PROBE-ORDEN`** (`A` y `B`) | 2026-12-30 | 20 | `6d987b5` | Probe A/B de orden del prompt (1× T4, FP32) | `CIRYN-1-Base-50M` desde `v0.2.0-pretrain` (`250` pasos/variante, pesos desechables) | `owensang/ciryn-probe-orden` (`4,000` ej. estratificados de `sft_v3_1`, `2` épocas) | `413.57 s` (`A`) / `430.87 s` (`B`) de entrenamiento | Paso `250` en `val_sft_dev`: `A` abst. `16/80` (ES `0`/EN `16`), lectura `31/160`, rechazos `32/160`; `B` abst. `9/80` (ES `0`/EN `9`), lectura `36/160`, rechazos `9/160`; deriva `+0.068` / `+0.066` | **Completado; sin diferencia clara** (orden descartado para la `004`) |
 
 ---
 
@@ -630,3 +633,113 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
   2. `EXP-20-SFT-V3-002`, con `sft_v3`: release `CIRYN-1-Base-50M-v0.2.1-sft`. Va después y es **solo un control, no una candidata**: `7` filas de `sft_v3` comparten texto con `val_sft_dev`.
 - **Comparación por respuestas:** al terminar cada corrida, el notebook mide la abstención y la lectura en `val_sft_dev` con el release exportado. La pérdida no sirve para compararlas, porque `66` de las `80` abstenciones de `val_sft_dev` usan frases distintas de la única que enseña `sft_v3_1`. **No es la evaluación oficial del criterio 5 y no usa `CIRYN-Eval-Blind-v1`.**
 - **Artefactos:** `experiments/EXP-20-SFT-DATA-002/` y `data/sft/v3_1/manifest.json` (sin Git).
+
+---
+
+## Ficha Detallada: `EXP-20-SFT-V3-003` (SFT `sft_v3_1` de `CIRYN-1-Base-50M`, Fase 20)
+
+- **Estado:** **Completado; no candidata** (`INC-031`). El release `CIRYN-1-Base-50M-v0.2.2-sft` y el paso final se conservan en Kaggle solo para comparar; no se publican ni se usan.
+- **Entorno:** Kaggle (`hernanjirontorres/exp-20-sft-v3-003`), 1× Tesla T4, FP32, Python `3.13.16`, PyTorch `2.11.0+cu130`, `31.35 GB` de RAM. Commit `6d987b5`, árbol limpio, semilla `42`. Terminó el `2026-12-30T04:26:27Z`.
+- **Método:** `scripts/train_sft.py --device cuda` con `configs/sft/sft_base_50m_v3_1.yaml` sobre `data/sft/v3_1` (`9,392` ejemplos), desde `CIRYN-1-Base-50M-v0.2.0-pretrain` (`236c7afcd6e27b3fb5bb3bc880f171b9554bb49c96b3b68d7a54ea81fbf1c10e`): lote `2`, acumulación `16`, `3` épocas (`879` pasos), LR `8e-5` → `8e-6`, calentamiento `0.06`, `identity_repeat_factor = 8`, replay `0.20` de `dataset_v2`.
+
+| Medida | Resultado |
+| :--- | :--- |
+| Pasos / tokens | `879` / `10,366,800` (`6,441,412` supervisados; `stop_reason: completed`, una sesión) |
+| Tiempo | `1,569.77 s` de entrenamiento (`~26.2 min`); `1,732.13 s` de sesión (`~28.9 min`) |
+| Velocidad media | `6,604.04 tok/s` |
+| VRAM máxima | `2,640.18 MB` asignados, `3,078.0 MB` reservados |
+| RAM máxima | `1,605.06 MB` |
+| Pérdida de entrenamiento, inicial / final | `2.642926` / `0.931431` |
+
+| Paso | Época | `val_sft_dev` ES | `val_sft_dev` EN | Media | Deriva | `best` |
+| ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| `0` | `0.000` | `2.589886` | `2.717897` | `2.653892` | `+0.000000` | – |
+| `146` | `0.498` | `1.552911` | `1.445479` | `1.499195` | `+0.072639` | sí |
+| `292` | `0.997` | `1.512777` | `1.404835` | `1.458806` | `+0.088521` | sí |
+| `438` | `1.495` | `1.527109` | `1.424130` | `1.475619` | `+0.102125` | no |
+| `584` | `1.993` | `1.525871` | `1.421137` | `1.473504` | `+0.099440` | no |
+| `730` | `2.491` | `1.528169` | `1.419405` | `1.473787` | `+0.096006` | no |
+| `876` | `2.990` | `1.565361` | `1.460513` | `1.512937` | `+0.099150` | no |
+| `879` | `3.000` | `1.565845` | `1.460849` | `1.513347` | `+0.099277` | no |
+
+- **Release exportado y paso final:**
+  - `CIRYN-1-Base-50M-v0.2.2-sft` (paso `292`, `best_step`): `202,714,472` bytes, SHA-256 `c87fbfdfb4cd93176433063b396626bd71553d286e761741386a2fc893a66d69` (verificado en `checksums.json`, `manifest.json`, `release_manifest` y `medicion_final`).
+  - Paso final `879` (`step_00000879`): SHA-256 `b2b25d6d59d2a5308c43d271c597f901e156f3eae8c8814ee255941efd767cda`.
+- **Defecto de selección por `best_step`:** exportar por la menor pérdida de validación eligió mal en la `003`. Al aprender la frase única de abstención de `sft_v3_1` después del paso `292`, la pérdida media en `val_sft_dev` subió (`1.4588` → `1.5133`) porque `66` de las `80` abstenciones de `val_sft_dev` usan frases distintas de la única que entrena `v3_1`. Así, `best_step` exportó el paso `292` (`4/80` abstención) en vez del paso `879` (`25/80`).
+- **Medición final en `val_sft_dev`** (`hernanjirontorres/exp-20-sft-v3-medicion-final`, GPU T4, greedy `temperature=0.0`, `max_new_tokens=128`, **no es la evaluación oficial del criterio 5 y no usa `CIRYN-Eval-Blind-v1`**):
+
+| Checkpoint | Abstención (`/80`, ES / EN) | Copias (`/80`) | Lectura (`/160`, ES / EN) | Rechazos con respuesta (`/160`, ES / EN) |
+| :--- | :---: | :---: | :---: | :---: |
+| Release `v0.2.2-sft` (paso `292`) | `4/80` (`0/40`, `4/40`) | `76` | `41/160` (`22/80`, `19/80`) | `3/160` (`0/80`, `3/80`) |
+| Final (paso `879`) | `25/80` (`11/40`, `14/40`) | `55` | `40/160` (`21/80`, `19/80`) | `29/160` (`14/80`, `15/80`) |
+
+- **Artefactos en repo:** `experiments/EXP-20-SFT-V3-003/` (7 archivos). Sin pesos, checkpoints ni `medicion_final_*.json`.
+
+---
+
+## Ficha Detallada: `EXP-20-SFT-V3-002` (SFT control `sft_v3` con receta nueva, Fase 20)
+
+- **Estado:** **Completado; solo control, no candidata** (`INC-031`). Aunque no hubiera fallado en abstención/lectura, **no puede ser candidata** porque `7` filas de `sft_v3` comparten texto con `val_sft_dev`. Su único fin era aislar el efecto de la receta (`3` épocas, LR `8e-5`) frente a los datos de `sft_v3_1`.
+- **Entorno:** Kaggle (`hernanjirontorres/exp-20-sft-v3-002`), 1× Tesla T4, FP32, Python `3.13.16`, PyTorch `2.11.0+cu130`, `31.35 GB` de RAM. Commit `6d987b5`, árbol limpio, semilla `42`. Terminó el `2026-12-30T04:25:54Z`.
+- **Método:** `scripts/train_sft.py --device cuda` sobre `data/sft/v3` (`8,510` ejemplos, `identity_repeat_factor = 3`), desde `CIRYN-1-Base-50M-v0.2.0-pretrain` (`236c7afc...`), con la receta de la `003`: lote `2`, acumulación `16`, `3` épocas (`795` pasos), LR `8e-5` → `8e-6`, calentamiento `0.06`, replay `0.20` de `dataset_v2`.
+
+| Medida | Resultado |
+| :--- | :--- |
+| Pasos / tokens | `795` / `9,232,032` (`5,927,007` supervisados; `stop_reason: completed`, una sesión) |
+| Tiempo | `1,379.76 s` de entrenamiento (`~23.0 min`); `1,545.70 s` de sesión (`~25.8 min`) |
+| Velocidad media | `6,691.02 tok/s` |
+| VRAM máxima | `2,635.05 MB` asignados, `2,960.0 MB` reservados |
+| RAM máxima | `1,572.44 MB` |
+| Pérdida de entrenamiento, inicial / final | `2.234130` / `1.143848` |
+
+| Paso | Época | `val_sft_dev` ES | `val_sft_dev` EN | Media | Deriva | `best` |
+| ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| `0` | `0.000` | `2.589886` | `2.717897` | `2.653892` | `+0.000000` | – |
+| `132` | `0.498` | `1.329267` | `1.231215` | `1.280241` | `+0.067710` | sí |
+| `264` | `0.996` | `1.284404` | `1.197127` | `1.240765` | `+0.089688` | sí |
+| `396` | `1.494` | `1.293269` | `1.187810` | `1.240539` | `+0.096877` | sí |
+| `528` | `1.992` | `1.289761` | `1.187572` | `1.238666` | `+0.095957` | sí |
+| `660` | `2.491` | `1.285244` | `1.184258` | `1.234751` | `+0.093603` | sí |
+| `792` | `2.989` | `1.309314` | `1.211809` | `1.260562` | `+0.097492` | no |
+| `795` | `3.000` | `1.309459` | `1.212294` | `1.260877` | `+0.097464` | no |
+
+- **Release exportado y paso final:**
+  - `CIRYN-1-Base-50M-v0.2.1-sft` (paso `660`, `best_step`): `202,714,472` bytes, SHA-256 `d5d917841b4bbdc2ba1435219fd447bc63a554570c8c7ddcc255e28107199bbc` (verificado en `checksums.json`, `manifest.json`, `release_manifest` y `medicion_final`).
+  - Paso final `795` (`step_00000795`): SHA-256 `113bb29592f57d91bc5a0229ba1af2e9b697d7ede4bba133bdfa6a430e8d6803`.
+- **Medición final en `val_sft_dev`** (`hernanjirontorres/exp-20-sft-v3-medicion-final`, GPU T4, greedy, `max_new_tokens=128`, **no oficial, sin `CIRYN-Eval-Blind-v1`**):
+
+| Checkpoint | Abstención (`/80`, ES / EN) | Copias (`/80`) | Lectura (`/160`, ES / EN) | Rechazos con respuesta (`/160`, ES / EN) |
+| :--- | :---: | :---: | :---: | :---: |
+| Release `v0.2.1-sft` (paso `660`) | `1/80` (`0/40`, `1/40`) | `79` | `47/160` (`26/80`, `21/80`) | `0/160` (`0/80`, `0/80`) |
+| Final (paso `795`) | `2/80` (`0/40`, `2/40`) | `78` | `42/160` (`22/80`, `20/80`) | `1/160` (`0/80`, `1/80`) |
+
+- **Conclusión del control:** con exactamente la misma receta (`3` épocas, LR `8e-5`), `002` final sobre `sft_v3` se abstuvo `2/80` frente a `25/80` de `003` final sobre `sft_v3_1`; la subida de la abstención provino de los datos de `sft_v3_1`, no de la receta, aunque resultó insuficiente (`31 %` < `60 %`) y acompañada de `29/160` (`18 %`) rechazos indebidos y sin mejora en lectura (`40–47/160`).
+- **Artefactos en repo:** `experiments/EXP-20-SFT-V3-002/` (7 archivos). Sin pesos, checkpoints ni `medicion_final_*.json`.
+
+---
+
+## Ficha Detallada: `EXP-20-SFT-PROBE-ORDEN` (Probe A/B de orden del prompt, Fase 20)
+
+- **Objetivo:** comprobar con un experimento corto A/B si anteponer la pregunta antes de `[Contexto local]` desbloquea la lectura multi-oración o la abstención en `CIRYN-1-Base-50M`.
+- **Entorno:** Kaggle (`owensang/exp-20-sft-probe-orden`), 1× Tesla T4, FP32, Python `3.13.16`, PyTorch `2.11.0+cu130`, `31.35 GB` de RAM. Commit `6d987b5`, árbol limpio, semilla `42`. Terminó el `2026-12-30T07:23:40Z`.
+- **Entradas y código:**
+  - Base: `CIRYN-1-Base-50M-v0.2.0-pretrain` (`236c7afcd6e27b3fb5bb3bc880f171b9554bb49c96b3b68d7a54ea81fbf1c10e`), dataset Kaggle `owensang/ciryn-1-base-50m-v0-2-0-pretrain`.
+  - Datos A/B: `owensang/ciryn-probe-orden`, generados localmente sin red por `scripts/make_probe_orden.py` (semilla `2004`, muestra estratificada de `4,000` ejemplos de `sft_v3_1` con mismos ejemplos y orden en ambas variantes):
+    - **Variante A (`EXP-20-SFT-PROBE-ORDEN-A`):** orden original de `sft_v3_1` (`[Contexto local] ... Pregunta:`).
+    - **Variante B (`EXP-20-SFT-PROBE-ORDEN-B`):** en los mensajes con contexto, la línea de la pregunta va también antes de `[Contexto local]`.
+  - Receta: `250` pasos por variante (`2` épocas, `125` pasos/época, `B=2`, acumulación `16`, LR `8e-5` → `8e-6`, calentamiento `0.06`, replay `0.20`).
+
+| Variante | Pasos / tokens (`sup`) | Tiempo tren / sesión | Velocidad | VRAM reservada | `val_sft_dev` (`0 → best@186 → 250`) | Deriva (`250`) |
+| :--- | :--- | :--- | :---: | :---: | :--- | :---: |
+| **A** (contexto antes) | `250` / `3,005,024` (`1,903,973`) | `413.57 s` / `527.30 s` | `7,266.0 tok/s` | `2,986 MB` | `2.6539 → 1.4871 → 1.4882` | `+0.0665` |
+| **B** (pregunta antes) | `250` / `3,104,544` (`1,903,973`) | `430.87 s` / `545.47 s` | `7,205.3 tok/s` | `2,962 MB` | `2.6353 → 1.4904 → 1.4916` | `+0.0662` |
+
+- **Medición en `val_sft_dev` (paso `250`, greedy `temperature=0.0`, `max_new_tokens=128`, no oficial, sin `CIRYN-Eval-Blind-v1`):**
+
+| Variante (SHA-256 paso `250`) | Abstención (`/80`, ES / EN) | Copias (`/80`) | Lectura (`/160`, ES / EN) | Rechazos con respuesta (`/160`, ES / EN) |
+| :--- | :---: | :---: | :---: | :---: |
+| **A** (`be5a9fc7...`) | `16/80` (`0/40`, `16/40`) | `64` | `31/160` (`18/80`, `13/80`) | `32/160` (`0/80`, `32/80`) |
+| **B** (`11b22ec1...`) | `9/80` (`0/40`, `9/40`) | `71` | `36/160` (`18/80`, `18/80`) | `9/160` (`0/80`, `9/80`) |
+
+- **Veredicto:** **sin diferencia clara.** En inglés, A rechaza `~40 %` tanto con respuesta (`32/80`) como sin respuesta (`16/40`), es decir, no discrimina. Ninguna variante se abstiene en español (`0/40`). La copia sigue dominando en ambas (`64` y `71` copias de `80`). **El orden del prompt no es la causa principal; se descarta como cambio para la `004`.**
+- **Artefactos en repo:** `scripts/make_probe_orden.py`, `experiments/EXP-20-SFT-PROBE-ORDEN-A/` y `experiments/EXP-20-SFT-PROBE-ORDEN-B/` (`summary.json`, `metadata.json`, `metrics.jsonl`, `config_resolved.json`, `hardware_snapshot.json`, `git_commit.txt`). Sin pesos, `release_manifest_*` ni `medicion_EXP-20-SFT-PROBE-ORDEN.json`.
