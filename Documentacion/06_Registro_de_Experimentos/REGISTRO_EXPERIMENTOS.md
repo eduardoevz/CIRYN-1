@@ -43,6 +43,7 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-20-SFT-V3-002`** | 2026-12-30 | 20 | `6d987b5` | SFT control `sft_v3` con receta nueva (1× T4, FP32) | **`CIRYN-1-Base-50M-v0.2.1-sft`** (`d5d91784...`, paso `660`) y paso final `795` (`113bb295...`) | `sft_v3` (`8,510` ej.) + replay `dataset_v2` (`9,232,032` tokens, `795` pasos, `3` épocas) | `1,379.76 s` de entrenamiento (`1,545.70 s` de sesión) | `val_sft_dev` pérdida `2.6539` → `1.2348` (paso `660`) / `1.2609` (paso `795`); deriva `+0.0936` / `+0.0975`; medición final: paso `795` abst. `2/80`, lectura `42/160`, rechazos `1/160`; release `660` `1/80`, `47/160`, `0/160` | **Completado; solo control, no candidata** (`7` filas comparten texto con `val`, `INC-031`) |
 | **`EXP-20-SFT-PROBE-ORDEN`** (`A` y `B`) | 2026-12-30 | 20 | `6d987b5` | Probe A/B de orden del prompt (1× T4, FP32) | `CIRYN-1-Base-50M` desde `v0.2.0-pretrain` (`250` pasos/variante, pesos desechables) | `owensang/ciryn-probe-orden` (`4,000` ej. estratificados de `sft_v3_1`, `2` épocas) | `413.57 s` (`A`) / `430.87 s` (`B`) de entrenamiento | Paso `250` en `val_sft_dev`: `A` abst. `16/80` (ES `0`/EN `16`), lectura `31/160`, rechazos `32/160`; `B` abst. `9/80` (ES `0`/EN `9`), lectura `36/160`, rechazos `9/160`; deriva `+0.068` / `+0.066` | **Completado; sin diferencia clara** (orden descartado para la `004`) |
 | **`EXP-20-SFT-PROBE-PARES`** (`A` y `B`) | 2026-12-30 | 20 | `6d987b5` | Probe A/B de pares del mismo pasaje (1× T4, FP32) | `CIRYN-1-Base-50M` desde `v0.2.0-pretrain` (`250` pasos/variante, pesos desechables) | `owensang/ciryn-probe-pares` (`3,000` ej. de `sft_v3_1` + `1,000` nuevos de SQuAD v2, `2` épocas) | `449.24 s` (`A`) / `450.75 s` (`B`) de entrenamiento | Paso `250` en `val_sft_dev`: `A` abst. `11/80` (ES `1`/EN `10`), lectura `49/160`, rechazos `6/160`; `B` abst. `8/80` (ES `0`/EN `8`), lectura `42/160`, rechazos `13/160`; deriva `+0.0683` / `+0.0681` | **Completado; sin diferencia clara, no concluyente** (pares del mismo pasaje ni confirmados ni descartados) |
+| **`EXP-20-SFT-PROBE-PARES-LARGO`** (`A` y `B`) | 2026-12-30 | 20 | `6d987b5` | Probe A/B largo de pares del mismo pasaje (1× T4, FP32) | `CIRYN-1-Base-50M` desde `v0.2.0-pretrain` (`750` pasos/variante, pesos desechables) | `owensang/ciryn-probe-pares` (`3,000` ej. de `sft_v3_1` + `1,000` nuevos de SQuAD v2, `6` épocas) | `1452.63 s` (`A`) / `1451.57 s` (`B`) de entrenamiento | Paso `750` en `val_sft_dev`: `A` abst. `10/80` (ES `7`/EN `3`), lectura `44/160`, rechazos `12/160`; `B` abst. `21/80` (ES `8`/EN `13`), lectura `36/160`, rechazos `38/160`; deriva `+0.1047` / `+0.1046` | **Completado; B no gana** (datos de pares descartados como palanca, `INC-031`) |
 
 ---
 
@@ -779,3 +780,41 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 - **Pista (confundida):** la lectura subió respecto a `EXP-20-SFT-PROBE-ORDEN` (A: `49/160` frente a `31/160`; B: `42/160` frente a `36/160`), posiblemente porque esta muestra agrega `500` ejemplos de `extractive_multi`; como cambiaron `1,000` ejemplos (`500` de lectura y `500` de abstención), el efecto no está aislado.
 - **Siguientes pruebas posibles (por decidir con Hernán y Eduardo):** repetir el mismo probe con entrenamiento completo (`~800` pasos); un probe de peso de la pérdida; y una prueba que aísle el efecto de `extractive_multi`.
 - **Artefactos en repo:** `scripts/make_probe_pares.py`, `experiments/EXP-20-SFT-PROBE-PARES-A/` y `experiments/EXP-20-SFT-PROBE-PARES-B/` (`summary.json`, `metadata.json`, `metrics.jsonl`, `config_resolved.json`, `hardware_snapshot.json`, `git_commit.txt`). Sin pesos, `release_manifest_*` ni `medicion_EXP-20-SFT-PROBE-PARES.json`.
+
+---
+
+## Ficha Detallada: `EXP-20-SFT-PROBE-PARES-LARGO` (Probe A/B largo de pares del mismo pasaje, Fase 20)
+
+- **Objetivo:** repetir `EXP-20-SFT-PROBE-PARES`, que fue no concluyente con `250` pasos, con un entrenamiento más largo (`750` pasos), para comprobar si las abstenciones con contextos parecidos a la pregunta pero sin la respuesta rompen el atajo de copiar por solapamiento de palabras.
+- **Entorno:** Kaggle ([`owensang/exp-20-sft-probe-pares-largo`](https://www.kaggle.com/code/owensang/exp-20-sft-probe-pares-largo)), 1× Tesla T4, FP32, Python `3.13.16`, PyTorch `2.11.0+cu130`, `31.35 GB` de RAM. Commit `6d987b5`, árbol limpio, semilla `42`. Terminó el `2026-12-30T19:23:13.518667+00:00`.
+- **Entradas y código:**
+  - Base: `CIRYN-1-Base-50M-v0.2.0-pretrain` (`236c7afcd6e27b3fb5bb3bc880f171b9554bb49c96b3b68d7a54ea81fbf1c10e`); replay de `owensang/ciryn-dataset-v2-1b`.
+  - Datos A/B: los mismos datos y el mismo diseño que `EXP-20-SFT-PROBE-PARES`, generados por `scripts/make_probe_pares.py` (semilla `2005`). De los `4,000` ejemplos de `sft_v3_1` se reemplazan `1,000`: por idioma, `250` lecturas (`extractive_multi`) y `250` abstenciones (`abstention_multi`).
+    - **Variante A (`EXP-20-SFT-PROBE-PARES-LARGO-A`)** y **variante B (`EXP-20-SFT-PROBE-PARES-LARGO-B`)** solo difieren en los contextos de las `500` abstenciones nuevas: contexto no relacionado en A (solapamiento de palabras `0.0`) y pasaje original sin la respuesta en B (solapamiento ~`3.3`).
+  - Receta: `750` pasos por variante (`6` épocas, `125` pasos/época, `B=2`, acumulación `16`, LR `8e-5` → `8e-6`, calentamiento `0.06` = `45` pasos, replay `0.20`).
+
+| Variante | Pasos / tokens (`sup`) | Tiempo tren / sesión | Velocidad | VRAM reservada | `val_sft_dev` (`0 → 750`) | Mejor pérdida `val_sft_dev` | Deriva (`750`) |
+| :--- | :--- | :--- | :---: | :---: | :--- | :--- | :---: |
+| **A** (contexto no relacionado) | `750` / `9,529,520` (`5,536,002`) | `1452.63 s` / `1756.56 s` | `6,560.2 tok/s` | `2,956 MB` | `2.6539 → 1.6580` | `best@310`: `1.4891` | `+0.1047` |
+| **B** (mismo pasaje) | `750` / `9,524,688` (`5,536,002`) | `1451.57 s` / `1756.67 s` | `6,561.6 tok/s` | `3,084 MB` | `2.6539 → 1.6453` | `best@310`: `1.4801` | `+0.1046` |
+
+- **Pérdida de entrenamiento (inicial → final):** A `2.6476 → 1.0938`; B `2.6458 → 1.0950`. La deriva de las dos quedó dentro del límite de `0.35`.
+
+- **Medición en `val_sft_dev` (pasos fijos `250`, `500` y `750`, no oficial, sin selección por pérdida de validación, sin `CIRYN-Eval-Blind-v1`):**
+
+| Paso | Variante (SHA-256) | Abstención (`/80`, ES / EN) | Copias (`/80`) | Lectura (`/160`, ES / EN) | Rechazos con respuesta (`/160`) |
+| :---: | :--- | :---: | :---: | :---: | :---: |
+| `250` | **A** (`32686184...`) | `14/80` (`8/40`, `6/40`) | `66` | `41/160` (`20/80`, `21/80`) | `14/160` |
+| `250` | **B** (`b911ee75...`) | `41/80` (`12/40`, `29/40`) | `39` | `29/160` (`21/80`, `8/80`) | `68/160` |
+| `500` | **A** (`9dfc2b27...`) | `13/80` (`9/40`, `4/40`) | `67` | `46/160` (`20/80`, `26/80`) | `11/160` |
+| `500` | **B** (`8139b139...`) | `6/80` (`4/40`, `2/40`) | `74` | `46/160` (`20/80`, `26/80`) | `4/160` |
+| `750` | **A** (`f340f3b7...`) | `10/80` (`7/40`, `3/40`) | `70` | `44/160` (`18/80`, `26/80`) | `12/160` |
+| `750` | **B** (`ba64f18b...`) | `21/80` (`8/40`, `13/40`) | `58` | `36/160` (`18/80`, `18/80`) | `38/160` |
+
+- **SHA-256 completos de los checkpoints medidos:**
+  - Paso `250`: A `326861849fcb8aba8f254e1f28df1d2be0c540ca3e66d428903108d9d616d987`; B `b911ee7512155d43f11c85d1c41beb992ad4ed1e86493d36f7f24a7fee1bebac`.
+  - Paso `500`: A `9dfc2b27eb87bbc8b25c43530878b9877ebd12f18afe91f1a1c4286a65654f2e`; B `8139b13910c17e5f09b6917ca9122f11217fbd511e68de749e5ea7c11ece377d`.
+  - Paso `750`: A `f340f3b701f5fd47a198f46f70b122b84697055ef07111ad9db59ba3111f46c9`; B `ba64f18bcc591d0c6ca9bc0634219375f24daf5a71cc5c1252dcc6a5f219786e`.
+
+- **Veredicto:** **B no gana.** B oscila (abstención `41 → 6 → 21/80` en los pasos `250/500/750`) y en el paso `750` se abstiene en ~`26 %` de las preguntas sin respuesta (`21/80`) frente a ~`24 %` de rechazos indebidos en las que sí tienen respuesta (`38/160`): no discrimina. La separación (abstención en preguntas sin respuesta menos rechazos en preguntas con respuesta) es ≈ `2` puntos en B y ≈ `5` puntos en A (`10/80` = `12.5 %` frente a `12/160` = `7.5 %`). Los datos de pares con distractores parecidos no rompen el atajo del solapamiento de palabras; **se descartan como palanca**. El detector y el criterio amplio dieron resultados idénticos.
+- **Artefactos en repo:** `scripts/make_probe_pares.py`, `experiments/EXP-20-SFT-PROBE-PARES-LARGO-A/` y `experiments/EXP-20-SFT-PROBE-PARES-LARGO-B/` (`summary.json`, `metadata.json`, `config_resolved.json`, `hardware_snapshot.json`, `git_commit.txt`). No se incluye `metrics.jsonl`, porque no estaba entre los archivos descargados. Sin pesos, `release_manifest_*` ni `medicion_EXP-20-SFT-PROBE-PARES-LARGO.json`.
