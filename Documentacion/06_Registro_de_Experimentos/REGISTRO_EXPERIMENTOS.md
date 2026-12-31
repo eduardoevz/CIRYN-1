@@ -45,6 +45,7 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-20-SFT-PROBE-PARES`** (`A` y `B`) | 2026-12-30 | 20 | `6d987b5` | Probe A/B de pares del mismo pasaje (1× T4, FP32) | `CIRYN-1-Base-50M` desde `v0.2.0-pretrain` (`250` pasos/variante, pesos desechables) | `owensang/ciryn-probe-pares` (`3,000` ej. de `sft_v3_1` + `1,000` nuevos de SQuAD v2, `2` épocas) | `449.24 s` (`A`) / `450.75 s` (`B`) de entrenamiento | Paso `250` en `val_sft_dev`: `A` abst. `11/80` (ES `1`/EN `10`), lectura `49/160`, rechazos `6/160`; `B` abst. `8/80` (ES `0`/EN `8`), lectura `42/160`, rechazos `13/160`; deriva `+0.0683` / `+0.0681` | **Completado; sin diferencia clara, no concluyente** (pares del mismo pasaje ni confirmados ni descartados) |
 | **`EXP-20-SFT-PROBE-PARES-LARGO`** (`A` y `B`) | 2026-12-30 | 20 | `6d987b5` | Probe A/B largo de pares del mismo pasaje (1× T4, FP32) | `CIRYN-1-Base-50M` desde `v0.2.0-pretrain` (`750` pasos/variante, pesos desechables) | `owensang/ciryn-probe-pares` (`3,000` ej. de `sft_v3_1` + `1,000` nuevos de SQuAD v2, `6` épocas) | `1452.63 s` (`A`) / `1451.57 s` (`B`) de entrenamiento | Paso `750` en `val_sft_dev`: `A` abst. `10/80` (ES `7`/EN `3`), lectura `44/160`, rechazos `12/160`; `B` abst. `21/80` (ES `8`/EN `13`), lectura `36/160`, rechazos `38/160`; deriva `+0.1047` / `+0.1046` | **Completado; B no gana** (datos de pares descartados como palanca, `INC-031`) |
 | **`val_expected_answers`** *(recálculo `PARES-LARGO`)* | 2026-12-31 | 20 | `68a8aed` | Extracción de spans de `val_sft_dev` + recálculo offline de lectura (sin entrenar) | `data/sft/v3_1/val_expected_answers.json` (`361a1750...`, sin Git; `val_es`/`val_en` intactos) | Spans originales de las 5 revisiones HF de `prepare_sft_v3.py` (`240` claves: `160` spans + `80` `[]`) | `45 s` streaming HF + recálculo local | `PARES-LARGO` paso `750` con regla `match_key` + `(?<!\w)span(?!\w)`: `A` `44 → 56/160` (`35.0 %`), `B` `36 → 44/160` (`27.5 %`); `0` spans faltantes | **Completado; B no gana se mantiene** (regla propuesta, no aplicada al código) |
+| **`EXP-20-SFT-PROBE-MEZCLA`** | 2026-12-31 | 20 | `pendiente` | Probe de mezcla de datos SFT (`750` pasos, 1× T4, FP32) | `CIRYN-1-Base-50M` desde `v0.2.0-pretrain` (`configs/sft/sft_base_50m_probe_mezcla.yaml`, pesos desechables) | `owensang/ciryn-probe-mezcla` v1 (`9,392` ej., `5,008` ES / `4,384` EN, seed `2006`, `0` fuga) | `63.6 s` (construcción); entrenamiento pendiente | Criterio previo en `val_sft_dev` (regla `wb`): abstención sube claramente sobre `A750` (`10–24/80`), rechazos `≤ 16/160`, lectura `≥ 56/160` | **Pendiente de ejecutar** (dataset construido y subido a Kaggle privado) |
 
 ---
 
@@ -849,3 +850,60 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 
 - **Conclusión:** con la regla justa (`wb`), `A` en el paso `750` sube de `44/160` a **`56/160` (`35.0 %`)** y `B` de `36/160` a **`44/160` (`27.5 %`)**; sigue muy lejos del umbral de `112/160` (`70 %`). El veredicto de `EXP-20-SFT-PROBE-PARES-LARGO` (**"B no gana"**, `B − A = −12/160` en lectura en el paso `750`) se mantiene sin cambio. Además, parte de los aciertos recuperados son una **cota superior**: la regla por span aprueba casos donde el modelo copió otra oración del mismo pasaje que casualmente repite la entidad (p. ej. `NBC` en `squad_v2_en_56d386e359d6e4140014664b` y `Mercury` en `squad_v2_en_572657e8f1498d1400e8dc92`). En sentido opuesto, el único paso `T→F` (`250 A/B` y `500 A`) corrige un falso positivo real de la regla vieja (`xquad_es_572ffd75b2c2fd14005686e7`, respuesta sin el dato `"oeste"`).
 - **Nota de distribución:** `data/` está en `.gitignore`, por lo que `data/sft/v3_1/val_expected_answers.json` no se sube a GitHub y se comparte con Hernán aparte (Kaggle). No se crea carpeta en `experiments/`.
+
+---
+
+## Ficha Detallada: `EXP-20-SFT-PROBE-MEZCLA` (Probe de mezcla de datos SFT, Fase 20 — pendiente de ejecutar)
+
+- **Estado:** **pendiente de ejecutar** (dataset construido, verificado y subido a Kaggle privado; sin entrenamiento lanzado).
+- **Objetivo:** comprobar si limpiar la mezcla de entrenamiento SFT —eliminando lecturas de 1 oración (`extractive_qa` 1-or., `extractive_synthetic`) y contextos unidos (`extractive_joined`), llevando toda la lectura a pasajes reales de `2–6` oraciones balanceados por posición y subiendo la abstención con contexto en `2–6` oraciones a `2/3` difícil (igualando `shared_words` con Lectura) y `1/3` aleatoria— mejora abstención y lectura en `750` pasos respecto a `A750` (`INC-031`). Es un probe, no una versión oficial.
+- **Configuración y reproducibilidad:**
+  - Config: `configs/sft/sft_base_50m_probe_mezcla.yaml` (copia de `configs/sft/sft_base_50m_probe_loss_a.yaml` con `sft_data_dir: "data/sft/probe_mezcla"` e `identity_repeat_factor: 5`; usar con `configs/model/base_50m.yaml` y `--max-steps 750`, misma pérdida por token, `B=2`, acumulación `16`, `seq_len=1024`, replay `0.20`, LR `8e-5` → `8e-6`).
+  - Script constructor: `scripts/make_probe_mezcla.py`, semilla fija **`2006`**.
+  - Base: `data/sft/v3_1/train.jsonl` (intacto) + pasajes nuevos de las 4 fuentes HF con las revisiones exactas fijadas en `scripts/prepare_sft_v3.py` (`CarPeAs/squad-es-v2-1-filtrado@d9c39728…`, `rajpurkar/squad_v2@3ffb306f…`, `AdaMLLab/mlqa_repaired@7016aba2…`, `google/xquad@51adfef1…`).
+  - Dataset privado en Kaggle: **`owensang/ciryn-probe-mezcla`** (versión `1`, `ready`, `6` archivos: `train.jsonl`, `val_es.jsonl`, `val_en.jsonl`, `manifest.json`, `summary.json`, `val_expected_answers.json`).
+- **Criterio de éxito previo (antes de entrenar, sobre `val_sft_dev` con regla `wb` y `val_expected_answers.json`):**
+  - Abstención sube claramente sobre `A750` (`10–24/80`), manteniendo rechazos indebidos `≤ 16/160` y lectura `≥ 56/160`.
+- **Composición del dataset (`9,392` ejemplos: `5,008` ES [53.32 %] / `4,384` EN [46.68 %]; `1,811,681` `total_tokens`, `315,192` `supervised_tokens`; `max = 649` tokens, `0` > `1024`, `0` truncados):**
+
+| Grupo | Ejemplos | % ej. | ES / EN | `sup_tok` | % `sup_tok` | Media `sup` |
+|---|---:|---:|---:|---:|---:|---:|
+| **Conversación** (`v3_1` intacta: abierta + diálogo curado) | **3,138** | 33.41 % | 1,683 / 1,455 | 125,765 | 39.90 % | 40.08 |
+| **Lectura** (`extractive_multi`, 2–6 oraciones; `600/600/600` ES y `520/520/520` EN) | **3,360** | 35.78 % | 1,800 / 1,560 | 143,328 | 45.47 % | 42.66 |
+| **Abstención con contexto** (2–6 oraciones, frase única de `v3_1`) | **2,016** | 21.47 % | 1,082 / 934 | 29,158 | 9.25 % | 14.46 |
+| **Otros** (`identity` ×5 = `225`, `language_switch` ×2 = `412`, `basic_facts` = `152`, `abstention_open` = `89`) | **878** | 9.35 % | 443 / 435 | 16,941 | 5.37 % | 19.29 |
+| **Total** | **9,392** | **100 %** | **5,008 / 4,384** | **315,192** | **100 %** | **33.56** |
+
+  - Reparto interno de Abstención con contexto (`2,016`): `2/3` difícil = `1,344` (`672` `abstention_multi` [`361` ES / `311` EN] + `672` `abstention_removed` [`361` ES / `311` EN]) y `1/3` aleatoria = `672` (`abstention_random` [`360` ES / `312` EN]).
+- **Filtros de calidad en `abstention_removed` y descartados (sobre `3,557` QAs base válidos / `16,028` ventanas base con `sw >= 1` y sin respuesta ni dígitos literales en el resto):**
+  - **Filtro 1 (oración restante `< 25` caracteres o terminada en abreviatura `v., etc., Sr., Dr., St., No.`):** **`48`** QAs descartados (`33` corta + `15` abreviatura) / **`609`** ventanas (`500` corta, `111` abreviatura).
+  - **Filtro 2 (raíz de palabra de contenido de la respuesta original presente en el contexto restante; 5 primeros caracteres tras `match_key`, `≤ 4` letras exactas):** **`936`** QAs descartados / **`4,961`** ventanas.
+  - **Total descartado y repuesto:** **`984`** QAs (`27.7 %`) / **`5,570`** ventanas (`34.8 %`), repuestos con candidatos limpios hasta completar exactamente `672` (`361` ES / `311` EN).
+- **Distribución de `shared_words` (`content_words(contexto) & content_words(pregunta)`):**
+
+| Subconjunto | `n` | Media | Mediana | `0` | `1` | `2` | `3` | `4+` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Lectura (total)** | 3,360 | **2.899** | **3.0** | 5.54 % (186) | 16.01 % (538) | 23.99 % (806) | 22.05 % (741) | 32.41 % (1,089) |
+| **Abstención difícil (total)** | 1,344 | **2.938** | **3.0** | 0.00 % (0) | 17.11 % (230) | 25.45 % (342) | 25.60 % (344) | 31.85 % (428) |
+| — `abstention_multi` | 672 | 2.999 | 3.0 | 0.00 % (0) | 17.11 % (115) | 25.45 % (171) | 23.36 % (157) | 34.08 % (229) |
+| — `abstention_removed` | 672 | 2.878 | 3.0 | 0.00 % (0) | 17.11 % (115) | 25.45 % (171) | 27.83 % (187) | 29.61 % (199) |
+| **Abstención aleatoria (total)** | 672 | **0.040** | **0.0** | 96.13 % (646) | 3.72 % (25) | 0.15 % (1) | 0.00 % (0) | 0.00 % (0) |
+| *Lectura ES* vs *Difícil ES* | 1,800 vs 722 | 2.622 vs 2.755 | 2.0 vs 3.0 | 8.00 % vs 0 % | 20.39 % vs 22.16 % | 24.28 % vs 26.32 % | 20.56 % vs 23.27 % | 26.78 % vs 28.25 % |
+| *Lectura EN* vs *Difícil EN* | 1,560 vs 622 | 3.219 vs 3.151 | 3.0 vs 3.0 | 2.69 % vs 0 % | 10.96 % vs 11.25 % | 23.65 % vs 24.44 % | 23.78 % vs 28.30 % | 38.91 % vs 36.01 % |
+
+- **Chequeos de solapamiento y calidad (todos en `0`):**
+  - `train` vs `val_sft_dev`: `pasajes=0`, `preguntas=0`, `mensajes_usuario=0`, `passage_ids` cross-lingüe=`0`.
+  - `train` vs todos los `val`/`test` SFT existentes (`v1`, `v1_stage2`, `v3`, `v3_1`): `pasajes=0`, `preguntas=0`, `mensajes_usuario=0`, `passage_ids=0`.
+  - Nuevos vs `chat_eval_v1.yaml`, `factual_rag_eval_v1.yaml` y 13-gramas reservados: `0`.
+  - `train` completo vs `data/tokenized/v2/{val,test}_{es,en}.bin`: `0` (`27` candidatos descartados durante la selección).
+  - Interno Lectura vs Abstención con contexto (oraciones compartidas): `0`; lectura/abstención fuera de `2–6` oraciones: `0`; frase de abstención distinta a `v3_1`: `0`; fragmentos/abreviaturas en `abstention_removed`: `0`.
+  - Cruce con `CIRYN-Eval-Blind-v1.yaml`: **pendiente del custodio** (no se abrió ni consultó).
+- **SHA-256 verificados:**
+  - `data/sft/probe_mezcla/train.jsonl`: `5914051c268d161919bb968586ac656a4993b39aa24a2840bb6e641d91534f0f`
+  - `data/sft/probe_mezcla/val_es.jsonl`: `68616d2d8658a6cd810094c93b5a441d6dd622e712e1240ea9082a8ccdeadcc9` *(copia byte a byte de `v3_1`)*
+  - `data/sft/probe_mezcla/val_en.jsonl`: `801547f5addc03cec0b39cfff2fab75dd4930f4a0d343c17e43b9de723760f4c` *(copia byte a byte de `v3_1`)*
+  - `data/sft/probe_mezcla/summary.json`: `38b8c04dd98dbafdd1cecd1bfc745e9a0ef948ce43a53b3571535e3a55cb3291`
+  - `data/sft/probe_mezcla/manifest.json`: `74437bb709036a073aff0a4e597b591ccd60419062326c71b1bc2e0bde76d26e`
+  - `data/sft/v3_1/val_expected_answers.json`: `361a1750e6dda3ba10049438890761f0b2c579f89516c4ff7c74091d87e5f93e`
+  - `scripts/make_probe_mezcla.py`: `6fae3caa38a32ae69e9b9ba397aa7b0edf01c62025f50b0caf513f82ebcb6b3a`
+  - `configs/sft/sft_base_50m_probe_mezcla.yaml`: `dbbffa4992bf49f05ef38ba5091bcbd78ca420318ade15a9a0c41496904c0f97`
