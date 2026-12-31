@@ -45,7 +45,8 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 | **`EXP-20-SFT-PROBE-PARES`** (`A` y `B`) | 2026-12-30 | 20 | `6d987b5` | Probe A/B de pares del mismo pasaje (1× T4, FP32) | `CIRYN-1-Base-50M` desde `v0.2.0-pretrain` (`250` pasos/variante, pesos desechables) | `owensang/ciryn-probe-pares` (`3,000` ej. de `sft_v3_1` + `1,000` nuevos de SQuAD v2, `2` épocas) | `449.24 s` (`A`) / `450.75 s` (`B`) de entrenamiento | Paso `250` en `val_sft_dev`: `A` abst. `11/80` (ES `1`/EN `10`), lectura `49/160`, rechazos `6/160`; `B` abst. `8/80` (ES `0`/EN `8`), lectura `42/160`, rechazos `13/160`; deriva `+0.0683` / `+0.0681` | **Completado; sin diferencia clara, no concluyente** (pares del mismo pasaje ni confirmados ni descartados) |
 | **`EXP-20-SFT-PROBE-PARES-LARGO`** (`A` y `B`) | 2026-12-30 | 20 | `6d987b5` | Probe A/B largo de pares del mismo pasaje (1× T4, FP32) | `CIRYN-1-Base-50M` desde `v0.2.0-pretrain` (`750` pasos/variante, pesos desechables) | `owensang/ciryn-probe-pares` (`3,000` ej. de `sft_v3_1` + `1,000` nuevos de SQuAD v2, `6` épocas) | `1452.63 s` (`A`) / `1451.57 s` (`B`) de entrenamiento | Paso `750` en `val_sft_dev`: `A` abst. `10/80` (ES `7`/EN `3`), lectura `44/160`, rechazos `12/160`; `B` abst. `21/80` (ES `8`/EN `13`), lectura `36/160`, rechazos `38/160`; deriva `+0.1047` / `+0.1046` | **Completado; B no gana** (datos de pares descartados como palanca, `INC-031`) |
 | **`val_expected_answers`** *(recálculo `PARES-LARGO`)* | 2026-12-31 | 20 | `68a8aed` | Extracción de spans de `val_sft_dev` + recálculo offline de lectura (sin entrenar) | `data/sft/v3_1/val_expected_answers.json` (`361a1750...`, sin Git; `val_es`/`val_en` intactos) | Spans originales de las 5 revisiones HF de `prepare_sft_v3.py` (`240` claves: `160` spans + `80` `[]`) | `45 s` streaming HF + recálculo local | `PARES-LARGO` paso `750` con regla `match_key` + `(?<!\w)span(?!\w)`: `A` `44 → 56/160` (`35.0 %`), `B` `36 → 44/160` (`27.5 %`); `0` spans faltantes | **Completado; B no gana se mantiene** (regla propuesta, no aplicada al código) |
-| **`EXP-20-SFT-PROBE-MEZCLA`** | 2026-12-31 | 20 | `pendiente` | Probe de mezcla de datos SFT (`750` pasos, 1× T4, FP32) | `CIRYN-1-Base-50M` desde `v0.2.0-pretrain` (`configs/sft/sft_base_50m_probe_mezcla.yaml`, pesos desechables) | `owensang/ciryn-probe-mezcla` v1 (`9,392` ej., `5,008` ES / `4,384` EN, seed `2006`, `0` fuga) | `63.6 s` (construcción); entrenamiento pendiente | Criterio previo en `val_sft_dev` (regla `wb`): abstención sube claramente sobre `A750` (`10–24/80`), rechazos `≤ 16/160`, lectura `≥ 56/160` | **Pendiente de ejecutar** (dataset construido y subido a Kaggle privado) |
+| **`EXP-20-SFT-PROBE-MEZCLA`** | 2026-12-31 | 20 | `288d2b8` | Probe de mezcla de datos SFT (`750` pasos, 1× T4, FP32) | `CIRYN-1-Base-50M` desde `v0.2.0-pretrain` (`configs/sft/sft_base_50m_probe_mezcla.yaml`, semilla `42`, pesos desechables) | `owensang/ciryn-probe-mezcla` v1 (`9,392` ej., `5,008` ES / `4,384` EN, seed `2006`, `0` fuga; `2.56` épocas) | `1323.67 s` de entrenamiento (`1402.97 s` con evaluaciones internas; `1818 s` del notebook) | Paso `750` en `val_sft_dev`: abst. `29/80` (ES `12`/EN `17`), lectura `52/160`, lectura `wb` `60/160`, rechazos `32/160`; pérdida `val_sft_dev` `1.4849`; deriva `+0.0925` | **Completado; no cumple: rechazos 32/160 > 16** |
+| **`EXP-20-SFT-PROBE-MEZCLA-1500`** | 2026-12-31 | 20 | `288d2b8` | Probe de mezcla de datos SFT (`1500` pasos, 1× T4, FP32) | `CIRYN-1-Base-50M` desde `v0.2.0-pretrain` (`configs/sft/sft_base_50m_probe_mezcla.yaml`, semilla `42`, pesos desechables) | `owensang/ciryn-probe-mezcla` v1 (`9,392` ej., `5,008` ES / `4,384` EN, seed `2006`, `0` fuga; `5.119` épocas) | `2799.27 s` de entrenamiento (`2951.29 s` con evaluaciones internas; `3802 s` del notebook) | Paso `1500` en `val_sft_dev`: abst. `28/80` (ES `14`/EN `14`), lectura `51/160`, lectura `wb` `58/160`, rechazos `33/160`; pérdida `val_sft_dev` `1.6462`; deriva `+0.1225`; AUROC por frase de abstención `0.626` | **Completado; no cumple: rechazos 33/160 > 16** |
 
 ---
 
@@ -853,9 +854,9 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
 
 ---
 
-## Ficha Detallada: `EXP-20-SFT-PROBE-MEZCLA` (Probe de mezcla de datos SFT, Fase 20 — pendiente de ejecutar)
+## Ficha Detallada: `EXP-20-SFT-PROBE-MEZCLA` (Probe de mezcla de datos SFT, Fase 20)
 
-- **Estado:** **pendiente de ejecutar** (dataset construido, verificado y subido a Kaggle privado; sin entrenamiento lanzado).
+- **Estado:** **completado; no cumple: rechazos 32/160 > 16.**
 - **Objetivo:** comprobar si limpiar la mezcla de entrenamiento SFT —eliminando lecturas de 1 oración (`extractive_qa` 1-or., `extractive_synthetic`) y contextos unidos (`extractive_joined`), llevando toda la lectura a pasajes reales de `2–6` oraciones balanceados por posición y subiendo la abstención con contexto en `2–6` oraciones a `2/3` difícil (igualando `shared_words` con Lectura) y `1/3` aleatoria— mejora abstención y lectura en `750` pasos respecto a `A750` (`INC-031`). Es un probe, no una versión oficial.
 - **Configuración y reproducibilidad:**
   - Config: `configs/sft/sft_base_50m_probe_mezcla.yaml` (copia de `configs/sft/sft_base_50m_probe_loss_a.yaml` con `sft_data_dir: "data/sft/probe_mezcla"` e `identity_repeat_factor: 5`; usar con `configs/model/base_50m.yaml` y `--max-steps 750`, misma pérdida por token, `B=2`, acumulación `16`, `seq_len=1024`, replay `0.20`, LR `8e-5` → `8e-6`).
@@ -907,3 +908,62 @@ Registro auditable y reproducible conforme a la **Regla 9**. Cada corrida signif
   - `data/sft/v3_1/val_expected_answers.json`: `361a1750e6dda3ba10049438890761f0b2c579f89516c4ff7c74091d87e5f93e`
   - `scripts/make_probe_mezcla.py`: `6fae3caa38a32ae69e9b9ba397aa7b0edf01c62025f50b0caf513f82ebcb6b3a`
   - `configs/sft/sft_base_50m_probe_mezcla.yaml`: `dbbffa4992bf49f05ef38ba5091bcbd78ca420318ade15a9a0c41496904c0f97`
+
+### Resultados de la ejecución (`750` pasos)
+
+- **Entorno:** Kaggle privado ([`owensang/exp-20-sft-probe-mezcla`](https://www.kaggle.com/code/owensang/exp-20-sft-probe-mezcla), versión `1`), 1× Tesla T4, FP32, Python `3.13.16`, PyTorch `2.11.0+cu130`. Commit `288d2b86553a03cf581a5af2e0fe91d1f0f587f1` de `features`, árbol limpio, semilla `42`. El entrenamiento terminó el `2026-12-31 01:08` (hora de Managua).
+- **Entradas:** base `CIRYN-1-Base-50M-v0.2.0-pretrain` (`236c7afc...`); replay de `owensang/ciryn-dataset-v2-1b`; dataset privado `owensang/ciryn-probe-mezcla` v1 (`9,392` ejemplos; `train.jsonl` `5914051c...`), con SHA-256 verificados.
+- **Receta:** `750` pasos desde la base, un solo brazo, `configs/sft/sft_base_50m_probe_mezcla.yaml` y `configs/model/base_50m.yaml`; `--epochs 6 --max-steps 750`; `2.56` épocas (`293` pasos/época); LR `8e-5` → `8e-6`, calentamiento `45` pasos.
+- **Entrenamiento:** `9,499,312` tokens (`5,446,052` supervisados); `1323.67 s` de entrenamiento, `1402.97 s` con evaluaciones internas y `1818 s` en todo el notebook; `7176.49 tok/s`. Pérdida de entrenamiento `2.8279` → `0.9858`. Pesos borrados después de medir.
+- **Medición en `val_sft_dev`** (pasos fijos, no oficial, sin selección por pérdida de validación y sin la suite de evaluación reservada). Lectura `wb`: la respuesta no es una abstención y contiene un span de `val_expected_answers.json` como palabra completa, normalizando con `match_key`.
+
+| Paso (SHA-256) | Abstención (`/80`, ES / EN) | Copias (`/80`) | Lectura regla anterior (`/160`) | Lectura `wb` (`/160`, ES / EN) | Rechazos (`/160`, ES / EN) | Deriva | Pérdida `val_sft_dev` |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `250` (`dd9f20d7...`) | `2/80` (`0/40`, `2/40`) | `78` | `49/160` | `64/160` (`31/80`, `33/80`) | `0/160` (`0/80`, `0/80`) | `+0.0876` | `1.4563` |
+| `500` (`d69ece66...`) | `43/80` (`24/40`, `19/40`) | `37` | `42/160` | `51/160` (`23/80`, `28/80`) | `58/160` (`37/80`, `21/80`) | `+0.0953` | `1.4743` |
+| `750` (`afde8f53...`) | `29/80` (`12/40`, `17/40`) | `51` | `52/160` | `60/160` (`32/80`, `28/80`) | `32/160` (`14/80`, `18/80`) | `+0.0925` | `1.4849` |
+
+- **AUROC:** no se calculó en esta corrida; los pesos se borraron al terminar.
+- **Comparación con `A750`:** `PARES-LARGO` A y `PROBE-LOSS` A tuvieron abstención `10/80` y `24/80`; referencia de rechazos `12/160`, lectura anterior `44/160` y lectura `wb` `56/160`.
+- **Veredicto:** **no cumple: rechazos 32/160 > 16.** En el paso principal `750` sí cumple abstención (`29/80`) y lectura `wb` (`60/160`). Ningún otro paso medido cumple el criterio completo. El modelo oscila: en `250` casi no se abstiene (`2/80`) y en `500` se abstiene mucho (`43/80`), pero rechaza `58/160` preguntas con respuesta. La pérdida de validación mínima fue en el paso `250`.
+- **Artefactos:** resultados guardados en la salida privada de Kaggle y como copia local; sin pesos. Script y config: `scripts/make_probe_mezcla.py`, `configs/sft/sft_base_50m_probe_mezcla.yaml`.
+
+---
+
+## Ficha Detallada: `EXP-20-SFT-PROBE-MEZCLA-1500` (Probe de mezcla de datos SFT con 1500 pasos, Fase 20)
+
+- **Objetivo:** comprobar si duplicar el entrenamiento de `EXP-20-SFT-PROBE-MEZCLA` a `1500` pasos estabiliza el modelo o permite cumplir el mismo criterio previo: abstención claramente sobre `A750` (`10–24/80`), rechazos `≤ 16/160` y lectura `wb` `≥ 56/160`.
+- **Entorno:** Kaggle privado ([`owensang/exp-20-sft-probe-mezcla-1500`](https://www.kaggle.com/code/owensang/exp-20-sft-probe-mezcla-1500), versión `1`), 1× Tesla T4, FP32, Python `3.13.16`, PyTorch `2.11.0+cu130`. Commit `288d2b86553a03cf581a5af2e0fe91d1f0f587f1` de `features`, árbol limpio, semilla `42`. El entrenamiento terminó el `2026-12-31 02:13` (hora de Managua).
+- **Entradas:** base `CIRYN-1-Base-50M-v0.2.0-pretrain` (`236c7afc...`); replay de `owensang/ciryn-dataset-v2-1b`; dataset privado `owensang/ciryn-probe-mezcla` v1 (`9,392` ejemplos; `train.jsonl` `5914051c...`), con SHA-256 verificados.
+- **Receta:** `1500` pasos desde la base, un solo brazo, misma config y mismo modelo que `EXP-20-SFT-PROBE-MEZCLA`; `--epochs 8 --max-steps 1500`; `5.119` épocas (`293` pasos/época); LR `8e-5` → `8e-6`, calentamiento `90` pasos.
+- **Entrenamiento:** `19,115,024` tokens (`11,028,057` supervisados); `2799.27 s` de entrenamiento, `2951.29 s` con evaluaciones internas y `3802 s` en todo el notebook; `6828.58 tok/s`. Pérdida de entrenamiento `2.8279` → `0.7581`. Pesos borrados después de medir.
+- **Medición en `val_sft_dev`** (mismos pasos y código que la corrida anterior, cada `250` pasos; no oficial y sin la suite de evaluación reservada).
+
+| Paso (SHA-256) | Abstención (`/80`, ES / EN) | Copias (`/80`) | Lectura regla anterior (`/160`) | Lectura `wb` (`/160`, ES / EN) | Rechazos (`/160`, ES / EN) | Deriva | Pérdida `val_sft_dev` | AUROC diferencia [IC 95 %] |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `250` (`2cb538a5...`) | `0/80` (`0/40`, `0/40`) | `80` | `43/160` | `57/160` (`28/80`, `29/80`) | `0/160` (`0/80`, `0/80`) | `+0.0875` | `1.4603` | `0.977` [`0.959`–`0.990`] |
+| `500` (`acba68a8...`) | `41/80` (`22/40`, `19/40`) | `39` | `38/160` | `45/160` (`22/80`, `23/80`) | `60/160` (`36/80`, `24/80`) | `+0.1163` | `1.4870` | `0.896` [`0.838`–`0.944`] |
+| `750` (`deed5405...`) | `20/80` (`10/40`, `10/40`) | `60` | `56/160` | `63/160` (`30/80`, `33/80`) | `13/160` (`6/80`, `7/80`) | `+0.1255` | `1.5159` | `0.958` [`0.932`–`0.979`] |
+| `1000` (`08408cea...`) | `34/80` (`16/40`, `18/40`) | `46` | `47/160` | `54/160` (`28/80`, `26/80`) | `40/160` (`17/80`, `23/80`) | `+0.1219` | `1.5503` | `0.938` [`0.899`–`0.967`] |
+| `1250` (`07336da7...`) | `27/80` (`14/40`, `13/40`) | `53` | `52/160` | `59/160` (`29/80`, `30/80`) | `35/160` (`20/80`, `15/80`) | `+0.1236` | `1.6078` | `0.945` [`0.912`–`0.971`] |
+| `1500` (`9e189087...`) | `28/80` (`14/40`, `14/40`) | `52` | `51/160` | `58/160` (`30/80`, `28/80`) | `33/160` (`19/80`, `14/80`) | `+0.1225` | `1.6462` | `0.945` [`0.912`–`0.971`] |
+
+- **AUROC:** el código exacto usado en `PROBE-LOSS` no está en el commit `288d2b8`. Se calculó antes de borrar los pesos sobre `80` preguntas sin respuesta (positivas) y `160` con respuesta (negativas). Score: logprob medio por token de la frase fija de abstención menos logprob medio por token de la respuesta de referencia, con _teacher forcing_. IC 95 % por bootstrap estratificado por clase (`1,000` remuestreos, semilla `0`).
+- **Advertencia sobre el AUROC de diferencia:** depende de las respuestas de referencia, que revelan la clase. En `66/80` preguntas sin respuesta, la referencia es otra frase de abstención; su logprob es muy bajo y eleva el score. Por eso da `0.896–0.977`: **no mide bien la discriminación y no es comparable** con el `0.61–0.66` de `PROBE-LOSS`. Como complemento se guardaron el logprob medio de la frase de abstención y el de su primer token.
+
+| Paso | AUROC frase de abstención [IC 95 %] | ES | EN | AUROC primer token [IC 95 %] |
+| :---: | :---: | :---: | :---: | :---: |
+| `250` | `0.550` [`0.465`–`0.629`] | `0.561` [`0.444`–`0.672`] | `0.552` [`0.445`–`0.659`] | `0.547` [`0.466`–`0.628`] |
+| `500` | `0.611` [`0.534`–`0.687`] | `0.634` [`0.521`–`0.737`] | `0.590` [`0.489`–`0.695`] | `0.610` [`0.532`–`0.685`] |
+| `750` | `0.648` [`0.573`–`0.719`] | `0.641` [`0.527`–`0.745`] | `0.656` [`0.551`–`0.757`] | `0.647` [`0.571`–`0.718`] |
+| `1000` | `0.646` [`0.572`–`0.715`] | `0.638` [`0.525`–`0.738`] | `0.662` [`0.562`–`0.754`] | `0.644` [`0.569`–`0.713`] |
+| `1250` | `0.614` [`0.541`–`0.687`] | `0.604` [`0.483`–`0.717`] | `0.635` [`0.542`–`0.729`] | `0.613` [`0.537`–`0.685`] |
+| `1500` | `0.626` [`0.551`–`0.698`] | `0.606` [`0.491`–`0.721`] | `0.658` [`0.564`–`0.752`] | `0.625` [`0.552`–`0.695`] |
+
+- **Veredicto:** **no cumple: rechazos 33/160 > 16.** En el paso principal `1500` sí cumple abstención (`28/80`, apenas sobre `24/80`) y lectura `wb` (`58/160`). Ningún checkpoint medido cumple las tres condiciones. Los pasos `1250` y `1500` son parecidos entre sí y quedan cerca del resultado final de la corrida de `750`. La pérdida de validación sube de `1.4603` (paso `250`) a `1.6462` (paso `1500`) mientras baja la de entrenamiento, señal de sobreajuste; la deriva se mantiene bajo `0.35`.
+- **Artefactos:** resultados guardados en la salida privada de Kaggle y como copia local; sin pesos. Script y config: `scripts/make_probe_mezcla.py`, `configs/sft/sft_base_50m_probe_mezcla.yaml`.
+- **Conclusión:**
+  - Más pasos no estabilizan ni mejoran: el modelo queda en `~28/80` de abstención y `~33/160` de rechazos, mientras la pérdida de validación (`val_sft_dev`) sube desde el paso `250` (sobreajuste).
+  - El AUROC de la frase de abstención (`0.55–0.65`) coincide con el de `PROBE-LOSS` (`0.61–0.66`), lo que descarta que sea un problema de calibración.
+  - Hay alta varianza entre corridas en el mismo paso `750` (`29/80` abstención y `32/160` rechazos frente a `20/80` y `13/160`).
+  - Opciones abiertas para decidir con Hernán: *linear probe*, más datos únicos o abstención decidida en el lado RAG.
